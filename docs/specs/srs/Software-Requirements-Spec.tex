@@ -13,7 +13,7 @@
 %http://tex.stackexchange.com/questions/42602/software-requirements-specification-with-latex
 %http://tex.stackexchange.com/users/963/yiannis-lazarides
 %Also based on the template of Karl E. Wiegers
-%http://www.se.rit.edu/~emad/teaching/slides/srs_template_sep14.pdf
+%http://www.se.rit.edu/~emad/teaching/slides/srs\_template\_sep14.pdf
 %http://karlwiegers.com
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -50,14 +50,17 @@
 \addbibresource{Software-Requirements-Spec.bib}
 \usepackage[american]{babel}
 \usepackage{csquotes, ellipsis}
+\usepackage{float}
+\usepackage[tableposition=top]{caption}
 \usepackage{booktabs, multirow}
+\usepackage{threeparttable}
+\usepackage{longtable}
 \usepackage{framed}
 \usepackage{graphicx}
 \usepackage[strict]{changepage}
 \usepackage[en-US, calc]{datetime2}
 \usepackage[ansiapaper, top=1.0in, bottom=1.0in, left=1.0in, right=1.0in]{geometry}   
 \usepackage{setspace}
-\setlength{\parindent}{0.5in}
 \usepackage{indentfirst}
 \usepackage{textcomp}
 \usepackage{listings}
@@ -66,27 +69,22 @@
 \usepackage{enumitem}
 \usepackage{needspace}
 \usepackage{nameref}
-\usepackage{float}
+\setlength{\parindent}{0.5in}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpbot}{0pt plus 1fil}
+\makeatother
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Set Version Numbers for the title page and the PDF metadata. %%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\input{Version.tex} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\def\version010{\DocVersion} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\def\currentversion{\version010} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Set Dates of Publication for the title page. %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\DTMsavedate{vers010date}{\DocDate} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\newcount\julianday %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\DTMsaveddateoffsettojulianday{vers010date}{0}{\julianday} %%%%%%%%%%%%%%%%%%%%%
-\DTMsavejulianday{cversdate}{\julianday} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage{vhistory}
+\newcommand{\GSM}{Gary S. Martin}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% METADATA %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\input{./Version.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \usepackage{url}
 \usepackage{hyperref}
@@ -125,13 +123,16 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\newcommand{\SYSREQ}[1]{\textsuperscript{\textit{\scriptsize(\gls{L1}-\gls{SYS}-{#1})}}}
+\newcommand{\SYSREQ}[1]{\textit{\footnotesize(\gls{L1}-\gls{SYS}-{#1})\thinspace}}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%% END OF PREAMBLE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \begin{document}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% COVER PAGE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     \begin{flushright}
         \rule{\textwidth}{5pt}\vspace{0.125in}
         \begin{bfseries}
@@ -141,76 +142,78 @@
             \vspace{0.25in}
             \textit{Boomaga-IPP}\\
             \vspace{1.0in}
-            \LARGE{Version \currentversion~~~(Draft)}\\
+            \LARGE{Version \DocVersion~\DocStatus}\\
             \vspace{1.0in}
             Prepared by Gary S. Martin\\ \textit{with AI tool assistance}\\
             \vspace{1.0in}
             \textit{Boomaga-IPP} Community\\
             \vspace{1.0in}
-            \DTMusedate{cversdate}\\
+            \DTMdate{\DocDate}\\
         \end{bfseries}
     \end{flushright}
     \cleardoublepage
 
-    \chapter*{Revision History}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% VERSION HISTORY %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    \begin{versionhistory}
+        \vhEntry{0.1.0}{2026-06-10}{\GSM}{Draft Baseline}
+        \vhEntry{\DocVersion}{\DocDate}{\GSM}{\DocStatus: Corrected Issues 1, 3-7, 9, \& 11-12}
+    \end{versionhistory}
 
-        \begin{center}
-            \begin{tabular}{|c|c|c|c|}
-                \hline
-                Name & Date & Reason For Changes & Version\\
-                \hline
-                G. S. Martin & \DTMsetstyle{iso}\DTMusedate{cversdate} & (Draft) Baseline & \currentversion\\
-                \hline
-            \end{tabular}
-        \end{center}
-
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% LEGAL REQUIREMENTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     \chapter*{Legal and Regulatory Requirements}
         
-            \noindent\textit{Adobe\textsuperscript{\textregistered}} is a registered trademark of Adobe, Inc.
-            
-            \noindent\gls{Arch Linux} is a recognized trademark owned by Levente Poly\'ak and Judd Vinet on behalf of the \textit{Arch Linux Project}.
-            
-            \noindent\gls{Cargo} is a registered trademark of The Rust Foundation.
-            
-            \noindent\gls{Claude} is a registered trademark of Anthropic PBC.
-            
-            \noindent\gls{GhostScript} is a registered trademark of Artifex Software, Inc.
-            
-            \noindent\gls{GitHub} is a register trademark of GitHub, Inc.
-            
-            \noindent\gls{IPP Everywhere} is claimed as a trademark of the \gls{IEEE} \gls{ISTO}. The \gls{IEEE} \gls{ISTO} application for the use of \gls{IPP Everywhere} as a registered trademark in the U.S. was filed January 15, 2014, and abandoned as of September 11, 2017.
-            
-            \noindent\gls{Linux} is a registered trademark of Linus Torvalds in the U.S. and other countries.
-            
-            \noindent\gls{Llama} is a registered trademark of Meta Platforms, Inc.
-            
-            \noindent\gls{opencode} is a registered trademark of Anomaly Innovations Inc.
-            
-            \noindent\gls{PostScript} is a registered trademark of Adobe, Inc.
-            
-            \noindent\gls{Rust} is a registered trademark of The RUST FOUNDATION.
-            
-            \noindent\gls{Unix} is a registered trademark of The Open Group.
-            
-    \tableofcontents
+        \begin{description}
+            \item[\gls{Adobe}] is a registered trademark of Adobe, Inc.
+            \item[\gls{Arch Linux}] is a recognized trademark owned by Levente Poly\'ak and Judd Vinet on behalf of the \textit{Arch Linux Project}.
+            \item[\gls{Cargo}] is a registered trademark of The Rust Foundation.
+            \item[\gls{Claude}] is a registered trademark of Anthropic PBC.
+            \item[\gls{GhostScript}] is a registered trademark of Artifex Software, Inc.
+            \item[\gls{GitHub}] is a registered trademark of GitHub, Inc., a subsidiary of Microsoft Corporation.
+            \item[\gls{IPP Everywhere}] is a recognized trademark owned by the \gls{IEEE} \gls{ISTO}. The \gls{IEEE} \gls{ISTO} filed an application for the use of \gls{IPP Everywhere} as a registered trademark in the U.S. on January 15, 2014, and abandoned this application as of September 11, 2017.
+            \item[\gls{Linux}] is a registered trademark of Linus Torvalds in the U.S. and other countries.
+            \item[\gls{Llama}] is a registered trademark of Meta Platforms, Inc.
+            \item[\gls{opencode}] is a registered trademark of Anomaly Innovations Inc.
+            \item[\gls{PostScript}] is a registered trademark of Adobe, Inc.
+            \item[\gls{Rust}] is a registered trademark of The Rust Foundation.
+            \item[\gls{Unix}] is a registered trademark of The Open Group.
+        \end{description}
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% Table of Contents %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% List of Figures   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% List of Tables    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    \tableofcontents
+    \listoffigures
+    \listoftables
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% Body %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    \cleardoublepage
     \chapter{Introduction}
 
         \section{Purpose}
-            The purpose of the \textit{\gls{BIPP}} virtual printer system is to replace the venerable, but now orphaned, \textit{\gls{Boomaga}} virtual printer (\href{https://www.boomaga.org/}{\cite{sokolovBoomagaVirtualPrinter2013}}; \href{https://www.github.com/Boomaga/boomaga}{\cite{sokolovBoomaga2013}}) with a free, open-source, memory-safe, and type-safe virtual printer system for current \textit{Linux\textsuperscript{\textregistered}} computer systems. The \textit{\gls{BIPP}} virtual printer system is intended to conform to the current standards of the \gls{IEEE} \gls{ISTO} \gls{PWG}: \gls{IPP} Version 2.0 (IPP/2.0) and \textit{\gls{IPP Everywhere}\textsuperscript{\texttrademark}}. \textit{\gls{BIPP}} is targeted at \textit{systemd}-managed \textit{Linux\textsuperscript{\textregistered}} systems with \textit{Wayland} display environments. It is to be written completely in the \textit{RUST\textsuperscript{\textregistered}} programming language and is to use the \gls{Xilem} \gls{GUI} toolkit.
+            The purpose of the \gls{BIPPVP} system is to replace the venerable, but now orphaned \gls{Boomaga}\footnote{Boomaga is a portmanteau of ``BOOklet MAnager''} virtual printer (\href{https://www.boomaga.org/}{\cite{sokolovBoomagaVirtualPrinter2013}}; \href{https://www.github.com/Boomaga/boomaga}{\cite{sokolovBoomaga2013}}) with a free, open-source, memory-safe, and type-safe virtual printer system for current \gls{Linux} computer systems. The \gls{BIPPVP} system is intended to conform to the current standards of the \gls{IEEE} \gls{ISTO} \gls{PWG}: \gls{IPP} Version 2.0 (IPP/2.0) and \gls{IPP Everywhere}. \gls{BIPP} is targeted at \gls{systemd}-managed \gls{Linux} systems with \gls{Wayland} display environments. It is to be written entirely in the \gls{Rust} programming language and is to use the \textit{\gls{Xilem} \gls{GUI} Framework}.
 
         \section{Document Conventions}
-            The format of this document is established by the \textit{\LaTeX \thinspace template for IEEE Software Requirements Specifications} \href{https://github.com/jpeisenbarth/SRS-Tex}{\parencite{eisenbarthSRSTexLaTeXTemplate2026}}. M. Eisenbarth's template is partially derived from the code of Yiannis Lazarides and the template of Karl E. Wiegers. The document template is based upon and employs the document conventions of \textit{IEEE 830-1998, Recommended Practice for Software Requirements Specifications} \href{https://store.accuristech.com/standards/ieee-830-1998?vendor_id=1222&product_id=14024}{\parencite{ieeecomputersocietyIEEERecommendedPractice1998}}. \textit{IEEE 830-1998} is a standard of the \gls{IEEE} Computer Society, and is not freely available. While it was used in the development of the \textit{\LaTeX \thinspace template}, it was not referenced directly in the production of this document.  
+            The format of this document is adapted from the \textit{\LaTeX \thinspace template for IEEE Software Requirements Specifications} \href{https://github.com/jpeisenbarth/SRS-Tex}{\parencite{eisenbarthSRSTexLaTeXTemplate2026}}. M. Eisenbarth's template is partially derived from the code of Yiannis Lazarides and the template of Karl E. Wiegers. The document template is based upon and employs the document conventions of \textit{IEEE 830-1998, Recommended Practice for Software Requirements Specifications} \href{https://store.accuristech.com/standards/ieee-830-1998?vendor\_id=1222&product\_id=14024}{\parencite{ieeecomputersocietyIEEERecommendedPractice1998}}. \textit{IEEE 830-1998} is a standard of the \gls{IEEE} Computer Society, and is not freely available. While it was used in the development of the \textit{\LaTeX \thinspace template}, it was not referenced directly in the production of this document.  
             
-            Within this \gls{SRS}, the priorities of higher-level parent requirements are assumed to be inherited by their detailed child requirements unless otherwise specified.
+            The use of the word ``shall'' in this document connotes a requirement. Each requirement herein is numbered as a Level 1 (\gls{L1}) \gls{SYS} Requirement and is sequentially numbered based on its order of occurrence in the initial draft of the document. To ensure traceability, requirements will not be renumbered if the document changes. Any requirements that are deleted will result in gaps in the numbering and any new requirements added will have higher numbers than previously numbered requirements regardless of their place in the specification or their precedence. 
+            
+            Within this \gls{SRS}, the priorities of higher-level parent requirements are assumed to be inherited by their detailed child requirements unless otherwise specified. In the event of any discrepancy between this \gls{SRS} and any lower level \gls{BIPP} specifications, the \gls{SRS} shall be the governing document.\SYSREQ{001}
 
         \section{Intended Audience and Reading Suggestions}
-            This \gls{SRS} is intended for use by all members of the  \textit{\gls{BIPP}} Project Team, including the project manager, software developers, alpha and beta testers, and documentation writers. This \gls{SRS} establishes all functional and nonfunctional requirements governing the development of the \textit{\gls{BIPP}} virtual printer system. All \textit{\gls{BIPP}} team members should familiarize themselves with the entirety of this specification. Technically inclined \textit{\gls{BIPP}} users may also wish to familiarize themselves with any sections of this \gls{SRS} that interest them.
+            This \gls{SRS} is intended for use by any and all members of the  \textit{\gls{BIPP}} Project Team, including the project manager, software developers, alpha and beta testers, and documentation writers. This \gls{SRS} establishes all functional and nonfunctional system-level (Level 1) requirements governing the development of the \gls{BIPPVP} system. Any and All \textit{\gls{BIPP}} team members should familiarize themselves with the entirety of this specification. Technically inclined \textit{\gls{BIPP}} users may also wish to familiarize themselves with any sections of this \gls{SRS} that interest them.
 
         \section{Project Scope}
-            The objective of the \textit{\gls{BIPP}} (BOOklet MAnager - IPP) project is to deliver a fully-functional, easily-installable, free, and open-source virtual printer system for current \textit{Linux\textsuperscript{\textregistered}} computer systems. This virtual printer system is to provide the same or greater functionality as the original \textit{\gls{Boomaga}} virtual printer system with greater reliability and the same or greater ease of use. This virtual printer system shall be comprised of both software and documentation. The project team intends to maintain the software and documentation for at least five years from initial release or until the system is replaced by a virtual printer system providing the same or greater functionality for the majority of common \textit{Linux\textsuperscript{\textregistered}} desktop environments.
+            The objective of the \gls{BIPP} project is to deliver a fully-functional, easily-installable, free, and open-source virtual printer system for current \gls{Linux} computer systems. This virtual printer system is intended to provide the same or greater functionality as the original \gls{Boomaga} virtual printer system with greater reliability and the same or greater ease of use. This virtual printer system shall be comprised of both software and documentation.\SYSREQ{002} The \gls{BIPP} project team intends to maintain the software and documentation for at least five years from initial release or until the system is replaced by a virtual printer system providing the same or greater functionality for the majority of common \gls{Linux} desktop environments.
 
-        \section{References\label{sec:refs}}
+        \section{References}\label{sec:refs}
             \printbibliography[heading=none]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -225,130 +228,336 @@
 
     \chapter{External Interface Requirements}
 
-        \section{User Interfaces}
-            $<$Describe the logical characteristics of each interface between the software 
-            product and the users. This may include sample screen images, any GUI standards 
-            or product family style guides that are to be followed, screen layout 
-            constraints, standard buttons and functions (e.g., help) that will appear on 
-            every screen, keyboard shortcuts, error message display standards, and so on.  
-            Define the software components for which a user interface is needed. Details of 
-            the user interface design should be documented in a separate user interface 
-            specification.$>$
+        \section{Interfaces to the User}
+        
+            \subsection{Installation of \gls{BIPP} on a \gls{Linux} host computer}
+                The intended installation interface between the \gls{BIPPVP} and its users shall be installation packages specific to each of the well-known \gls{Linux} distributions.\SYSREQ{003} Wherever possible, these shall be provided through the distribution's preferred installation package repository.\SYSREQ{004} Instructions for user installation directly from the \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\textit{\gls{BIPP} GitHub Repository} \autocite{martinBoomagaIPPProjectRepository2026}} shall also be provided.\SYSREQ{005}
+            
+                \subsubsection{Host Distribution Software Repository Interface}
+                    The \gls{BIPPVP} shall be packaged to interface with the common application installation tools and methods provided by common, widely-deployed \gls{Linux} distributions (e.g., rpm, deb, and pkg.tar.zst) and made available to package maintainers on the respective distributions.\SYSREQ{006} 
+                
+                \subsubsection{\gls{BIPPPR} Installation Interface}
+                    For instances when a standard format installation package for a given \gls{Linux} distribution is not available, generic step-by-step instructions shall be provided to allow users to manually install the \gls{BIPPVP} software system directly from \gls{BIPPPR} archive. These instructions shall adequately describe all actions required to install the \gls{BIPPVP} from the \gls{BIPPPR} as listed in Table \ref{tab:PRinstall}.\SYSREQ{007}
+                    \begin{table}[h!]
+                        \centering
+                        \begin{threeparttable}
+                            \caption{\gls{BIPPPR} Required Installation Actions}
+                            \label{tab:PRinstall}
+                            \begin{tabular}{p{\textwidth}}
+                                \toprule
+                                \vspace{-0.75em}
+                                \begin{enumerate}[nosep]
+                                    \item Create any necessary directories,
+                                    \item Clone the \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\gls{BIPPPR} \autocite{martinBoomagaIPPProjectRepository2026}} to the host \gls{Linux} computer,
+                                    \item Compile, link, and install the \gls{BIPPVP} software components using \gls{CMake} and \gls{make},
+                                    \item Configure the various \gls{BIPPVP} services with \gls{systemd}, and
+                                    \item Test the resulting \gls{BIPPVP} installation.
+                                \end{enumerate}\\
+                                \bottomrule
+                            \end{tabular}
+                            \begin{tablenotes}
+                                \item [] \raggedleft\SYSREQ{007}
+                            \end{tablenotes}
+                        \end{threeparttable}
+                    \end{table}
+                    
+            \subsection{The \gls{BIPP} Graphical User Interface}\label{sec:BGA}
+                The sole operational interface between the \gls{BIPPVP} and its user shall be the \gls{BIPPGA}.\SYSREQ{008} The \gls{BIPPGA} shall be designed to provide a simple and intuitive graphical interface to its user.\SYSREQ{009} It shall provide the primary functions enumerated in Table~\ref{tab:functions}.\SYSREQ{010} All level 2 (\gls{L2}) requirements for the \gls{BIPP} \gls{GUI} are derived from the above requirements and shall be established and documented in the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification} \autocite{martinBoomagaIPPUserInterface2026}}}.\SYSREQ{011}
+                \begin{table}[h!]
+                    \centering
+                    \begin{threeparttable}
+                        \caption{\gls{BIPPGA} Primary Functions.}
+                        \label{tab:functions}
+                        \begin{tabular}{p{\textwidth}}
+                            \toprule
+                            \gls{BIPPGA} shall: \\
+                            \vspace{-0.5em}
+                            \begin{enumerate}[nosep]
+                                \item Preview one or more files to be printed as it or they will appear coming out of the printer,
+                                \item Rotate selected pages clockwise or counterclockwise, if desired,
+                                \item Delete selected pages from a set of documents, if desired,
+                                \item Add blank pages at selected locations to a set of documents, if desired,
+                                \item Print the edited document file in half-page booklet format, if desired,
+                                \item Print the edited document file with a user-selected number of pages per sheet, if booklet format is not desired,
+                                \item Print the final output file to any suitable \gls{CUPS} printer selected by the user.
+                            \end{enumerate}\\
+                            \bottomrule
+                        \end{tabular}
+                        \begin{tablenotes}
+                            \item [] \raggedleft\SYSREQ{010}
+                        \end{tablenotes}
+                    \end{threeparttable}
+                \end{table}
+
+                \gls{BIPPVP} is designed to perform the functions of previewing, imposing (laying out), and printing a set of documents in a single \gls{GUI} session. Consequently, its single \gls{GUI} use case is \textit{Preview, \Gls{impose} (Lay Out), and Print a Set of Documents}. The textual form of the use case is shown as Table~\ref{tab:usecase}. The Unified Modeling Language (UML) use case diagram is shown as Figure~\ref{fig:usecase}. Additionally, the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:component2}, \ref{fig:class}, \ref{fig:sequence}, and \ref{fig:usecase2}, respectively.
+                \begin{table}[h!]
+                    \centering
+                    \caption{\gls{BIPPVP} Use Case.}
+                    \label{tab:usecase}
+                    \begin{tabular}{l}
+                        \toprule
+                        \textbf{Preview, Impose (Lay Out), and Print a Set of Documents} \\
+                        \vspace{1em}Goal Level: Sea Level \\
+                        \midrule
+                        \textbf{\textsc{\small Main Success Scenario:}} \\
+                        1. Print one or more documents to \gls{BIPP}. \\
+                        2. Preview the resulting print job or jobs. \\
+                        3. Manipulate Pages as required: \\
+                        \hspace{0.25in}a) Rotate pages as required. \\
+                        \hspace{0.25in}b) Delete pages as required. \\
+                        \hspace{0.25in}c) Add Blank Pages as required. \\
+                        4. Select desired \gls{imposition} (layout). \\
+                        5. Select desired downstream printer. \\
+                        6. Print job or jobs. \\
+                        \midrule
+                        \textbf{\textsc{\small Extensions:}} \\
+                        6a: Select desired \gls{PDF} output file: \\
+                        \hspace{0.25in}.1 Select ``Print to File (\gls{PDF2})'' or ``CUPS-PDF,'' (if CUPS-PDF is installed). \\
+                        \hspace{0.25in}.2 Select Filename and Folder from printer dialog. \\
+                        \bottomrule
+                    \end{tabular}
+                \end{table}
+                \begin{figure}[h!]
+                    \begin{framed}
+                        \centering
+                        \includegraphics[height=0.95\textheight]{../shared/images/C4-usecase-1-virtual-print.png}
+                        \caption{\gls{BIPPVP} Use Case.}
+                        \label{fig:usecase}
+                    \end{framed}
+                \end{figure}
+
 
         \section{Hardware Interfaces}
-            $<$Describe the logical and physical characteristics of each interface between 
-            the software product and the hardware components of the system. This may include 
-            the supported device types, the nature of the data and control interactions 
-            between the software and the hardware, and communication protocols to be 
-            used.$>$
-
+            The \gls{BIPPVP} will have no direct interface to hardware. It shall, however, interface through the host computer system mouse, keyboard, and display to the user using \href{https://wayland.freedesktop.org/}{\gls{Wayland} protocol \autocite{hogsbergWayland}}, as described above.\SYSREQ{012} The Wayland interface to the \gls{BIPP} \gls{GUI} application shall receive user requests from the host system and provide the output print job preview to the \gls{GUI} application \gls{JSPP} feature.\SYSREQ{013} The \gls{BIPPVP} shall also interface to any user-selected downstream physical printer hardware by using the host computer \href{https://openprinting.github.io/cups/}{\gls{CUPS} \gls{API} \autocite{sweetOpenPrintingCUPS}} to send requests in the \href{https://ftp.pwg.org/pub/pwg/standards/std-ippbase23-20241108-5100.12.pdf}{\gls{IPP} protocol \autocite{printerworkinggroupInternetPrintingProtocol2024}}.\SYSREQ{014}
+            
         \section{Software Interfaces}
-            $<$Describe the connections between this product and other specific software 
-            components (name and version), including databases, operating systems, tools, 
-            libraries, and integrated commercial components. Identify the data items or 
-            messages coming into the system and going out and describe the purpose of each.  
-            Describe the services needed and the nature of communications. Refer to 
-            documents that describe detailed application programming interface protocols.  
-            Identify data that will be shared across software components. If the data 
-            sharing mechanism must be implemented in a specific way (for example, use of a 
-            global data area in a multitasking operating system), specify this as an 
-            implementation constraint.$>$
+                            
+            \subsection{Upstream Printer Interface}\label{sec:IUP}
+                The \gls{BIPP} \gls{CapServ} shall act as a virtual \gls{IPP Everywhere} printer available to user applications through the host computer \gls{CUPS} server.\SYSREQ{015} The top level software interface requirements of the \gls{BIPP} \gls{CapServ} are enumerated in Table \ref{tab:CapServSIR}.\SYSREQ{016}
+                \begin{table}[h!]
+                    \centering
+                    \begin{threeparttable}
+                        \caption{\gls{BIPP} \gls{CapServ} Software Interface Requirements}
+                        \label{tab:CapServSIR}
+                        \begin{tabular}{p{\textwidth}}
+                            \toprule
+                            The \gls{BIPP} \gls{CapServ} shall:\\
+                            \vspace{-0.75em}
+                            \begin{enumerate}[nosep]
+                                \item Expose an \gls{IPP Everywhere} print service (a driverless, locally-shared \gls{IPP} print queue) to receive user print jobs forwarded through the host computer's CUPS server, allowing the user to print to the Boomaga-IPP Virtual Printer;
+                                \item Advertise and accept, at minimum, the \gls{IPP Everywhere} mandatory document formats: PDF (application/pdf), PWG Raster (image/pwg-raster), and JPEG (image/jpeg) via its \gls{IPP Everywhere} print service;
+                                \item Convert each accepted non-PDF document to PDF before adding it to the Imposition_Engine's Job_Store; and
+                                \item Employ a ``.socket'' interface to allow it to be initiated when the user first prints to the \gls{BIPPVP}.
+                            \end{enumerate}\\
+                            \bottomrule
+                        \end{tabular}
+                        \begin{tablenotes}
+                            \item[] \raggedleft\SYSREQ{016}
+                        \end{tablenotes}
+                    \end{threeparttable}
+                \end{table}
+
+            \subsection{Interface to the User}\label{sec:UI}
+                The sole operational interface between the \gls{BIPPVP} and its user shall be the \gls{BIPPGA}.\SYSREQ{017} The top-level software interface requirements of the \break\mbox{\gls{GUI-App}} are enumerated in Table \ref{tab:GUI-App-SIR}.\SYSREQ{018} 
+                \begin{table}[h!]
+                    \centering
+                    \begin{threeparttable}
+                        \caption{\gls{BIPPGA} Software Interface Requirements}
+                        \label{tab:GUI-App-SIR}
+                        \begin{tabular}{p{\textwidth}}
+                            \toprule
+                            The \gls{BIPPGA} shall:
+                            \begin{enumerate}[nosep]
+                                \item Target \href{https://wayland.freedesktop.org/}{Wayland \autocite{hogsbergWayland}} display environments,
+                                \item Employ the \href{https://crates.io/crates/xilem}{\textit{\gls{Xilem} \gls{GUI} Framework} \autocite{linebenderorganizationXilemLibraryCrate2026}},
+                                \item Employ the \href{https://crates.io/crates/poppler-rs/}{\gls{Poppler-rs} \autocite{drogePopplerrs2026}} library for rendering \gls{PDF2} files in the \gls{GUI} \mbox{\gls{JSPP}} feature, and
+                                \item Comply with the requirements of the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification}} \autocite{martinBoomagaIPPUserInterface2026}}
+                            \end{enumerate}\\
+                            \bottomrule
+                        \end{tabular}
+                        \begin{tablenotes}
+                            \item[] \raggedleft\SYSREQ{018}
+                        \end{tablenotes}
+                    \end{threeparttable}
+                \end{table}
+
+            
+            \pagebreak
+            \subsection{Interface to the Downstream Printer}
+                The interface between the \gls{BIPPVP} and the downstream printer shall be provided by the \gls{BIPP} \gls{DwnstrPrntr}.\SYSREQ{019} The \gls{DwnstrPrntr} may act as an \gls{IPP Everywhere} client to submit the output print job directly to driverless downstream printers, falling back to the host \gls{CUPS} server where direct \gls{IPP} submission is unavailable.\SYSREQ{070} The top level software interface requirements of the \gls{BIPP} \gls{DwnstrPrntr} are enumerated in Table \ref{tab:DwnstrPrntrSIR}.\SYSREQ{020}
+                \begin{table}[h!]
+                    \centering
+                    \begin{threeparttable}
+                        \caption{\gls{BIPP} \gls{DwnstrPrntr} Software Interface Requirements}
+                        \label{tab:DwnstrPrntrSIR}
+                        \begin{tabular}{p{\textwidth}}
+                            \toprule
+                            The \gls{BIPP} \gls{DwnstrPrntr} shall:\\
+                            \vspace{-0.75em}
+                            \begin{enumerate}[nosep]
+                                \item Provide the \gls{BIPPVP} access to the host computer CUPS server,
+                                \item At the request of the \gls{BIPPGA}, select a downstream printer and adjust its print settings, and
+                                \item At the request of the \gls{BIPPGA}, request the output print job from the \mbox{\gls{ImpEng}} and forward it to the \gls{CUPS} server to be queued for printing on the selected downstream printer.
+                            \end{enumerate}\\
+                            \bottomrule
+                        \end{tabular}
+                        \begin{tablenotes}
+                            \item[] \raggedleft\SYSREQ{020}
+                        \end{tablenotes}
+                    \end{threeparttable}
+                \end{table}
 
         \section{Communications Interfaces}
-            $<$Describe the requirements associated with any communications functions 
-            required by this product, including e-mail, web browser, network server 
-            communications protocols, electronic forms, and so on. Define any pertinent 
-            message formatting. Identify any communication standards that will be used, such 
-            as FTP or HTTP. Specify any communication security or encryption issues, data 
-            transfer rates, and synchronization mechanisms.$>$
+            All \gls{BIPPVP} \gls{IPC} shall employ Unix domain sockets with a versioned JSON message protocol.\SYSREQ{021} Socket activation via \gls{systemd} shall be used to start the Capture_Daemon on first use.\SYSREQ{071} \Gls{IPC} with \gls{systemd} (service lifecycle/activation) shall use the \href{https://crates.io/crates/zbus_systemd}{\gls{zbus-sd} \autocite{brunoZbus_systemdLibraryCrate2026}} library.\SYSREQ{072} The data items to be exchanged by the \gls{BIPPVP} software components/features are enumerated in Table \ref{tab:CommIR}.\SYSREQ{022}
+            \begin{table}[ht]
+                \centering
+                \begin{threeparttable}
+                    \caption{\gls{BIPP} Communications Interface Requirements}
+                    \label{tab:CommIR}
+                    \begin{tabular}{p{\textwidth}}
+                        \toprule
+                        The data items exchanged between the various components/features of the \gls{BIPPVP} shall include:
+                        \begin{enumerate}[nosep]
+                            \item Input print job(s) received by the \gls{CapServ} (as specified in Subsection \ref{sec:IUP}) shall be passed to the \gls{ImpEng} in \gls{PDF2} format,
+                            \item Output print jobs in the form of \gls{PDF2} files shall be transmitted by the \gls{ImpEng} and received by the \gls{DwnstrPrntr},
+                            \item Requests to change the \gls{ImpEng}'s state data describing the transformation of the input print job(s) to the output print job shall be sent by the \gls{GUI-App} in the form of messages and received by the \gls{ImpEng},
+                            \item The output print job preview shall be transmitted by the \gls{ImpEng} in the form of a \gls{PDF2} file and received by the \gls{GUI-App},
+                            \item The \gls{DwnstrPrntr} shall transmit information on downstream printers and printer settings in the form of messages and the messages shall be received by the \gls{GUI-App},
+                            \item The \gls{GUI-App} shall transmit requests to select a downstream printer and adjust its settings as desired by the user in the the form of messages and the messages shall be received by the \gls{DwnstrPrntr},
+                            \item The exchange of messages requesting the various actions necessary to perform the functions of the \gls{BIPPVP} and the return of messages confirming the completion of those actions shall take place between the various software components/features of the \gls{BIPPVP}.
+                        \end{enumerate}\\
+                        \bottomrule
+                    \end{tabular}
+                    \begin{tablenotes}
+                        \item[] \raggedleft\SYSREQ{022}
+                    \end{tablenotes}
+                \end{threeparttable}
+            \end{table}
+            \vfill\vfill\vfill
 
-
+    \cleardoublepage
     \chapter{System Features}
-        $<$This template illustrates organizing the functional requirements for the 
-        product by system features, the major services provided by the product. You may 
-        prefer to organize this section by use case, mode of operation, user class, 
-        object class, functional hierarchy, or combinations of these, whatever makes the 
-        most logical sense for your product.$>$
+        The \gls{BIPPVP} software system architecture shall be modular in order to provide improved scalability, flexibility, and ease of maintenance; faster development cycles; and reduced code management complexity.\SYSREQ{023} The \gls{BIPPVP} software system shall be composed of four primary features: three daemons (services) and the \gls{BIPPGA}.\SYSREQ{024} The features shall be as enumerated in Table \ref{tab:SysFeatures}.
+        \begin{table}[h!]
+            \centering
+            \begin{threeparttable}
+                \caption{\gls{BIPPVP} Primary System Features}
+                \label{tab:SysFeatures}
+                \begin{tabular}{p{\textwidth}}
+                    \toprule
+                    The Primary System Features of the \gls{BIPPVP} shall be:
+                    \begin{enumerate}[nosep]
+                        \item The \gls{CapServ}, that shall provide the \gls{IPP Everywhere} client and other capabilities necessary to capture incoming print jobs and feed them to the \gls{ImpEng}'s \gls{JS};
+                        \item The \gls{ImpEng}, that shall: 1) maintain the captured incoming print jobs, 2) maintain the state information necessary to transform the incoming jobs into the outgoing print job, 3) provide the print preview to the \gls{GUI-App}'s \gls{JSPP} and, 4) on request, provide the output print job to the \gls{DwnstrPrntr};
+                        \item The \gls{GUI-App}, that shall be the direct interface between the \gls{BIPPVP} software system and the user; and
+                        \item The \gls{DwnstrPrntr}, that shall manage the interface between the \gls{GUI-App}, the \gls{ImpEng}, and the host computer's \gls{CUPS} server and shall queue the output print job to the downstream printer on request.
+                    \end{enumerate}\\
+                    \bottomrule
+                \end{tabular}
+                \begin{tablenotes}
+                    \item \raggedleft\SYSREQ{024}
+                \end{tablenotes}
+            \end{threeparttable}
+        \end{table}
 
-        \section{System Feature 1}
-            $<$Don’t really say “System Feature 1.” State the feature name in just a few 
-            words.$>$
+        \section{\gls{CapServ}}
 
-        \subsection{Description and Priority}
-            $<$Provide a short description of the feature and indicate whether it is of 
-            High, Medium, or Low priority. You could also include specific priority 
-            component ratings, such as benefit, penalty, cost, and risk (each rated on a 
-            relative scale from a low of 1 to a high of 9).$>$
+            \subsection{Description and Priority}
+                The \gls{CapServ} shall act as the interface between the \gls{BIPPVP} and the upstream printer.\SYSREQ{025} The \gls{CapServ} shall present a driverless \gls{IPP Everywhere} print service endpoint enabling the host \gls{CUPS} server to queue incoming user print jobs to the \gls{BIPPVP}.\SYSREQ{026} The \gls{CapServ} shall feed incoming print jobs to the \gls{ImpEng}'s \gls{JS} for later action as requested by the user.\SYSREQ{027} The \gls{CapServ} shall be a High Priority service so as to assure prompt and timely response to any user printed incoming print job.\SYSREQ{028}
 
-        \subsection{Stimulus/Response Sequences}
-            $<$List the sequences of user actions and system responses that stimulate the 
-            behavior defined for this feature. These will correspond to the dialog elements 
-            associated with use cases.$>$
+            \subsection{Stimulus/Response Sequences}
+                The \gls{BIPPVP} \gls{IPP Everywhere} client shall start the \gls{CapServ} upon receiving an incoming print job if the \gls{CapServ} is not already running.\SYSREQ{029} The \gls{IPP Everywhere} client shall then pass the queued incoming print job to the \gls{CapServ}.\SYSREQ{030} The \gls{CapServ} shall then start the \gls{ImpEng} if it is not already running.\SYSREQ{031} Once the \gls{ImpEng} is running, the \gls{CapServ} shall pass the queued incoming print job to the \gls{ImpEng}.\SYSREQ{032} Once the \gls{ImpEng} has successfully received the queued incoming print job, the \gls{CapServ} shall enter an idle state awaiting additional queued incoming print jobs from the \gls{IPP Everywhere} client.\SYSREQ{033}
 
-        \subsection{Functional Requirements}
-            $<$Itemize the detailed functional requirements associated with this feature.  
-            These are the software capabilities that must be present in order for the user 
-            to carry out the services provided by the feature, or to execute the use case.  
-            Include how the product should respond to anticipated error conditions or 
-            invalid inputs. Requirements should be concise, complete, unambiguous, 
-            verifiable, and necessary. Use “TBD” as a placeholder to indicate when necessary 
-            information is not yet available.$>$
+            \subsection{Functional Requirements}
+                The \gls{CapServ} shall receive queued incoming print jobs through its \gls{IPP Everywhere} client.\SYSREQ{034} The \gls{CapServ} shall immediately pass each received queued incoming print job to the\gls{ImpEng} for addition to the \gls{ImpEng}'s \gls{JS}.\SYSREQ{035}
 
-            $<$Each requirement should be uniquely identified with a sequence number or a 
-            meaningful tag of some kind.$>$
+        \section{\gls{ImpEng}}
 
-            REQ-1:	REQ-2:
+            \subsection{Description and Priority}
+                The \gls{ImpEng} shall be the primary functional component of the \gls{BIPPVP}.\SYSREQ{036} The \gls{ImpEng} shall receive queued incoming print jobs from the \gls{CapServ} and add them to the \gls{JS}.\SYSREQ{037} The \gls{ImpEng} shall \gls{impose} (lay out) the \gls{JS} in accordance with user requests received by it from the user through the \gls{GUI-App}.\SYSREQ{038} The \gls{ImpEng} shall provide the \gls{imposed} \gls{JS} and related information to the \gls{BIPPGA} to be displayed as a preview of the printed output to the user.\SYSREQ{039} The \gls{ImpEng} shall pass the \gls{imposed} output of the \gls{JS} to the \gls{DwnstrPrntr} to be queued on the downstream printer upon user request.\SYSREQ{040} The \gls{ImpEng} shall be a Medium Priority service, lower in priority than the \gls{CapServ}. \SYSREQ{041}
 
-        \section{System Feature 2 (and so on)}
+            \subsection{Stimulus/Response Sequences}
+                The \gls{ImpEng} shall respond to requests from the \gls{CapServ} by adding incoming print jobs to the \gls{JS}.\SYSREQ{042} The \gls{ImpEng} shall respond to requests from the user through the \gls{GUI-App} by changing the imposition state data defining the transformation of incoming print job(s) to the output print job.\SYSREQ{043} After changing the transformation state data, the \gls{ImpEng} shall provide the \gls{GUI-App} with an updated output print job preview and updated \gls{JS} status information for display to the user.\SYSREQ{044} The \gls{ImpEng} shall respond to requests from the \gls{DwnstrPrntr} and provide the \gls{imposed} \gls{JS} for queueing on the downstream printer.\SYSREQ{045}
+
+            \subsection{Functional Requirements}
+                The \gls{ImpEng} shall conform to the functional requirements enumerated in Table \ref{tab:ImpEngFR}.\SYSREQ{046}
+                \begin{table}[h!]
+                    \centering
+                    \begin{threeparttable}
+                        \caption{\gls{BIPP} \gls{ImpEng} Functional Requirements}
+                        \label{tab:ImpEngFR}
+                        \begin{tabular}{p{\textwidth}}
+                            \toprule
+                            The \gls{ImpEng} shall:
+                            \begin{enumerate}[nosep]
+                                \item Interface with the \gls{CapServ} to receive one or more input print jobs and add them to the \gls{JS};
+                                \item Interface with the \gls{GUI-App} to provide the \gls{JSCL} feature with the information that it requires on input print jobs and sub-booklets;
+                                \item Interface with the \gls{GUI-App} to provide the \gls{JSPP} feature with a preview of the current output print job;
+                                \item Interace with the \gls{GUI-App} to receive user requests to change the \gls{JS} state data;
+                                \item Immediately apply any user requests to change the \gls{JS} state data received from the \gls{GUI-App} to the \gls{JS} to ensure the correctness of the \gls{JSCL}, \gls{JSPP}, and the output print job \gls{PDF2} file;
+                                \item Interface with the \gls{DwnstrPrntr} to provide it with the output print job \gls{PDF2} file for queueing to the downstream printer on request\tnote{1}; and
+                                \item Compute page placement and imposition (N-up and booklet layouts, scaling, rotation, margins/gutter); and 
+                                \item Employ the \href{https://crates.io/crates/qpdf}{\gls{qpdf-rs} \autocite{pankratovQpdfrs2026}} library to assemble and apply content-preserving transforms to the resulting output \gls{PDF2}.
+                            \end{enumerate}\\
+                            \bottomrule
+                        \end{tabular}
+                        \begin{tablenotes}
+                            \item[1] The Grayscale \textsc{Color mode} shall be applied by the \gls{ImpEng} independently of the \gls{DwnstrPrntr}.
+                            \item \raggedleft\SYSREQ{046}
+                        \end{tablenotes}
+                    \end{threeparttable}
+                \end{table}
+                
+        \section{\gls{GUI-App}}
+        
+            \subsection{Description and Priority}
+                The \gls{GUI-App} has been described in detail above in Sections \ref{sec:BGA}, \nameref{sec:BGA}, and \ref{sec:UI}, \nameref{sec:UI}. The \gls{GUI-App} shall be a Medium Priority service, lower in priority than the \gls{CapServ} and equal in priority to the \gls{ImpEng}.\SYSREQ{047}
+            
+            \subsection{Stimulus/Response Sequences}
+
+                The \gls{GUI-App} shall respond to the \gls{ImpEng} to receive \gls{JS} state data and to request changes to that state data.\SYSREQ{048} The \gls{GUI-App} shall also respond to the \gls{ImpEng} to receive a preview of the current \gls{JS} output print job \gls{PDF2} file.\SYSREQ{049} The \gls{GUI-App} shall interface with the \gls{DwnstrPrntr} so as to: 1) allow the user to select any \gls{CUPS} printer as the downstream printer, 2) allow the user to set print options for the selected printer, and 3) allow the user to request that the \gls{JS} output print job \gls{PDF2} file be queued to the selected printer.\SYSREQ{050}
+
+            \subsection{Functional Requirements}
+                The functional requirements of the \gls{BIPPGA} are established in the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification}} \autocite{martinBoomagaIPPUserInterface2026}}.
+            
+        \section{\gls{DwnstrPrntr}}
+
+            \subsection{Description and Priority}
+                The \gls{DwnstrPrntr} shall act as the interface between the \gls{BIPPVP} and the user-selected downstream printer.\SYSREQ{051} The \gls{DwnstrPrntr} shall manage the \gls{BIPPVP}'s interface with the host computer system's \gls{CUPS} server so that the user may request that the \gls{imposed} output print job be queued on the selected downstream printer.\SYSREQ{052} The \gls{DwnstrPrntr} shall be a Low Priority service, lower in priority than the \gls{CapServ}, the \gls{ImpEng}, and the \gls{GUI-App}.\SYSREQ{053}
+                
+            \subsection{Stimulus/Response Sequences}
+                The \gls{DwnstrPrntr} shall respond to requests from the \gls{BIPPGA} for information on available \gls{CUPS} printers and their settings.\SYSREQ{054} The \gls{DwnstrPrntr} shall respond to requests from the \gls{GUI-App} to select a downstream printer and change its settings.\SYSREQ{055} The \gls{DwnstrPrntr} shall respond to requests to queue the \gls{imposed} output print job for printing on the selected downstream printer by relaying the \gls{imposed} output print job from \gls{ImpEng} to the host computer's \gls{CUPS} server.\SYSREQ{056}
+            
+            \subsection{Functional Requirements}
+                 All \gls{DwnstrPrntr} responses to the \gls{GUI-App} shall be complete and correct.\SYSREQ{057}  
 
 
+    \cleardoublepage
     \chapter{Other Nonfunctional Requirements}
 
         \section{Performance Requirements}
-            $<$If there are performance requirements for the product under various 
-            circumstances, state them here and explain their rationale, to help the 
-            developers understand the intent and make suitable design choices. Specify the 
-            timing relationships for real time systems. Make such requirements as specific 
-            as possible. You may need to state performance requirements for individual 
-            functional requirements or features.$>$
-
+            The \gls{BIPPGA} shall respond to user requests within 1.0 seconds.\SYSREQ{058} The \gls{DwnstrPrntr} shall respond to \gls{BIPPGA} requests within 2.0 seconds.\SYSREQ{059} All other actions initated by the \gls{BIPPVP} shall commence within 5.0 seconds and complete within 30 seconds.\SYSREQ{060}
+            
         \section{Safety Requirements}
-            $<$Specify those requirements that are concerned with possible loss, damage, or 
-            harm that could result from the use of the product. Define any safeguards or 
-            actions that must be taken, as well as actions that must be prevented. Refer to 
-            any external policies or regulations that state safety issues that affect the 
-            product’s design or use. Define any safety certifications that must be 
-            satisfied.$>$
+            
+            \subsection{Software Safety}
+                The \gls{BIPP} \gls{SSG} are provided in Appendix \ref{app:SSG}. Any intentional deviation from the \gls{SSG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{061}
 
         \section{Security Requirements}
-            $<$Specify any requirements regarding security or privacy issues surrounding use 
-            of the product or protection of the data used or created by the product. Define 
-            any user identity authentication requirements. Refer to any external policies or 
-            regulations containing security issues that affect the product. Define any 
-            security or privacy certifications that must be satisfied.$>$
+                The \gls{BIPP} \gls{PSG} are provided in Appendix \ref{app:PSG}. Any intentional deviation from the \gls{PSG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{062}
 
         \section{Software Quality Attributes}
-            $<$Specify any additional quality characteristics for the product that will be 
-            important to either the customers or the developers. Some to consider are: 
-            adaptability, availability, correctness, flexibility, interoperability, 
-            maintainability, portability, reliability, reusability, robustness, testability, 
-            and usability. Write these to be specific, quantitative, and verifiable when 
-            possible. At the least, clarify the relative preferences for various attributes, 
-            such as ease of use over ease of learning.$>$
+            All \gls{BIPPVP} software components shall be written in the \href{https://doc.rust-lang.org/stable/book/}{\gls{Rust} programming language \autocite{rustfoundationRustProgrammingLanguage}}.\SYSREQ{063} The \gls{BIPP} \gls{SQG} are provided in Appendix \ref{app:SQG}. Any intentional deviation from the \gls{SQG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{064}
+
 
         \section{Business Rules}
-            \textit{Boomaga-IPP} is a free, open-source software project. All software available directly from its repository (\href{https://github.com/GaryScottMartin/Boomaga-IPP}{github.com/GaryScottMartin/Boomaga-IPP}) is freely available and released under the terms of the Free Software Foundation's \href{https://www.gnu.org/licenses/gpl-3.0.en.html}{GNU General Public License Version 3 (GPLv3)}. All members of the  \textit{Boomaga-IPP} project team are volunteers.
-            
-            The  \textit{Boomaga-IPP} project may at some future point solicit donations to support the project. Any donations received over and above the direct costs of supporting the project may be shared among the team members. The division of donations to team members will be based on the allocation of team shares that may be agreed by the consensus of the team members at the time that donations are first solicited or as updated by the consensus of the team members at a later time.
-
+            The \textit{Boomaga-IPP} Project shall operate as a free, open-source software project.\SYSREQ{065} All software available directly from its repository (\href{https://github.com/GaryScottMartin/Boomaga-IPP}{github.com/GaryScottMartin/Boomaga-IPP}) shall be freely available and released under the terms of the Free Software Foundation's \href{https://www.gnu.org/licenses/gpl-3.0.en.html}{GNU General Public License Version 3 (GPLv3)}, unless otherwise noted.\SYSREQ{066}
 
     \chapter{Other Requirements}
-            $<$Define any other requirements not covered elsewhere in the SRS. This might 
-            include database requirements, internationalization requirements, legal 
-            requirements, reuse objectives for the project, and so on. Add any new sections 
-            that are pertinent to the project.$>$
+            Provisions for translation of the \gls{BIPPGA} screens and \gls{BIPPVP} installation instructions into languages other than English shall be made in order to make it possible for non-English speakers to use the \gls{BIPPVP} at some later time.\SYSREQ{069}
             
 
+    \cleardoublepage
     \appendix   %begin appendices
     \renewcommand{\appendixtocname}{Appendices}
     \renewcommand{\appendixpagename}{Appendices}
@@ -357,15 +566,346 @@
         
         \printglossaries
 
-        \chapter{Analysis Models}
-            $<$Optionally, include any pertinent analysis models, such as data flow 
-            diagrams, class diagrams, state-transition diagrams, or entity-relationship 
-            diagrams.$>$
-
-        \chapter{To Be Determined List}
-            $<$Collect a numbered list of the TBD (to be determined) references that remain 
-            in the SRS so they can be tracked to closure.$>$
+        \cleardoublepage
+        \chapter{Analysis Models}\label{app:analysis-models}
+            \gls{Perplexity} was used to produce the following \gls{UML} models based on the synthesis of the \gls{Boomaga} virtual printer as currently implemented and the initial \gls{BIPP} top level requirements. \gls{PlantUML} was then used to generate \gls{UML} diagrams from the models.
             
+            \section*{Component Diagram}
+                \begin{figure}[h!]
+                    \centering
+                    \includegraphics[width=\textwidth]{../shared/images/C1-component.png}
+                    \caption{\gls{BIPPVP} System Component Diagram.}
+                    \label{fig:component2}
+                \end{figure}   
+
+            \clearpage
+            \section*{Class Diagram}
+                \begin{figure}[h!]
+                    \centering
+                    \includegraphics[width=0.8\textwidth]{../shared/images/C2-class.png}
+                    \caption{\gls{BIPPVP} System Class Diagram.}
+                    \label{fig:class}
+                \end{figure}   
+
+            \clearpage
+            \section*{Sequence Diagram}
+                \begin{figure}[h!]
+                    \centering
+                    \includegraphics[width=\textwidth]{../shared/images/C3-sequence.png}
+                    \caption{\gls{BIPPVP} System Sequence Diagram.}
+                    \label{fig:sequence}
+                \end{figure}   
+
+            \clearpage
+            \section*{Use Case Diagram}
+                \begin{figure}[h!]
+                    \centering
+                    \includegraphics[height=0.85\textheight]{../shared/images/C4-usecase-1-virtual-print.png}
+                    \caption{\gls{BIPP} Use Case.}
+                    \label{fig:usecase2}
+                \end{figure}   
+
+
+        \chapter{To Be Determined (TBD) List}\label{app:TBD}
+            No System Level \glspl{TBD} are currently defined. 
+            
+        \cleardoublepage
+        \chapter{Software Safety Guidelines}\label{app:SSG}
+            \section*{Core Requirements}
+                \begin{enumerate}[nosep]
+                    \item Treat all external input as untrusted, including print jobs, \glspl{PDF2}, IPP requests, filenames, metadata, and environment variables.
+                    \item Validate and reject malformed or oversized input early.
+                    \item Run the service with least privilege, using a dedicated non-login user and minimal filesystem/network access.
+                    \item Keep secrets out of the repository and out of logs.
+                    \item Make failures safe by default: reject, quarantine, or sandbox suspicious jobs rather than processing them normally.
+                    \item Log security-relevant events without exposing sensitive data.
+                \end{enumerate}
+            \section*{File and Job Handling}
+                \begin{enumerate}[nosep]
+                    \item Store uploaded or generated job files in a private, access-controlled directory.
+                    \item Use per-job isolation so one print job cannot read or overwrite another.
+                    \item Enforce strict path normalization to block path traversal and symlink attacks.
+                    \item Limit file sizes, page counts, image dimensions, attachment counts, and decompression ratios.
+                    \item Reject embedded active content unless it is explicitly required and sandboxed.
+                \end{enumerate}
+            \section*{Parsing and Rendering}
+                \begin{enumerate}[nosep]
+                    \item Use memory-safe libraries where possible.
+                    \item Pin and review parser dependencies, especially for \gls{PDF2}, PostScript, image, and archive handling.
+                    \item Isolate renderers in separate processes or containers with seccomp/AppArmor/SELinux-style confinement.
+                    \item Impose timeouts and resource limits on parsing, rendering, and conversion steps.
+                    \item Assume documents can be crafted to trigger crashes, hangs, or denial of service.
+                \end{enumerate}
+            \break
+            \section*{Network and Protocol}
+                \begin{enumerate}[nosep]
+                    \item Authenticate administrative actions and device-management endpoints.
+                    \item Require TLS for any remote management or IPP-over-network operation that crosses a trust boundary.
+                    \item Rate-limit requests and enforce connection limits.
+                    \item Validate IPP attributes and reject unexpected combinations rather than passing them downstream.
+                \end{enumerate}
+            \section*{Secrets and Configuration}
+                \begin{enumerate}[nosep]
+                    \item Never hardcode passwords, API keys, tokens, or private certificates.
+                    \item Load secrets from protected runtime configuration, not source files.
+                    \item Support secret rotation without code changes.
+                    \item Redact secrets from logs, crash dumps, and diagnostics.
+                    \item Avoid shipping default credentials.
+                \end{enumerate}
+            \section*{Sandboxing and Privilege Separation}
+                \begin{enumerate}[nosep]
+                    \item Separate the web/API layer, queue manager, and render/print worker into distinct processes.
+                    \item Give each component only the permissions it needs.
+                    \item Prevent the worker from writing outside its spool directory.
+                    \item Consider container or VM isolation for the rendering path.
+                \end{enumerate}
+            \section*{Availability and Abuse Resistance}
+                \begin{enumerate}[nosep]
+                    \item Apply quotas per user or per job source.
+                    \item Detect runaway jobs and kill them cleanly.
+                    \item Make queue state durable and recoverable after crashes.
+                    \item Prevent a single malformed job from taking down the whole service.
+                    \item Add backpressure so the system degrades gracefully under load.
+                \end{enumerate}
+            \section*{Build and Supply Chain}
+                \begin{enumerate}[nosep]
+                    \item Use reproducible builds where practical.
+                    \item Pin dependency versions and audit updates.
+                    \item Scan third-party dependencies for known vulnerabilities.
+                    \item Sign release artifacts and verify them in deployment.
+                    \item Protect CI/CD secrets and restrict who can publish releases.
+                \end{enumerate}
+            \break
+            \section*{Operational Safety}
+                \begin{enumerate}[nosep]
+                    \item Provide a secure-by-default configuration profile.
+                    \item Separate debug mode from production mode.
+                    \item Keep audit logs for admin actions and job failures.
+                    \item Add a secure update mechanism.
+                    \item Document how to recover from compromised queues, config, or secrets.
+                \end{enumerate}
+            \section*{Good Acceptance Criteria}
+                \begin{enumerate}[nosep]
+                    \item A malicious print job cannot execute arbitrary code in the main service process.
+                    \item A malformed job cannot read arbitrary local files.
+                    \item A queue user cannot access another user’s jobs.
+                    \item A denial-of-service attempt is bounded by quotas and timeouts.
+                    \item No secrets are present in public repositories or client-visible config.
+                \end{enumerate}
+                
+        \cleardoublepage
+        \chapter{Project Security Guidelines}\label{app:PSG}
+
+            \section*{Identity and Access}
+                \begin{enumerate}[nosep]
+                    \item All contributors with write access \textbf{MUST} use multi-factor authentication.
+                    \item Access \textbf{MUST} follow least privilege.
+                    \item Administrative access \textbf{MUST} be limited to the minimum necessary set of maintainers.
+                    \item Access \textbf{MUST} be revoked immediately when no longer required.
+                \end{enumerate}
+
+            \section*{Code Change Control}
+                \begin{enumerate}[nosep]
+                    \item All changes \textbf{MUST} enter through pull requests.
+                    \item The default branch \textbf{MUST} be protected.
+                    \item Protected branches \textbf{MUST} require at least one approved review.
+                    \item Protected branches \textbf{MUST} require passing status checks before merge.
+                    \item Force-pushes and branch deletion on protected branches \textbf{MUST NOT} be allowed.
+                \end{enumerate}
+
+            \section*{Secrets}
+                \begin{enumerate}[nosep]
+                    \item Secrets \textbf{MUST NOT} be committed to the repository.
+                    \item Secrets \textbf{MUST} be stored only in approved secret-management systems.
+                    \item Secret scanning \textbf{MUST} be enabled where supported.
+                    \item Exposed secrets \textbf{MUST} be rotated immediately.
+                    \item Secrets \textbf{SHOULD NOT} appear in logs, issue trackers, or screenshots.
+                \end{enumerate}
+
+            \section*{Dependencies and Supply Chain}
+                \begin{enumerate}[nosep]
+                    \item Dependencies \textbf{SHOULD} be pinned or locked where practical.
+                    \item Third-party dependencies \textbf{MUST} be reviewed before adoption.
+                    \item Known vulnerable dependencies \textbf{MUST NOT} remain in use when a fix is available.
+                    \item Third-party build actions, packages, and plugins \textbf{SHOULD} come only from trusted sources.
+                \end{enumerate}
+
+            \break
+            \section*{CI/CD}
+                \begin{enumerate}[nosep]
+                    \item CI/CD runners \textbf{MUST} use least privilege.
+                    \item Deployment credentials \textbf{MUST} be short-lived where possible.
+                    \item Secrets \textbf{MUST NOT} be exposed to untrusted pull requests.
+                    \item Workflow changes \textbf{MUST} be reviewed with the same rigor as application code.
+                    \item Build, test, and deploy privileges \textbf{SHOULD} be separated.
+                \end{enumerate}
+
+            \section*{Repository Hygiene}
+                \begin{enumerate}[nosep]
+                    \item The repository \textbf{SHOULD} include a security policy.
+                    \item The repository \textbf{SHOULD} include contribution and review guidelines.
+                    \item Generated files, local secrets, and machine-specific artifacts \textbf{MUST NOT} be committed.
+                    \item \texttt{.gitignore} \textbf{MUST} cover secrets and build outputs.
+                    \item Repository history \textbf{SHOULD} be audited periodically for leaked secrets.
+                \end{enumerate}
+
+            \section*{Logging and Monitoring}
+                \begin{enumerate}[nosep]
+                    \item Security-relevant administrative actions \textbf{MUST} be logged where supported.
+                    \item Logs \textbf{MUST NOT} contain secrets.
+                    \item Unusual access, permission changes, and workflow edits \textbf{SHOULD} be monitored.
+                \end{enumerate}
+
+            \section*{Incident Readiness}
+                \begin{enumerate}[nosep]
+                    \item The project \textbf{MUST} document how to respond to leaked secrets or compromised accounts.
+                    \item The project \textbf{MUST} define who can revoke access and rotate credentials.
+                    \item Recovery from malicious commits, accidental force-pushes, and compromised releases \textbf{SHOULD} be documented.
+                    \item Backups of critical repository data \textbf{SHOULD} be maintained.
+                \end{enumerate}
+
+            \section*{Minimum Baseline}
+                \begin{enumerate}[nosep]
+                    \item MFA \textbf{MUST} be enforced.
+                    \item Pull-request review \textbf{MUST} be required.
+                    \item Default branch protection \textbf{MUST} be enabled.
+                    \item Secret scanning \textbf{MUST} be enabled where available.
+                    \item Secrets \textbf{MUST NOT} be stored in the repository.
+                    \item Access revocation \textbf{MUST} be prompt.
+                \end{enumerate}
+                
+        \cleardoublepage
+        \chapter{Software Quality Guidelines}\label{app:SQG}
+
+            \section*{Functional Correctness}
+                \begin{enumerate}[nosep]
+                    \item Correctly implement IPP and CUPS protocols according to their specifications.
+                    \item Correctly handle all supported document formats (\gls{PDF2}, PostScript, images) and preserve fidelity.
+                    \item Correctly implement print-preview, booklet lay out, page ordering, scaling, and cropping.
+                    \item Ensure that options (paper size, resolution, duplex, tray, color mode) are faithfully translated into CUPS/IPP commands.
+                    \item Test edge cases: empty files, large documents, malformed \glspl{PDF2}, and extreme page counts.
+                \end{enumerate}
+
+            \section*{Reliability and Robustness}
+                \begin{enumerate}[nosep]
+                    \item Never crash on malformed input; fail gracefully with clear error messages.
+                    \item Handle resource exhaustion (disk, memory, file descriptors) without corrupting state.
+                    \item Make queue state and job metadata durable and recoverable after crashes or restarts.
+                    \item Avoid deadlocks and livelocks in queue processing and worker threads.
+                    \item Implement timeouts and cancellation for long-running jobs.
+                \end{enumerate}
+
+            \section*{Performance}
+                \begin{enumerate}[nosep]
+                    \item Keep startup time and per-job latency low for typical workloads.
+                    \item Avoid unnecessary CPU work per page; optimize rendering and layout paths.
+                    \item Handle large jobs without excessive memory usage; stream where possible.
+                    \item Avoid blocking the UI thread during heavy processing.
+                    \item Provide measurable performance budgets for common operations (e.g., ``preview 100 pages in under X seconds'').
+                \end{enumerate}
+
+            \break
+            \section*{Security}
+                \begin{enumerate}[nosep]
+                    \item Treat all input as untrusted: files, filenames, metadata, and IPP attributes.
+                    \item Sandbox parsers and renderers to isolate potential exploits.
+                    \item Never execute arbitrary code from print jobs or user input.
+                    \item Store job files and spool data in private, access-controlled locations.
+                    \item Implement strict path normalization and prevent path traversal.
+                    \item Enforce quotas and rate limits to prevent denial-of-service.
+                \end{enumerate}
+
+            \section*{Maintainability}
+                \begin{enumerate}[nosep]
+                    \item Use a clear module boundary between protocol handling, document parsing, layout and rendering, queue management, and UI.
+                    \item Keep functions small, focused, and testable.
+                    \item Avoid global mutable state; use predictable configuration and dependency injection where possible.
+                    \item Document public APIs and internal interfaces.
+                    \item Keep build and dependency versions pinned and reproducible.
+                \end{enumerate}
+
+            \section*{Testability}
+                \begin{enumerate}[nosep]
+                    \item Provide a comprehensive unit-test suite for parsing, layout, and protocol logic.
+                    \item Provide integration tests that exercise end-to-end print jobs, including malformed inputs.
+                    \item Provide property-based or fuzz tests for parsers and document renderers.
+                    \item Provide regression tests for known problematic documents.
+                    \item Ensure tests are deterministic and fast enough for frequent CI runs.
+                \end{enumerate}
+
+            \section*{Portability and Compatibility}
+                \begin{enumerate}[nosep]
+                    \item Support the target operating systems as claimed (e.g., major Linux distributions, Windows, \mbox{macOS}).
+                    \item Support standard CUPS backends and IPP versions.
+                    \item Avoid non-portable system calls or hard-coded paths; use standard library abstractions.
+                    \item Support common locales and Unicode in filenames and document metadata.
+                    \item Be tolerant of different CUPS configurations and system layouts.
+                \end{enumerate}
+
+            \section*{User Experience and Usability}
+                \begin{enumerate}[nosep]
+                    \item Provide clear, actionable error messages for failed jobs and unsupported options.
+                    \item Provide sensible defaults for common print configurations.
+                    \item Offer sane fallback behavior when an option is unsupported.
+                    \item Provide progress feedback for long-running jobs (e.g., progress bars, logs).
+                    \item Provide a stable, documented CLI or API for scripting and automation.
+                \end{enumerate}
+
+            \section*{Configuration and Documentation}
+                \begin{enumerate}[nosep]
+                    \item Provide clear documentation for installation and dependencies.
+                    \item Provide clear documentation for configuration options.
+                    \item Provide clear documentation for command-line usage.
+                    \item Provide clear documentation for troubleshooting.
+                    \item Document supported features and known limitations.
+                    \item Provide examples for common use cases (booklets, duplex, stapling, etc.).
+                    \item Provide a CHANGELOG with meaningful summaries of changes.
+                \end{enumerate}
+
+            \section*{Code Quality and Style}
+                \begin{enumerate}[nosep]
+                    \item Use consistent coding style and formatting.
+                    \item Enforce style with automated tools (linters, formatters).
+                    \item Avoid unresolved warnings from the compiler and linters.
+                    \item Use meaningful names for functions, types, and variables.
+                    \item Keep cyclomatic complexity low in critical paths.
+                \end{enumerate}
+
+            \section*{Versioning and Release Quality}
+                \begin{enumerate}[nosep]
+                    \item Follow semantic versioning or a clear versioning scheme.
+                    \item Ensure backward compatibility for minor versions where feasible.
+                    \item Provide clear upgrade notes and migration guidance.
+                    \item Sign release artifacts and provide checksums.
+                    \item Avoid breaking changes in patch versions.
+                \end{enumerate}
+
+            \section*{Observability and Debugging}
+                \begin{enumerate}[nosep]
+                    \item Provide structured logging with appropriate log levels.
+                    \item Avoid logging sensitive information (user data, full documents).
+                    \item Provide diagnostic modes and verbose flags for debugging.
+                    \item Provide clear error codes and categories for programmatic handling.
+                    \item Include version and configuration information in diagnostics.
+                \end{enumerate}
+
+            \section*{Accessibility and Inclusivity}
+                \begin{enumerate}[nosep]
+                    \item Support Unicode in all user-facing strings and file paths.
+                    \item Avoid hard-coded locale assumptions.
+                    \item Provide clear, non-technical language where possible in user-facing messages.
+                    \item Design CLI and UI to be scriptable and automatable.
+                \end{enumerate}
+
+            \section*{Governance and Process Quality}
+                \begin{enumerate}[nosep]
+                    \item Define a contribution and review process.
+                    \item Require code review for all changes.
+                    \item Use CI to run tests, linting, and security checks on every change.
+                    \item Define what constitutes ``done'' for a feature or bug fix.
+                    \item Track and prioritize technical debt.
+                \end{enumerate}
+
     \end{appendices}
 
 
