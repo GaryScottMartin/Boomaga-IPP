@@ -11,6 +11,59 @@ target/
 .claude/current-bug.md
 .claude/mode
 
-# All LaTeX .aux and .tex files
-**/*.aux
-**/*.tex
+# LaTeX auxiliary files
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.hst
+*.ver
+*.xdv
+
+# Bibliography processing (Biber/BibTeX)
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+
+# Glossary and acronym processing
+*.acn
+*.acr
+*.alg
+*.glg
+*.glo
+*.gls
+*.glsdefs
+*.glslog
+*.xdy
+
+# Index processing
+*.idx
+*.ind
+*.ilg
+
+# SyncTeX
+*.synctex
+*.synctex.gz
+
+# Build dependency tracking
+*.fls
+*.fdb_latexmk
+
+# Minted syntax highlighting
+*.minted
+_minted*/
+
+# Kile and editor backup files
+*.tex~
+*.kilepr~
+*.backup
+
+# Generated specification PDFs
+/docs/specs/**/*.pdf
+
+# Generated specification build and release staging directories
+/docs/specs/build/
+/docs/specs/dist/
