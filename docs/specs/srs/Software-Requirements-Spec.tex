@@ -1,0 +1,372 @@
+%Copyright 2014 Jean-Philippe Eisenbarth
+%This program is free software: you can 
+%redistribute it and/or modify it under the terms of the GNU General Public 
+%License as published by the Free Software Foundation, either version 3 of the 
+%License, or (at your option) any later version.
+%This program is distributed in the hope that it will be useful,but WITHOUT ANY 
+%WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A 
+%PARTICULAR PURPOSE. See the GNU General Public License for more details.
+%You should have received a copy of the GNU General Public License along with 
+%this program.  If not, see <http://www.gnu.org/licenses/>.
+
+%Based on the code of Yiannis Lazarides
+%http://tex.stackexchange.com/questions/42602/software-requirements-specification-with-latex
+%http://tex.stackexchange.com/users/963/yiannis-lazarides
+%Also based on the template of Karl E. Wiegers
+%http://www.se.rit.edu/~emad/teaching/slides/srs_template_sep14.pdf
+%http://karlwiegers.com
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% PREAMBLE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[letterpaper, 12pt, appendixprefix=true, twoside]{scrreprt}
+\NewDocumentCommand\setappendixprefix{}
+{% 
+ \DeclareTOCStyleEntry[entrynumberformat=\appendixname~,dynnumwidth=true]{default}{section}
+}
+\newcommand*{\appendixmore}{%
+   \renewcommand*{\sectionformat}{%
+      \appendixname~\thesection\autodot\enskip}%
+   \renewcommand*{\sectionmarkformat}{%
+      \appendixname~\thesection\autodot\enskip}
+   \addtocontents{toc}{\setappendixprefix}
+   }
+\usepackage[toc]{appendix}
+%,titletoc,title
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\usepackage{fontawesome5}
+
+\setmainfont{EB Garamond}
+\setmathfont{Garamond-Math.otf}
+
+%%%
+%%% Add biblatex reference support
+%%%
+\usepackage[backend=biber,style=apa,alldates=iso]{biblatex}
+\addbibresource{Software-Requirements-Spec.bib}
+\usepackage[american]{babel}
+\usepackage{csquotes, ellipsis}
+\usepackage{booktabs, multirow}
+\usepackage{framed}
+\usepackage{graphicx}
+\usepackage[strict]{changepage}
+\usepackage[en-US, calc]{datetime2}
+\usepackage[ansiapaper, top=1.0in, bottom=1.0in, left=1.0in, right=1.0in]{geometry}   
+\usepackage{setspace}
+\setlength{\parindent}{0.5in}
+\usepackage{indentfirst}
+\usepackage{textcomp}
+\usepackage{listings}
+\usepackage{underscore}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{nameref}
+\usepackage{float}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Set Version Numbers for the title page and the PDF metadata. %%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\input{Version.tex} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\version010{\DocVersion} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\currentversion{\version010} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Set Dates of Publication for the title page. %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\DTMsavedate{vers010date}{\DocDate} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcount\julianday %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\DTMsaveddateoffsettojulianday{vers010date}{0}{\julianday} %%%%%%%%%%%%%%%%%%%%%
+\DTMsavejulianday{cversdate}{\julianday} %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\usepackage{url}
+\usepackage{hyperref}
+
+\hypersetup{
+    % Document metadata
+    pdftitle={Boomaga-IPP Software Requirements Specification, v\DocVersion},
+    pdfauthor={Boomaga-IPP Community},
+    pdfsubject={Software Requirements Specification; Version \DocVersion; \DocStatus; \DocDate},
+    pdfkeywords={Boomaga-IPP, Xilem, Rust, Wayland, systemd},
+    %
+    % Hyperlink configuration
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=black,
+    filecolor=black,
+    urlcolor=purple,
+    linktoc=page
+}
+
+\DeclareCiteCommand{\fullcite}
+  {\usebibmacro{prenote}}
+  {\usedriver
+     {}
+     {\thefield{entrytype}}}
+  {\multicitedelim}
+  {\usebibmacro{postnote}}
+  
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% GLOSSARY %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\input{../shared/Glossary.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\newcommand{\SYSREQ}[1]{\textsuperscript{\textit{\scriptsize(\gls{L1}-\gls{SYS}-{#1})}}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% END OF PREAMBLE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+    \begin{flushright}
+        \rule{\textwidth}{5pt}\vspace{0.125in}
+        \begin{bfseries}
+            \Huge{SOFTWARE REQUIREMENTS\\ SPECIFICATION}\\
+            \vspace{0.25in}
+            for\\
+            \vspace{0.25in}
+            \textit{Boomaga-IPP}\\
+            \vspace{1.0in}
+            \LARGE{Version \currentversion~~~(Draft)}\\
+            \vspace{1.0in}
+            Prepared by Gary S. Martin\\ \textit{with AI tool assistance}\\
+            \vspace{1.0in}
+            \textit{Boomaga-IPP} Community\\
+            \vspace{1.0in}
+            \DTMusedate{cversdate}\\
+        \end{bfseries}
+    \end{flushright}
+    \cleardoublepage
+
+    \chapter*{Revision History}
+
+        \begin{center}
+            \begin{tabular}{|c|c|c|c|}
+                \hline
+                Name & Date & Reason For Changes & Version\\
+                \hline
+                G. S. Martin & \DTMsetstyle{iso}\DTMusedate{cversdate} & (Draft) Baseline & \currentversion\\
+                \hline
+            \end{tabular}
+        \end{center}
+
+    \chapter*{Legal and Regulatory Requirements}
+        
+            \noindent\textit{Adobe\textsuperscript{\textregistered}} is a registered trademark of Adobe, Inc.
+            
+            \noindent\gls{Arch Linux} is a recognized trademark owned by Levente Poly\'ak and Judd Vinet on behalf of the \textit{Arch Linux Project}.
+            
+            \noindent\gls{Cargo} is a registered trademark of The Rust Foundation.
+            
+            \noindent\gls{Claude} is a registered trademark of Anthropic PBC.
+            
+            \noindent\gls{GhostScript} is a registered trademark of Artifex Software, Inc.
+            
+            \noindent\gls{GitHub} is a register trademark of GitHub, Inc.
+            
+            \noindent\gls{IPP Everywhere} is claimed as a trademark of the \gls{IEEE} \gls{ISTO}. The \gls{IEEE} \gls{ISTO} application for the use of \gls{IPP Everywhere} as a registered trademark in the U.S. was filed January 15, 2014, and abandoned as of September 11, 2017.
+            
+            \noindent\gls{Linux} is a registered trademark of Linus Torvalds in the U.S. and other countries.
+            
+            \noindent\gls{Llama} is a registered trademark of Meta Platforms, Inc.
+            
+            \noindent\gls{opencode} is a registered trademark of Anomaly Innovations Inc.
+            
+            \noindent\gls{PostScript} is a registered trademark of Adobe, Inc.
+            
+            \noindent\gls{Rust} is a registered trademark of The RUST FOUNDATION.
+            
+            \noindent\gls{Unix} is a registered trademark of The Open Group.
+            
+    \tableofcontents
+
+    \chapter{Introduction}
+
+        \section{Purpose}
+            The purpose of the \textit{\gls{BIPP}} virtual printer system is to replace the venerable, but now orphaned, \textit{\gls{Boomaga}} virtual printer (\href{https://www.boomaga.org/}{\cite{sokolovBoomagaVirtualPrinter2013}}; \href{https://www.github.com/Boomaga/boomaga}{\cite{sokolovBoomaga2013}}) with a free, open-source, memory-safe, and type-safe virtual printer system for current \textit{Linux\textsuperscript{\textregistered}} computer systems. The \textit{\gls{BIPP}} virtual printer system is intended to conform to the current standards of the \gls{IEEE} \gls{ISTO} \gls{PWG}: \gls{IPP} Version 2.0 (IPP/2.0) and \textit{\gls{IPP Everywhere}\textsuperscript{\texttrademark}}. \textit{\gls{BIPP}} is targeted at \textit{systemd}-managed \textit{Linux\textsuperscript{\textregistered}} systems with \textit{Wayland} display environments. It is to be written completely in the \textit{RUST\textsuperscript{\textregistered}} programming language and is to use the \gls{Xilem} \gls{GUI} toolkit.
+
+        \section{Document Conventions}
+            The format of this document is established by the \textit{\LaTeX \thinspace template for IEEE Software Requirements Specifications} \href{https://github.com/jpeisenbarth/SRS-Tex}{\parencite{eisenbarthSRSTexLaTeXTemplate2026}}. M. Eisenbarth's template is partially derived from the code of Yiannis Lazarides and the template of Karl E. Wiegers. The document template is based upon and employs the document conventions of \textit{IEEE 830-1998, Recommended Practice for Software Requirements Specifications} \href{https://store.accuristech.com/standards/ieee-830-1998?vendor_id=1222&product_id=14024}{\parencite{ieeecomputersocietyIEEERecommendedPractice1998}}. \textit{IEEE 830-1998} is a standard of the \gls{IEEE} Computer Society, and is not freely available. While it was used in the development of the \textit{\LaTeX \thinspace template}, it was not referenced directly in the production of this document.  
+            
+            Within this \gls{SRS}, the priorities of higher-level parent requirements are assumed to be inherited by their detailed child requirements unless otherwise specified.
+
+        \section{Intended Audience and Reading Suggestions}
+            This \gls{SRS} is intended for use by all members of the  \textit{\gls{BIPP}} Project Team, including the project manager, software developers, alpha and beta testers, and documentation writers. This \gls{SRS} establishes all functional and nonfunctional requirements governing the development of the \textit{\gls{BIPP}} virtual printer system. All \textit{\gls{BIPP}} team members should familiarize themselves with the entirety of this specification. Technically inclined \textit{\gls{BIPP}} users may also wish to familiarize themselves with any sections of this \gls{SRS} that interest them.
+
+        \section{Project Scope}
+            The objective of the \textit{\gls{BIPP}} (BOOklet MAnager - IPP) project is to deliver a fully-functional, easily-installable, free, and open-source virtual printer system for current \textit{Linux\textsuperscript{\textregistered}} computer systems. This virtual printer system is to provide the same or greater functionality as the original \textit{\gls{Boomaga}} virtual printer system with greater reliability and the same or greater ease of use. This virtual printer system shall be comprised of both software and documentation. The project team intends to maintain the software and documentation for at least five years from initial release or until the system is replaced by a virtual printer system providing the same or greater functionality for the majority of common \textit{Linux\textsuperscript{\textregistered}} desktop environments.
+
+        \section{References\label{sec:refs}}
+            \printbibliography[heading=none]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   Include Chapter 2, System Overview, which is shared with the SRS   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    \cleardoublepage
+    \input{../shared/Ch02-System-Overview.tex}        
+    \cleardoublepage
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+    \chapter{External Interface Requirements}
+
+        \section{User Interfaces}
+            $<$Describe the logical characteristics of each interface between the software 
+            product and the users. This may include sample screen images, any GUI standards 
+            or product family style guides that are to be followed, screen layout 
+            constraints, standard buttons and functions (e.g., help) that will appear on 
+            every screen, keyboard shortcuts, error message display standards, and so on.  
+            Define the software components for which a user interface is needed. Details of 
+            the user interface design should be documented in a separate user interface 
+            specification.$>$
+
+        \section{Hardware Interfaces}
+            $<$Describe the logical and physical characteristics of each interface between 
+            the software product and the hardware components of the system. This may include 
+            the supported device types, the nature of the data and control interactions 
+            between the software and the hardware, and communication protocols to be 
+            used.$>$
+
+        \section{Software Interfaces}
+            $<$Describe the connections between this product and other specific software 
+            components (name and version), including databases, operating systems, tools, 
+            libraries, and integrated commercial components. Identify the data items or 
+            messages coming into the system and going out and describe the purpose of each.  
+            Describe the services needed and the nature of communications. Refer to 
+            documents that describe detailed application programming interface protocols.  
+            Identify data that will be shared across software components. If the data 
+            sharing mechanism must be implemented in a specific way (for example, use of a 
+            global data area in a multitasking operating system), specify this as an 
+            implementation constraint.$>$
+
+        \section{Communications Interfaces}
+            $<$Describe the requirements associated with any communications functions 
+            required by this product, including e-mail, web browser, network server 
+            communications protocols, electronic forms, and so on. Define any pertinent 
+            message formatting. Identify any communication standards that will be used, such 
+            as FTP or HTTP. Specify any communication security or encryption issues, data 
+            transfer rates, and synchronization mechanisms.$>$
+
+
+    \chapter{System Features}
+        $<$This template illustrates organizing the functional requirements for the 
+        product by system features, the major services provided by the product. You may 
+        prefer to organize this section by use case, mode of operation, user class, 
+        object class, functional hierarchy, or combinations of these, whatever makes the 
+        most logical sense for your product.$>$
+
+        \section{System Feature 1}
+            $<$Don’t really say “System Feature 1.” State the feature name in just a few 
+            words.$>$
+
+        \subsection{Description and Priority}
+            $<$Provide a short description of the feature and indicate whether it is of 
+            High, Medium, or Low priority. You could also include specific priority 
+            component ratings, such as benefit, penalty, cost, and risk (each rated on a 
+            relative scale from a low of 1 to a high of 9).$>$
+
+        \subsection{Stimulus/Response Sequences}
+            $<$List the sequences of user actions and system responses that stimulate the 
+            behavior defined for this feature. These will correspond to the dialog elements 
+            associated with use cases.$>$
+
+        \subsection{Functional Requirements}
+            $<$Itemize the detailed functional requirements associated with this feature.  
+            These are the software capabilities that must be present in order for the user 
+            to carry out the services provided by the feature, or to execute the use case.  
+            Include how the product should respond to anticipated error conditions or 
+            invalid inputs. Requirements should be concise, complete, unambiguous, 
+            verifiable, and necessary. Use “TBD” as a placeholder to indicate when necessary 
+            information is not yet available.$>$
+
+            $<$Each requirement should be uniquely identified with a sequence number or a 
+            meaningful tag of some kind.$>$
+
+            REQ-1:	REQ-2:
+
+        \section{System Feature 2 (and so on)}
+
+
+    \chapter{Other Nonfunctional Requirements}
+
+        \section{Performance Requirements}
+            $<$If there are performance requirements for the product under various 
+            circumstances, state them here and explain their rationale, to help the 
+            developers understand the intent and make suitable design choices. Specify the 
+            timing relationships for real time systems. Make such requirements as specific 
+            as possible. You may need to state performance requirements for individual 
+            functional requirements or features.$>$
+
+        \section{Safety Requirements}
+            $<$Specify those requirements that are concerned with possible loss, damage, or 
+            harm that could result from the use of the product. Define any safeguards or 
+            actions that must be taken, as well as actions that must be prevented. Refer to 
+            any external policies or regulations that state safety issues that affect the 
+            product’s design or use. Define any safety certifications that must be 
+            satisfied.$>$
+
+        \section{Security Requirements}
+            $<$Specify any requirements regarding security or privacy issues surrounding use 
+            of the product or protection of the data used or created by the product. Define 
+            any user identity authentication requirements. Refer to any external policies or 
+            regulations containing security issues that affect the product. Define any 
+            security or privacy certifications that must be satisfied.$>$
+
+        \section{Software Quality Attributes}
+            $<$Specify any additional quality characteristics for the product that will be 
+            important to either the customers or the developers. Some to consider are: 
+            adaptability, availability, correctness, flexibility, interoperability, 
+            maintainability, portability, reliability, reusability, robustness, testability, 
+            and usability. Write these to be specific, quantitative, and verifiable when 
+            possible. At the least, clarify the relative preferences for various attributes, 
+            such as ease of use over ease of learning.$>$
+
+        \section{Business Rules}
+            \textit{Boomaga-IPP} is a free, open-source software project. All software available directly from its repository (\href{https://github.com/GaryScottMartin/Boomaga-IPP}{github.com/GaryScottMartin/Boomaga-IPP}) is freely available and released under the terms of the Free Software Foundation's \href{https://www.gnu.org/licenses/gpl-3.0.en.html}{GNU General Public License Version 3 (GPLv3)}. All members of the  \textit{Boomaga-IPP} project team are volunteers.
+            
+            The  \textit{Boomaga-IPP} project may at some future point solicit donations to support the project. Any donations received over and above the direct costs of supporting the project may be shared among the team members. The division of donations to team members will be based on the allocation of team shares that may be agreed by the consensus of the team members at the time that donations are first solicited or as updated by the consensus of the team members at a later time.
+
+
+    \chapter{Other Requirements}
+            $<$Define any other requirements not covered elsewhere in the SRS. This might 
+            include database requirements, internationalization requirements, legal 
+            requirements, reuse objectives for the project, and so on. Add any new sections 
+            that are pertinent to the project.$>$
+            
+
+    \appendix   %begin appendices
+    \renewcommand{\appendixtocname}{Appendices}
+    \renewcommand{\appendixpagename}{Appendices}
+    
+    \begin{appendices}
+        
+        \printglossaries
+
+        \chapter{Analysis Models}
+            $<$Optionally, include any pertinent analysis models, such as data flow 
+            diagrams, class diagrams, state-transition diagrams, or entity-relationship 
+            diagrams.$>$
+
+        \chapter{To Be Determined List}
+            $<$Collect a numbered list of the TBD (to be determined) references that remain 
+            in the SRS so they can be tracked to closure.$>$
+            
+    \end{appendices}
+
+
+\end{document}

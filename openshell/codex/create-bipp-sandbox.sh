@@ -1,4 +1,15 @@
 #!/usr/bin/env bash
+
+# Use the qualified standalone CLI and its production client settings.
+export PATH="$HOME/Applications/nvidia-openshell/gateway/v0.1.11/bin:$PATH"
+export XDG_CONFIG_HOME="$HOME/Applications/nvidia-openshell/gateway/v0.1.11/client/config"
+export XDG_DATA_HOME="$HOME/Applications/nvidia-openshell/gateway/v0.1.11/client/data"
+export XDG_STATE_HOME="$HOME/Applications/nvidia-openshell/gateway/v0.1.11/client/state"
+export XDG_CACHE_HOME="$HOME/Applications/nvidia-openshell/gateway/v0.1.11/client/cache"
+export OPENSHELL_GATEWAY=openshell-docker
+export OPENSHELL_WORKSPACE=default
+unset OPENSHELL_GATEWAY_ENDPOINT OPENSHELL_GATEWAY_INSECURE
+
 #
 # Manage the persistent Boomaga-IPP Codex sandbox.
 #
@@ -25,7 +36,7 @@ export OPENSHELL_GATEWAY=openshell-docker
 export OPENSHELL_WORKSPACE=default
 unset OPENSHELL_GATEWAY_ENDPOINT OPENSHELL_GATEWAY_INSECURE
 
-readonly DEFAULT_SANDBOX_NAME="bipp-codex"
+readonly DEFAULT_SANDBOX_NAME="bipp-codex-011"
 readonly VERIFY_SANDBOX_NAME="bipp-codex-verify"
 
 SCRIPT_DIR="$(
@@ -104,8 +115,8 @@ fi
 command -v openshell >/dev/null 2>&1 ||
     die "'openshell' is not available in PATH"
 
-[[ $(openshell --version) == "openshell 0.1.6" ]] ||
-    die "this script requires OpenShell 0.1.6"
+[[ $(openshell --version) == "openshell 0.1.11" ]] ||
+    die "this script requires OpenShell 0.1.11"
 
 (( ${#sandbox_name} <= 19 )) || die "sandbox name exceeds the 19-character limit"
 command -v docker >/dev/null 2>&1 || die "docker is not available"

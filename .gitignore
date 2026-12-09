@@ -64,6 +64,9 @@ _minted*/
 # Generated specification PDFs
 /docs/specs/**/*.pdf
 
+# PDF illustrations used as specification source assets
+!/docs/specs/shared/images/**/*.pdf
+
 # Generated specification build and release staging directories
 /docs/specs/build/
 /docs/specs/dist/

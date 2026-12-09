@@ -1,0 +1,448 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%% GLOSSARY %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\usepackage[xindy,acronym, toc, section=chapter, nonumberlist,numberedsection=autolabel]{glossaries}
+%%%
+%%% Glossary Entries
+%%%
+\newglossaryentry{Ada}{%
+    name={\textit{Ada}},
+    description={A modern programming language designed for large, long-lived applications – and embedded systems in particular – where reliability and efficiency are essential. It was most recently updated in 2022. Those revisions, know as Ada 2022,  have been published as the International Standard ISO/IEC 8652:2023(E). For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.adaic.org/ada-resources/standards/ada22/}{\cite{iso/iecjtc1/sc22/wg9-adaISOIEC86522023}}} 
+    }
+\newglossaryentry{Acrobat}{%
+    name={\textit{Acrobat}},
+    description={A family of application software and web services developed by \gls{Adobe} to view, create, manipulate,           print and manage \gls{PDF} files. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://acrobat.adobe.com/link/home/?x_api_client_id=acrobat_com}{\cite{adobeinc.AdobeAcrobat}}}
+    }
+\newglossaryentry{Adobe}{%
+    name={\textit{Adobe}},
+    description={A registered trademark of Adobe, Inc. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.adobe.com/}{\cite{adobeinc.Adobe}}}
+    }
+\newglossaryentry{Arch Linux}{%
+    name={\textit{Arch Linux}}, 
+    description={\textit{A simple, lightweight \gls{Linux} distribution\textsuperscript{\texttrademark}}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://archlinux.org/}{\cite{vinetArchLinux}}}
+    }
+\newglossaryentry{Boomaga}{%
+    name={\textit{Boomaga}}, 
+    description={
+    %A long-orphaned, recently-adopted, virtual \gls{CUPS} printer system for \gls{Linux} computers. Release v3.0.0 was issued Mar 13, 2019. A patch to the v3.0.0 source code was merged into the \textit{Boomaga} source code on February 20, 2022 with no subsequent release. A flurry of new releases, beginning with v3.5.0 and ending with v3.9.3, were issued between September 17 and October 5, 2026.
+    An orphaned virtual CUPS printer system for Linux computers. The last release, v3.0.0, was issued Mar 13, 2019. A patch to the v3.0.0 source code was merged into the Boomaga source code on February 20, 2022 with no subsequent release. Boomaga has been unmaintained since that date. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.boomaga.org/}{\cite{sokolovBoomagaVirtualPrinter2013}}}
+    }
+\newglossaryentry{BIPP}{%
+    name={\textit{Boomaga-IPP}}, 
+    description={
+    %An \gls{IPP Everywhere}/~\gls{CUPS} \gls{PDPS} development project for \gls{Linux} computers.
+    An IPP Everywhere/ CUPS virtual printer development project for Linux computers. For additional information, see the \gls{BIPPPR}: Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{BIPPCCB}{%
+    name={\textit{Boomaga-IPP CCB}},
+    description={\textit{Boomaga-IPP Configuration Control Board}. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{BIPPDM}{%
+    name={\textit{\glsentryname{BIPP} \glsentryname{DstnMgr}}},
+    description={The \gls{BIPPPDPS} software component that manages the selection of \gls{doc} \glspl{dstn} by the user and the submission of the final \gls{DCL} to the selected \gls{dstn} when commanded. For additional information, see the \gls{BIPPPR}: Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{BIPPGA}{%
+    name={\textit{\glsentryname{BIPP} GUI Application}},
+    description={The application software that provides the \gls{GUI} between the user and the \gls{BIPPPDPS}. For additional information, see the \gls{BIPPPR}: Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{BIPPPDPS}{%
+    name={\textit{\glsentryname{BIPP} PDPS}},
+    description={A page-oriented document processing system that acquires documents from multiple input sources, provides interactive page-level editing and imposition, and delivers the processed document to one of several output destinations. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{BIPPPR}{%
+    name={\textit{\glsentryname{BIPP} Project Repository}},
+    description={The \gls{BIPP} Project Repository for software and documentation, currently a public repository on \gls{GitHub}. For additional information, see the \gls{BIPP} Project Respoitory: Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{BIPPVP}{%
+    name={\textit{\glsentryname{BIPP} Virtual Printer}}, 
+    description={An \gls{IPP Everywhere}/~\gls{CUPS} virtual printer software system for \gls{Linux} computers using \gls{Wayland} display environments and managed via \gls{systemd}; written entirely in \gls{Rust}. For additional information, see the \gls{BIPPPR}: Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{CapServ}{%
+    name={\textsc{Capture\_Daemon}},
+    description={The \gls{BIPP} client/server software component responsible for receiving (capturing) \glspl{sdoc} as PDF files through an \gls{IPP Everywhere} print service and adding them to the \gls{DC}}
+    }
+\newglossaryentry{Cargo}{%
+    name={\textit{Cargo}},
+    description={The official package manager and build system for the \gls{Rust} programming language. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://doc.rust-lang.org/cargo/}{\cite{rustfoundationCargoBook}}}
+    }
+\newglossaryentry{cdoc}{%
+    name={compound document},
+    description={A \gls{doc} assembled from selected source pages and prepared for output}
+    }
+\newglossaryentry{ChatGPT}{%
+    name={\textit{ChatGPT}},
+    description={A recognized trademark of The OpenAI Foundation. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://openai.com/}{\cite{openaiOpenAIResearchDeployment2026}}}
+    }
+\newglossaryentry{Claude}{%
+    name={\textit{Claude}},
+    description={A series of \glspl{LLM} developed by Anthropic PBC and first released in 2023. \gls{Claude} is used for software development via \gls{ClCode}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://claude.com/product/overview}{\cite{anthropicpbcClaude}}}
+    }
+\newglossaryentry{ClCode}{%
+    name={\textit{Claude Code}},
+    description={An agentic AI coding tool developed by Anthropic PBC that reads entire codebases, edits files, runs commands, and manages git workflows through natural language prompts.  It operates autonomously across multiple files to execute tasks such as building features, fixing bugs, and refactoring, while requiring explicit user permission for file modifications and command execution. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://claude.com/product/claude-code}{\cite{anthropicpbcClaudeCode}}}
+    }
+\newglossaryentry{CMake}{%
+    name={\textit{CMake}},
+    description={A free, cross-platform, software development tool for building applications via compiler-independent instructions. It also can automate testing, packaging and installation. It runs on a variety of platforms and supports many programming languages. For additional information, see~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://cmake.org/}{\cite{cedilnikCMake2026}}}
+    }
+\newglossaryentry{Codex}{%
+    name={\textit{Codex}},
+    description={An AI coding assistant released in April 2025 and designed to help with software development tasks by allowing users to delegate coding responsibilities, automate workflows, and create various outputs like reports and dashboards and also a recognized trademark of The OpenAI Foundation. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://openai.com/}{\cite{openaiOpenAIResearchDeployment2026}}}
+    }
+\newglossaryentry{crates.io}{%
+    name={\textit{crates.io}},
+    description={The \gls{Rust} community’s shared software crate registry. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/}{\cite{rustfoundationRustPackageRegistry}}}
+    }
+\newglossaryentry{Cryptographic Message Syntax}{%
+    name={Cryptographic Message Syntax},
+    description={The \acrshort{IETF}'s standard for cryptographically protected messages. It can be used by cryptographic schemes and protocols to digitally sign, digest, authenticate or encrypt any form of digital data. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{RFC5652, RFC5911, RFC6268, RFC8933, and RFC9629}{\autocites{housleyCryptographicMessageSyntax2009,hoffmanNewASN1Modules2010,schaadAdditionalNewASN12011,housleyUpdateCryptographicMessage2020,housleyUsingKeyEncapsulation2024}}}    }
+\newglossaryentry{CUPS}{%
+    name={\textit{CUPS}},
+    description={A modular printing system for Unix-like computer operating systems which allows a computer to act as a print server. Formerly an acronym for Common \GLS{Unix} Printing System. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://openprinting.github.io/cups/}{\cite{sweetOpenPrintingCUPS}}}
+    }
+\newglossaryentry{CUPS-PDF}{%
+    name={\mbox{\textit{CUPS-PDF}}},
+    description={ . For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{}{\cite{}}}    
+    }
+\newglossaryentry{D-Bus}{%
+    name={\mbox{\textit{D-Bus}}},
+    description={A desktop message bus system, a simple way for applications to talk to one another. \mbox{\textit{D-Bus}} provides interprocess communication and helps coordinate process lifecycle; it makes it simple and reliable to code a ``single instance'' application or daemon, and to launch applications and daemons on demand when their services are needed.  For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.freedesktop.org/wiki/Software/dbus/}{\cite{penningtonDBus}}}
+    }
+\newglossaryentry{dstn}{%
+    name={destination},
+    description={A \gls{doc} location or \gls{DwnstrPrntr} to which \gls{BIPPDM} session delivers its final imposed output}
+    }
+\newglossaryentry{DstnMgr}{%
+    name={\textsc{Destination\_Manager}},
+    description={The \gls{BIPPPDPS} software component that manages the selection of \gls{doc} \glspl{dstn} by the user and the submission of the final \gls{DCL} to the selected \gls{dstn} when commanded. For additional information, see the \gls{BIPPPR}: Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{DC}{%
+    name={\textsc{Document\_Collection}},
+    description={The \gls{BIPP} software component that maintains the collection of \glspl{sdoc} available within a \gls{BIPP} processing session, including their identities, associated metadata, and access to their original content. The \textsc{Document\_Collection} provides source-document and page retrieval services to other system components while preserving the original source content against modifications made during \gls{cdoc} preparation.}
+    }
+\newglossaryentry{DCL}{%
+    name={\textsc{Document\_Collection\_Listing}},
+    description=
+        {
+        The \textsc{\gls{DC}\_Listing} feature of the \linebreak\gls{BIPPGA}. A preview of the results of the application of \linebreak\gls{OSS} to the \gls{DC} (\gls{UI} Feature 1)
+        }
+    }
+\newglossaryentry{DCP}{%
+    name={\textsc{Document\_Collection\_Preview}},
+    description={The \textsc{\gls{DC}\_Preview} feature of the \linebreak\gls{BIPPGA} (\gls{UI} Feature 2)}
+    }
+\newglossaryentry{doc}{%
+    name={document},
+    description={A logical collection of pages and associated properties}
+    }
+\newglossaryentry{dpage}{%
+    name={source document page},
+    description={A single source document page captured by the \gls{BIPP} \gls{CapServ}. Equivalent to a \gls{lpage}}
+    }
+\newglossaryentry{DwnstrPrntr}{%
+    name={\textsc{Downstream\_Printer}},
+    description={The downstream physical or virtual printer to which the \gls{BIPP} submits its output \gls{doc} or \gls{cdoc} through the host computer's \gls{CUPS} server}
+    }
+\newglossaryentry{DwnstrPrntrD}{%
+    name={\textsc{Downstream\_Printer\_Daemon}},
+    description={The \gls{BIPP} client software component that manages the interface between the \gls{BIPPDM} and the host computer's \gls{CUPS} server. On request, it submits the \gls{BIPP} output \gls{doc} or \gls{cdoc} to the user-selected downstream printer}
+    }
+\newglossaryentry{Druid}{%
+    name={\textit{Druid}},
+    description={A data-first, \gls{Rust}-native \gls{UI} design toolkit designed to offer a polished user experience for cross-platform desktop applications. While the project is no longer under active development by the \textit{Linebender Organization}, version 0.8.3 remains available on \gls{crates.io} and on \gls{GitHub} for bug fixes and documentation improvements. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/crates/druid}{\cite{levienDruid2023}}}
+    }
+\newglossaryentry{FinePrint}{%
+    name={\textit{FinePrint}},
+    description={A virtual printer driver for \gls{Microsoft} \gls{Windows} and a registered trademark of FinePrint Software, LLC. Provides print \gls{job} preview; various layup (imposition) options, including multipage per sheet arrangements and booklet printing; addition of headers, watermarks, or footers; tools for annotating printed pages; and virtual letterhead printing. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://fineprint.com/}{\cite{fineprintsoftwarellcFinePrint}}}
+    }
+\newglossaryentry{GhostScript}{%
+    name={\textit{GhostScript}},
+    description={A suite of software based on an interpreter for \gls{Adobe}'s \gls{PostScript} and \gls{PDF} page description languages. Its main purposes are the rasterization of documents in these languages, the display or printing of \glspl{dpage}, and conversion between \gls{PostScript} and \gls{PDF2} files. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.ghostscript.com/index.html}{\cite{artifexsoftwareinc.Ghostscript}}}
+    }
+\newglossaryentry{git}{%
+    name={\textit{git}},
+    description={A free and open source distributed version control system designed to handle everything from small to very large projects with speed and efficiency. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://git-scm.com/}{\cite{torvaldsGit}}}
+    }
+\newglossaryentry{GitHub}{%
+    name={\textit{GitHub}},
+    description={A proprietary developer platform that allows developers to create, store, manage, and share their code. It uses \gls{git} to provide distributed version control and \textit{GitHub} itself provides access control, bug tracking, software feature requests, task management, continuous integration, and wikis for every project. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com}{\cite{githubinc.asubsidiaryofmicrosoftcorporationGitHub2026}}}
+    }
+\newglossaryentry{GPT}{%
+    name={\textit{GPT}},
+    description={A recognized trademark of The OpenAI Foundation. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://openai.com/}{\cite{openaiOpenAIResearchDeployment2026}}}
+    }
+\newglossaryentry{GUI-App}{%
+    name={\textsc{GUI\_Application}},
+    description={The application software that provides the \gls{GUI} between the user and the \gls{BIPPPDPS}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\cite{martinBoomagaIPPProjectRepository2026}}}
+    }
+\newglossaryentry{hayro}{%
+    name={\textit{hayro}},
+    description={A crate for rendering PDF files. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/crates/hayro}{\cite{stampflHayro2026}}}
+    }
+\newglossaryentry{impose}{%
+    name={impose},
+    description={To arrange one or more \glspl{dpage} (or \glspl{rspread}) onto a set of facing sheets in a specified orientation and order (referred to as a \gls{pspread}) so as to produce a desired output from a printer}
+    }
+\newglossaryentry{imposed}{%
+    name={imposed},
+    description={Arranged onto a set of facing \glspl{page} (a \gls{pspread}) in a specified orientation and order so as to produce a desired output from a printer}
+    }
+\newglossaryentry{imposition}{%
+    name={imposition},
+    description={The process of arranging and orienting (imposing) \glspl{dpage} onto \glspl{pspread} for printing}
+    }
+\newglossaryentry{ImpEng}{%
+    name={\textsc{Imposition\_Engine}},
+    description={The \gls{BIPP} client/server software component responsible for managing the \gls{DC} and the \gls{OSS}. The \textsc{Imposition\_Engine} serves the imposed \gls{DC} to the \gls{BIPPGA} \gls{DCP} feature and to the \gls{BIPP} \gls{DstnMgr} on demand}
+    }
+\newglossaryentry{ipage}{%
+    name={imposed page},
+    description={A single page of an output \gls{doc} or \gls{cdoc} arranged and oriented as specified by the \gls{BIPP} user and ready to be submitted to the \gls{BIPP} \gls{DstnMgr}. A set of facing imposed pages is referred to as a \gls{pspread}}
+    }
+\newglossaryentry{IPP2}{%
+    name={\textit{IPP/2.x}},
+    description={The 2.0, 2.1, and 2.2 versions of the Internet Printing Protocol as defined in PWG Standard 5100.12-2024. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://ftp.pwg.org/pub/pwg/standards/std-ippbase23-20241108-5100.12.pdf}{\cite{printerworkinggroupInternetPrintingProtocol2024}}}
+    }
+\newglossaryentry{IPP Everywhere}{%
+    name={\textit{IPP Everywhere}},
+    description={An extension of IPP to support network printing without vendor-specific driver software, including the transport, various discovery protocols, and standard document formats. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://ftp.pwg.org/pub/pwg/candidates/cs-ippeve11-20200515-5100.14.pdf}{\cite{printerworkinggroupIPPEverywhere2020}}}
+    }
+\newglossaryentry{JavaScript}{%
+    name={JavaScript},
+    description={A programming language very commonly used in web-based software applications. A core web technology. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://ecma-international.org/publications-and-standards/standards/ecma-262/}{\cite{ecmainternationalECMAScript2026Language2026}}}
+    }
+\newglossaryentry{job}{%
+    name={job},
+    description={A unit of work submitted for processing, often by a print subsystem.}
+    }
+\newglossaryentry{JS}{%
+    name={\textsc{Job\_Store}},
+    description={The data structure that contained the input print job jobs in the original design. Replaced by the \gls{DC} in v0.3.0}
+    }
+\newglossaryentry{JSCL}{%
+    name={\textsc{Job\_Store\_Contents\_Listing}},
+    description={The \gls{BIPPGA} feature that provided a listing of the contents of the \gls{JS}. Replaced by the \gls{DCL} in v0.3.0}
+    }
+\newglossaryentry{JSPP}{%
+    name={\textsc{Job\_Store\_Print\_Preview}},
+    description={The \gls{BIPPGA} feature that previewed the output file in the original design. Replaced by the \gls{DCP} in v0.3.0}
+    }
+\newglossaryentry{KDE}{%
+    name={\textit{KDE}},
+    description={An international community developing high-quality, free, and open-source software. KDE was originally an acronym for the K Desktop Environment, a wordplay on the pre-existing \textit{Common Desktop Environment}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://kde.org/}{\cite{kdecommunityKDECommunity2026}}}
+    }
+\newglossaryentry{L1}{%
+    name={\textit{L1}},
+    description={Designates a Level 1 requirement within a requirement ID of the form LX-SS-nnn. LX would be L1 for Level 1 Requirements, L2 for Level 2, etc. SS is the subsystem: SYS for System Wide, UI for User Interface, etc}
+    }
+\newglossaryentry{L2}{%
+    name={\textit{L2}},
+    description={Designates a Level 2 requirement within a requirement ID of the form LX-SS-nnn. LX would be L1 for Level 1 Requirements, L2 for Level 2, etc. SS is the subsystem: SYS for System Wide, UI for User Interface, etc}
+    }
+\newglossaryentry{Linebender}{%
+    name={\textit{Linebender Organization}},
+    description={``A friendly group of people who share an interest in 2D graphics and user interface design, with everything that entails.'' Most \textit{Linebender} projects are developed in the Rust programming language. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://linebender.org/}{\cite{linebenderorganizationLinebender}}}
+    }
+\newglossaryentry{Linux}{%
+    name={\textit{Linux}},
+    description={A very large family of \gls{Unix}-like operating systems based on a kernel first produced by Linus Torvalds in 1991. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://kernel.org/}{\cite{linustorvaldsLinuxKernel}} and \href{https://www.linuxfoundation.org/}{\cite{linuxfoundationLinuxFoundation}}}
+    }
+\newglossaryentry{Llama}{%
+    name={\textit{Llama}},
+    description={A family of \gls{AI} models produced by \textit{Meta AI}, a division of \textit{Meta Platforms, Inc}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.llama.com/}{\cite{metaaiLlamaFamilyAI}}}
+    }
+\newglossaryentry{lopdf}{%
+    name={\textit{lopdf}},
+    description={A Rust library for PDF document manipulation. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/crates/lopdf}{\cite{junfengliuLopdf2026}}}
+    }
+\newglossaryentry{lpage}{%
+    name={logical page},
+    description={A single page of a \gls{sdoc} captured by the \gls{BIPP} \gls{CapServ}. Equivalent to a \gls{dpage}}
+    }
+\newglossaryentry{make}{%
+    name={\textit{GNU Make}},
+    description={A tool that controls the generation of executables and other non-source files of a program from the program's source files. For additional information, see~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.gnu.org/software/make/}{\cite{gnuprojectGNUMake2026}}}
+    }
+\newglossaryentry{Microsoft}{%
+    name={\textit{Microsoft}},
+    description={A registered trademark of Microsoft Corporation. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.microsoft.com/en-us}{\cite{microsoftcorporationMicrosoftCorporation}}}
+    }
+\newglossaryentry{NVIDIA}{%
+    name={\textit{NVIDIA}},
+    description={A registered trademark of \textit{NVIDIA Corporation}. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.nvidia.com/en-us/}{\cite{nvidiacorporationNVIDIA}}}
+    }
+\newglossaryentry{Ollama}{%
+    name={\textit{Ollama}},
+    description={An open-source software platform designed for running and managing large language models (LLMs) directly on your computer and a recognized trademark of \textit{Ollama Inc.} Ollama allows users to operate models locally without relying on cloud services, ensuring data privacy and control. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://ollama.com}{\cite{ollamainc.Ollama}}}
+    }
+\newglossaryentry{OpenAI}{%
+    name={\textit{OpenAI}},
+    description={A recognized trademark of The OpenAI Foundation. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://openai.com/}{\cite{openaiOpenAIResearchDeployment2026}}}
+    }
+\newglossaryentry{opencode}{%
+    name={\textit{opencode}},
+    description={An open source AI coding agent produced by Anomaly Innovations Inc. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://opencode.ai/}{\cite{anomalyinnovationsinc.OpenCode}}}
+    }
+\newglossaryentry{OpenPGP}{%
+    name={OpenPGP},
+    description={Open Specification for Pretty Good Privacy: An open standard that describes a message (file) format originally used by the \acrlong{PGP} program, initially developed by Phil Zimmermann in 1991. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{RFC9580 and RFC9980}{\autocites{huigensOpenPGP2024,kousidisPostQuantumCryptographyOpenPGP2026}}}    }
+\newglossaryentry{OpenShell}{%
+    name={\textit{OpenShell}},
+    description={A free and open source sandbox for running \gls{AI} agents under development by \gls{NVIDIA}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}:  \href{https://docs.nvidia.com/openshell/home}{\cite{NVIDIAOpenShellDeveloper}} and \href{https://github.com/NVIDIA/OpenShell}{\cite{nvidiacorporationNVIDIAOpenShellGitHub2026}}}
+    }
+\newglossaryentry{OSS}{%
+    name={\textsc{Output\_Sequence\_State}},
+    description={The ordered and transformed representation of \gls{DC} pages intended for output.}
+    }
+\newglossaryentry{page}{%
+    name={page},
+    description={One side of a sheet of paper. Within this document, logical page or document page refers to a single page of an \gls{sdoc} captured by \gls{BIPP} \gls{CapServ}. \Gls{ipage} refers to a single page imposed for submission to the \gls{BIPP} \gls{DstnMgr}}
+    }
+\newglossaryentry{PDF2}{%
+    name={PDF},
+    description={A file format developed by Adobe in 1993, standardized as ISO 32000 in 2008, and updated to version 2.0 in 2020. The \gls{PDF} format is used to present documents, including text formatting and images, in a manner independent of application software, hardware, and operating systems. Based on the PostScript language, a \gls{PDF} file encapsulates a complete description of a fixed-layout document, including the text, fonts, vector graphics, raster images and other information needed to display it. For additional information, see~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.iso.org/standard/51502.html}{\cite{iso/tc171/sc2ISO32000120082008}} and \href{https://www.iso.org/standard/75839.html}{\cite{iso/tc171/sc2ISO32000220202020}}}
+    }
+\newglossaryentry{pdfFactory}{%
+    name={\textit{pdfFactory}},
+    description={A virtual printer driver for \gls{Microsoft} \gls{Windows} and a registered trademark of FinePrint Software, LLC. Provides PDF viewing; creation of a single PDF from multiple documents; page manipulation; and PDF encryption. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://fineprint.com/}{\cite{fineprintsoftwarellcFinePrint}}}
+    }
+\newglossaryentry{pdfFactory Pro}{%
+    name={\textit{pdfFactory Pro}},
+    description={A virtual printer driver for \gls{Microsoft} \gls{Windows} and a version of \gls{pdfFactory} with additional features. Adds page numbering; bookmarking; automatic table of contents; PDF/A archiving; fillable forms; page cropping; text editing; and other features. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://fineprint.com/}{\cite{fineprintsoftwarellcFinePrint}}}
+    }
+\newglossaryentry{Perplexity}{%
+    name={\textit{Perplexity.ai}},
+    description={A worldwide web based tool for querying various online AI models, primarily its own search engine, known as Sonar, based on a Meta \gls{Llama} model. A product of \textit{Perplexity AI, Inc}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.perplexity.ai/}{\cite{srinivasPerplexityai}}}
+    }
+\newglossaryentry{PlantUML}{%
+    name={\textit{PlantUML}},
+    description={An open-source tool allowing users to create diagrams from a plain text language. Besides various UML diagrams, PlantUML has support for various other software development related formats (such as Archimate, Block diagram, BPMN, C4, Computer network diagram, ERD, Gantt chart, Mind map, and WBD), as well as visualisation of JSON and YAML files. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://plantuml.com/}{\cite{roquesPlantUML2026}}}
+    }
+\newglossaryentry{Plasma}{%
+    name={\textit{Plasma}},
+    description={KDE's desktop environment. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://kde.org/plasma-desktop/}{\cite{kdecommunityPlasmaDesktop}}}
+    }
+\newglossaryentry{Poppler}{%
+    name={\textit{Poppler}},
+    description={a PDF rendering library based on the xpdf-3.0 code base. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://https://poppler.freedesktop.org/}{\cite{hogsbergPoppler}}}
+    }
+\newglossaryentry{Poppler-rs}{%
+    name={\textit{Poppler-rs}},
+    description={A high-level (safe) set of Rust bindings for \gls{Poppler}'s glib interface. \gls{Poppler} is a PDF rendering library with a \textit{cairo} backend. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/crates/poppler-rs/}{\cite{drogePopplerrs2026}}}
+    }
+\newglossaryentry{PostScript}{%
+    name={\textit{PostScript}},
+    description={A page description language and dynamically typed, stack-based programming language. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.adobe.com/products/postscript.html}{\cite{adobeinc.PostScript}}}
+    }
+\newglossaryentry{pspread}{%
+    name={printer spread},
+    description={An imposed \gls{spread} ready for submission to a printer}
+    }
+\newglossaryentry{qpdf}{%
+    name={\textit{qpdf}},
+    description={A command-line tool and C++ library that performs content-preserving transformations on PDF files. It supports linearization, encryption, and numerous other features. It can also be used for splitting and merging files, creating PDF files (but you have to supply all the content yourself), and inspecting files for study or analysis. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://qpdf.sourceforge.io/}{\cite{berkenbiltQPDF}}}
+    }
+\newglossaryentry{qpdf-rs}{%
+    name={\textit{qpdf-rs}},
+    description={Rust safe bindings to the QPDF C++ library. It uses the QPDF C API exposed via qpdf-c.h header. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://qpdf.sourceforge.io/}{\cite{berkenbiltQPDF}}}
+    }
+\newglossaryentry{rspread}{%
+    name={reader spread},
+    description={A \gls{spread} of a source PDF as received by the \gls{BIPP} \gls{CapServ}/\gls{IPP Everywhere} client for imposition and printing}
+    }
+\newglossaryentry{Rust}{%
+    name={\textit{Rust}},
+    description={A general-purpose programming language noted for its emphasis on performance, type safety, concurrency, and memory safety. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://doc.rust-lang.org/stable/book/}{\cite{rustfoundationRustProgrammingLanguage}}}
+    }
+\newglossaryentry{sdoc}{%
+    name={source document},
+    description={An input \gls{doc} acquired from printing, importing, or another source}
+    }
+\newglossaryentry{spread}{%
+    name={spread},
+    description={A set of facing pages in a book or booklet}
+    }
+\newglossaryentry{SYS}{%
+    name={\textit{SYS}},
+    description={A subsystem identifier in the \gls{BIPP} requirements numbering scheme used to identify system level (\gls{L1}) requirements.}
+    }
+\newglossaryentry{systemd}{%
+    name={\textit{systemd}},
+    description={A software suite for system and service management on \textit{Linux\textsuperscript{\textregistered}} built to unify service configuration and behavior across \textit{Linux\textsuperscript{\textregistered}} distributions. For additional information, see Section~\ref{sec:refs}. \nameref{sec:refs}: \href{https://systemd.io}{\cite{poetteringSystemServiceManager}}}
+    }
+\newglossaryentry{UI}{%
+    name={UI},
+    description={A subsystem identifier in the \gls{BIPP} requirements numbering scheme; used to identify user interface requirements. Also an acronym for user interface}
+    }
+\newglossaryentry{Unix}{%
+    name={\textit{Unix}},
+    description={A family of multi-tasking, multi-user computer operating systems that derive from the original AT\&T Unix, the development of which started in 1969 at the Bell Labs research center by Ken Thompson, Dennis Ritchie, and others. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.unix.org/}{\cite{theopengroupUNIX}}}
+    }
+\newglossaryentry{VP}{%
+    name={virtual printer},
+    description={Specialized software implemented as a printer driver but not connected to an actual printer. Used in many applications that have to do with the conversion of documents to other formats as well as in sending fax messages. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.print-driver.com/wordbook/virtual-printer}{\cite{kotaevaVirtualPrinter}}}
+    }
+\newglossaryentry{Wayland}{%
+    name={\textit{Wayland}},
+    description={A replacement for the X11 window system protocol and architecture with the aim to be easier to develop, extend, and maintain. \textit{Wayland} is the language (protocol) that applications can use to talk to a display server in order to make themselves visible and get input from the user (a person). A \textit{Wayland} server is called a ``compositor.'' Applications are \textit{Wayland} clients. For additional information, see see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://wayland.freedesktop.org/}{\cite{hogsbergWayland}}}
+    }
+\newglossaryentry{Windows}{%
+    name={\textit{Windows}},
+    description={A registered trademark of Microsoft Corporation. For additional information, see \ref{sec:refs}.~\nameref{sec:refs}: \href{https://www.microsoft.com/en-us}{\cite{microsoftcorporationMicrosoftCorporation}}}
+    }
+\newglossaryentry{X11}{%
+    name={\textit{X11}},
+    description={A windowing system for bitmap displays, common on Unix-like operating systems. X originated as part of Project Athena at Massachusetts Institute of Technology (MIT) in 1984. The X protocol has been at version 11 (hence "X11") since September 1987. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://x.org}{\cite{gettysXOrgStack}}}
+    }
+\newglossaryentry{Xilem}{%
+    name={\textit{Xilem}},
+    description={An experimental, high-performance \gls{Rust} \textit{\gls{GUI} Framework} under development by the Linebender community, designed to create cross-platform desktop and mobile applications.  Inspired by \textit{SwiftUI}, \textit{Flutter}, and \textit{Elm}, it utilizes a reactive architecture. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/crates/xilem}{\cite{linebenderorganizationXilemLibraryCrate2026}} and \href{https://crates.io/crates/xilem}{\cite{linebenderorganizationLinebenderXilemDevelopment}}}
+    }
+\newglossaryentry{zbus}{%
+    name={\textit{zbus}},
+    description={A \gls{Rust} implementation of \gls{D-Bus} for \gls{IPC}. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/crates/zbus}{\cite{khanZbusLibraryCrate2026}}}
+    }
+\newglossaryentry{zbus-sd}{%
+    name={\textit{zbus\_systemd}},
+    description={A \gls{Rust} library for communication with \gls{systemd} processes. For additional information, see Section~\ref{sec:refs}.~\nameref{sec:refs}: \href{https://crates.io/crates/zbus_systemd}{\cite{brunoZbus_systemdLibraryCrate2026}}}
+    }
+%%%
+%%% ACRONYMS
+%%%
+\newacronym{AI}{AI}{artificial intelligence}
+\newacronym{API}{API}{application programming interface}
+\newacronym
+    [sort={Boomaga-IPP SRS}]
+    {BIPPSRS}{\textit{Boomaga-IPP SRS}}{\textit{Boomaga-IPP \glsdisp*{SRS}{\glsentrytitlecase{SRS}{long}}}}
+\newacronym
+    [sort={Boomaga-IPP UIS}]
+    {BIPPUIS}{\textit{Boomaga-IPP UIS}}{\textit{Boomaga-IPP \glsdisp*{UIS}{\glsentrytitlecase{UIS}{long}}}}
+\newacronym{CAdES}{CAdES}{\acrshort{CMS} Advanced Electronic Signatures}
+\newacronym{CCB}{CCB}{Configuration Control Board}
+\newacronym{CMS}{CMS}{\gls{Cryptographic Message Syntax}}
+\newacronym{ETSI}{ETSI}{European Telecommunications Standards Institute}
+\newacronym{FAQ}{FAQ}{frequently asked questions}
+\newacronym{GUI}{GUI}{graphical user interface}
+\newacronym{IEEE}{\textit{IEEE}}{\textit{Institute of Electrical and Electronic Engineers}}
+\newacronym{IETF}{IETF}{Internet Engineering Task Force}
+\newacronym{IPC}{IPC}{inter-process communication}
+\newacronym{IPP}{IPP}{Internet Printing Protocol}
+\newacronym{ISTO}{\textit{ISTO}}{\textit{Industry Standards and Technology Organization}}
+\newacronym{JSON}{JSON}{\glsentryname{JavaScript} Object Notation}
+\newacronym{LLM}{LLM}{large language model}
+\newacronym{PAdES}{PAdES}{PDF Advanced Electronic Signatures}
+\newacronym{PDF}{PDF}{Portable Document Format}
+\newacronym{PDPS}{PDPS}{page-oriented document processing system}
+\newacronym{PGP}{PGP}{Pretty Good Privacy}
+\newacronym{PSG}{PSG}{Project Security Guidelines}
+\newacronym{PWG}{\textit{PWG}}{\textit{Printer Working Group}}
+\newacronym{SQG}{SQG}{Software Quality Guidelines}
+\newacronym{SRS}{SRS}{software requirements specification}
+\newacronym{SSG}{SSG}{Software Safety Guidelines}
+\newacronym{TBD}{TBD}{to be determined}
+\newacronym{UI-ac}{UI}{user interface}
+\newacronym{UIS}{UIS}{user interface specification}
+\newacronym{UML}{UML}{Unified Modeling Language}
+\newacronym{UX}{UX}{user experience}
+%%%
+\makeglossaries
