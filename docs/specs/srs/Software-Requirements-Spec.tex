@@ -56,6 +56,8 @@
 \usepackage{threeparttable}
 \usepackage{longtable}
 \usepackage{framed}
+\usepackage{adjustbox}
+\usepackage{minted}
 \usepackage{graphicx}
 \usepackage[strict]{changepage}
 \usepackage[en-US, calc]{datetime2}
@@ -65,7 +67,7 @@
 \usepackage{textcomp}
 \usepackage{listings}
 \usepackage{underscore}
-\usepackage{xcolor}
+\usepackage[svgnames]{xcolor}
 \usepackage{enumitem}
 \usepackage{needspace}
 \usepackage{nameref}
@@ -158,7 +160,8 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     \begin{versionhistory}
         \vhEntry{0.1.0}{2026-06-10}{\GSM}{Draft Baseline}
-        \vhEntry{\DocVersion}{\DocDate}{\GSM}{\DocStatus: Corrected Issues 1, 3-7, 9, \& 11-12}
+        \vhEntry{0.2.0}{2026-07-08}{\GSM}{Revised Draft Baseline: Corrected Issues 1, 3-7, 9, \& 11-12}
+        \vhEntry{\DocVersion}{\DocDate}{\GSM}{\DocStatus: Added UML Source Listings to Appendix C.}
     \end{versionhistory}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -289,7 +292,7 @@
                     \end{threeparttable}
                 \end{table}
 
-                \gls{BIPPVP} is designed to perform the functions of previewing, imposing (laying out), and printing a set of documents in a single \gls{GUI} session. Consequently, its single \gls{GUI} use case is \textit{Preview, \Gls{impose} (Lay Out), and Print a Set of Documents}. The textual form of the use case is shown as Table~\ref{tab:usecase}. The Unified Modeling Language (UML) use case diagram is shown as Figure~\ref{fig:usecase}. Additionally, the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:component2}, \ref{fig:class}, \ref{fig:sequence}, and \ref{fig:usecase2}, respectively.
+                \gls{BIPPVP} is designed to perform the functions of previewing, imposing (laying out), and printing a set of documents in a single \gls{GUI} session. Consequently, its single \gls{GUI} use case is \textit{Preview, \Gls{impose} (Lay Out), and Print a Set of Documents}. The textual form of the use case is shown as Table~\ref{tab:usecase}. The Unified Modeling Language (UML) use case diagram is shown as Figure~\ref{fig:usecase}. Additionally, the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:component2}, \ref{fig:class}, \ref{fig:sequence}, and \ref{fig:usecase2}, respectively. The \gls{UML} source code for all these diagrams are also in Appendix \ref{app:analysis-models} as Tables \ref{tab:component2}, \nameref{tab:component2}; \ref{tab:class-pg1}, \nameref{tab:class-pg1}; \ref{tab:class-pg2}, \nameref{tab:class-pg2}; \ref{tab:class-pg3},  \nameref{tab:class-pg3}; \ref{tab:sequence}, \nameref{tab:sequence}; and \ref{tab:usecase2}, \nameref{tab:usecase2}.
                 \begin{table}[h!]
                     \centering
                     \caption{\gls{BIPPVP} Use Case.}
@@ -320,7 +323,7 @@
                 \begin{figure}[h!]
                     \begin{framed}
                         \centering
-                        \includegraphics[height=0.95\textheight]{../shared/images/C4-usecase-1-virtual-print.png}
+                        \includegraphics[width=\textwidth, height=0.95\textheight, keepaspectratio]{../shared/images/C4-usecase-1-virtual-print.png}
                         \caption{\gls{BIPPVP} Use Case.}
                         \label{fig:usecase}
                     \end{framed}
@@ -565,48 +568,10 @@
     \begin{appendices}
         
         \printglossaries
+        
+        \input{../shared/AppC-Analysis-Models.tex}
 
-        \cleardoublepage
-        \chapter{Analysis Models}\label{app:analysis-models}
-            \gls{Perplexity} was used to produce the following \gls{UML} models based on the synthesis of the \gls{Boomaga} virtual printer as currently implemented and the initial \gls{BIPP} top level requirements. \gls{PlantUML} was then used to generate \gls{UML} diagrams from the models.
-            
-            \section*{Component Diagram}
-                \begin{figure}[h!]
-                    \centering
-                    \includegraphics[width=\textwidth]{../shared/images/C1-component.png}
-                    \caption{\gls{BIPPVP} System Component Diagram.}
-                    \label{fig:component2}
-                \end{figure}   
-
-            \clearpage
-            \section*{Class Diagram}
-                \begin{figure}[h!]
-                    \centering
-                    \includegraphics[width=0.8\textwidth]{../shared/images/C2-class.png}
-                    \caption{\gls{BIPPVP} System Class Diagram.}
-                    \label{fig:class}
-                \end{figure}   
-
-            \clearpage
-            \section*{Sequence Diagram}
-                \begin{figure}[h!]
-                    \centering
-                    \includegraphics[width=\textwidth]{../shared/images/C3-sequence.png}
-                    \caption{\gls{BIPPVP} System Sequence Diagram.}
-                    \label{fig:sequence}
-                \end{figure}   
-
-            \clearpage
-            \section*{Use Case Diagram}
-                \begin{figure}[h!]
-                    \centering
-                    \includegraphics[height=0.85\textheight]{../shared/images/C4-usecase-1-virtual-print.png}
-                    \caption{\gls{BIPP} Use Case.}
-                    \label{fig:usecase2}
-                \end{figure}   
-
-
-        \chapter{To Be Determined (TBD) List}\label{app:TBD}
+        \chapter{\glsdisp{TBD}{To Be Determined (TBD)} List}\label{app:TBD}
             No System Level \glspl{TBD} are currently defined. 
             
         \cleardoublepage
