@@ -22,7 +22,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentclass[letterpaper, 12pt, appendixprefix=true, twoside]{scrreprt}
+\documentclass[ansiapaper, fontsize=12, appendixprefix=true, twoside]{scrreprt}
 \NewDocumentCommand\setappendixprefix{}
 {% 
  \DeclareTOCStyleEntry[entrynumberformat=\appendixname~,dynnumwidth=true]{default}{section}
@@ -161,7 +161,8 @@
     \begin{versionhistory}
         \vhEntry{0.1.0}{2026-06-10}{\GSM}{Draft Baseline}
         \vhEntry{0.2.0}{2026-07-08}{\GSM}{Revised Draft Baseline: Corrected Issues 1, 3-7, 9, \& 11-12}
-        \vhEntry{\DocVersion}{\DocDate}{\GSM}{\DocStatus: Added UML Source Listings to Appendix C.}
+        \vhEntry{0.2.1}{2026-07-10}{\GSM}{Added UML Source Listings to Appendix C.}
+        \vhEntry{\DocVersion}{\DocDate}{\GSM}{\DocStatus: Updated UML Diagrams \& Source to agree with code.}
     \end{versionhistory}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -264,7 +265,7 @@
                         \end{threeparttable}
                     \end{table}
                     
-            \subsection{The \gls{BIPP} Graphical User Interface}\label{sec:BGA}
+            \subsection{The \gls{BIPP} \glslink{GUI}{Graphical User Interface (GUI)}}\label{sec:BGA}
                 The sole operational interface between the \gls{BIPPVP} and its user shall be the \gls{BIPPGA}.\SYSREQ{008} The \gls{BIPPGA} shall be designed to provide a simple and intuitive graphical interface to its user.\SYSREQ{009} It shall provide the primary functions enumerated in Table~\ref{tab:functions}.\SYSREQ{010} All level 2 (\gls{L2}) requirements for the \gls{BIPP} \gls{GUI} are derived from the above requirements and shall be established and documented in the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification} \autocite{martinBoomagaIPPUserInterface2026}}}.\SYSREQ{011}
                 \begin{table}[h!]
                     \centering
@@ -292,38 +293,11 @@
                     \end{threeparttable}
                 \end{table}
 
-                \gls{BIPPVP} is designed to perform the functions of previewing, imposing (laying out), and printing a set of documents in a single \gls{GUI} session. Consequently, its single \gls{GUI} use case is \textit{Preview, \Gls{impose} (Lay Out), and Print a Set of Documents}. The textual form of the use case is shown as Table~\ref{tab:usecase}. The Unified Modeling Language (UML) use case diagram is shown as Figure~\ref{fig:usecase}. Additionally, the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:component2}, \ref{fig:class}, \ref{fig:sequence}, and \ref{fig:usecase2}, respectively. The \gls{UML} source code for all these diagrams are also in Appendix \ref{app:analysis-models} as Tables \ref{tab:component2}, \nameref{tab:component2}; \ref{tab:class-pg1}, \nameref{tab:class-pg1}; \ref{tab:class-pg2}, \nameref{tab:class-pg2}; \ref{tab:class-pg3},  \nameref{tab:class-pg3}; \ref{tab:sequence}, \nameref{tab:sequence}; and \ref{tab:usecase2}, \nameref{tab:usecase2}.
-                \begin{table}[h!]
-                    \centering
-                    \caption{\gls{BIPPVP} Use Case.}
-                    \label{tab:usecase}
-                    \begin{tabular}{l}
-                        \toprule
-                        \textbf{Preview, Impose (Lay Out), and Print a Set of Documents} \\
-                        \vspace{1em}Goal Level: Sea Level \\
-                        \midrule
-                        \textbf{\textsc{\small Main Success Scenario:}} \\
-                        1. Print one or more documents to \gls{BIPP}. \\
-                        2. Preview the resulting print job or jobs. \\
-                        3. Manipulate Pages as required: \\
-                        \hspace{0.25in}a) Rotate pages as required. \\
-                        \hspace{0.25in}b) Delete pages as required. \\
-                        \hspace{0.25in}c) Add Blank Pages as required. \\
-                        4. Select desired \gls{imposition} (layout). \\
-                        5. Select desired downstream printer. \\
-                        6. Print job or jobs. \\
-                        \midrule
-                        \textbf{\textsc{\small Extensions:}} \\
-                        6a: Select desired \gls{PDF} output file: \\
-                        \hspace{0.25in}.1 Select ``Print to File (\gls{PDF2})'' or ``CUPS-PDF,'' (if CUPS-PDF is installed). \\
-                        \hspace{0.25in}.2 Select Filename and Folder from printer dialog. \\
-                        \bottomrule
-                    \end{tabular}
-                \end{table}
+                \gls{BIPPVP} is designed to perform the functions of previewing, imposing (laying out), and printing a set of documents in a single \gls{GUI} session. Consequently, its single \gls{GUI} use case is \textit{Preview, \Gls{impose} (Lay Out), and Print a Set of Documents}. The Unified Modeling Language (UML) use case diagram is shown as Figure~\ref{fig:usecase}. Additionally, full-page renderings of the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:C1-component}, \ref{fig:C2-class}, \ref{fig:C3-sequence}, and \ref{fig:C4-usecase1}, respectively. Table \ref{tab:UML-Paged-Source}, \nameref{tab:UML-Paged-Source}, itemizes the Tables in Appendix \ref{app:analysis-models} that list the paginated source code for these \gls{UML} diagrams.
                 \begin{figure}[h!]
                     \begin{framed}
                         \centering
-                        \includegraphics[width=\textwidth, height=0.95\textheight, keepaspectratio]{../shared/images/C4-usecase-1-virtual-print.png}
+                        \includegraphics[width=\textwidth]{../shared/images/C4-usecase-1-virtual-print.png}
                         \caption{\gls{BIPPVP} Use Case.}
                         \label{fig:usecase}
                     \end{framed}
@@ -568,7 +542,7 @@
     \begin{appendices}
         
         \printglossaries
-        
+
         \input{../shared/AppC-Analysis-Models.tex}
 
         \chapter{\glsdisp{TBD}{To Be Determined (TBD)} List}\label{app:TBD}

@@ -25,25 +25,58 @@
                 \item[\gls{BIPP} \gls{ImpEng}] A daemon that constructs the output print job by imposing the input print job(s) according to the \gls{imposition} settings and \gls{dpage} manipulation requests received from the user through the \gls{BIPPGA}. The \gls{ImpEng} also sends the output print job to the \gls{GUI} \gls{JSPP} feature and the \gls{BIPP} \gls{DwnstrPrntr} in response to \gls{BIPPVP} requests.
                 \item[\gls{BIPP} \gls{DwnstrPrntr}] A daemon that manages the interface between the \gls{BIPPVP} and the host computer's \gls{CUPS} server, enabling the \gls{BIPP} user, through the \gls{BIPPGA}, to select a \gls{CUPS}-backed printer, change printer settings of the selected printer, and submit the output print job to the selected downstream printer. The downstream \gls{CUPS} printer may be a physical printer or another virtual printer such as \textit{CUPS-PDF}.
             \end{description}
-            A \gls{UML} component diagram of these software components is displayed below in Figure \ref{fig:component}. Additionally, the \gls{UML} component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix \ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:component2}, \ref{fig:class}, \ref{fig:sequence}, and \ref{fig:usecase2}, respectively. The \gls{UML} source code for all these diagrams are also in Appendix \ref{app:analysis-models} as Tables \ref{tab:component2}, \nameref{tab:component2}; \ref{tab:class-pg1}, \nameref{tab:class-pg1}; \ref{tab:class-pg2}, \nameref{tab:class-pg2}; \ref{tab:class-pg3},  \nameref{tab:class-pg3}; \ref{tab:sequence}, \nameref{tab:sequence}; and \ref{tab:usecase2}, \nameref{tab:usecase2}.
-            \begin{figure}[t]
+
+            A \gls{UML} component diagram of these software components is displayed below in Figure \ref{fig:component}. Additionally, full-page renderings of the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:C1-component}, \ref{fig:C2-class}, \ref{fig:C3-sequence}, and \ref{fig:C4-usecase1}, respectively. Table \ref{tab:UML-Paged-Source}, \nameref{tab:UML-Paged-Source}, itemizes the Tables in Appendix \ref{app:analysis-models} that list the paginated source code for all of these diagrams.
+
+            \begin{table}[t]
+                \centering
+                \caption{\gls{UML} Paginated Source Listings \label{tab:UML-Paged-Source}}
+                
+                \begin{tabular}{p{\textwidth}}
+                    \toprule
+                    \vspace{-0.75em}
+                    \begin{itemize}[nosep]
+                        \item[\ref{tab:C1-component-pg1}] \nameref{tab:C1-component-pg1};
+                        \item[\ref{tab:C1-component-pg2}] \nameref{tab:C1-component-pg2};
+                        \item[\ref{tab:C2-class-pg1}] \nameref{tab:C2-class-pg1};
+                        \item[\ref{tab:C2-class-pg2}] \nameref{tab:C2-class-pg2};
+                        \item[\ref{tab:C2-class-pg3}] \nameref{tab:C2-class-pg3};
+                        \item[\ref{tab:C2-class-pg4}] \nameref{tab:C2-class-pg4};
+                        \item[\ref{tab:C2-class-pg5}] \nameref{tab:C2-class-pg5};
+                        \item[\ref{tab:C2-class-pg6}] \nameref{tab:C2-class-pg6};
+                        \item[\ref{tab:C2-class-pg7}] \nameref{tab:C2-class-pg7};
+                        \item[\ref{tab:C2-class-pg8}] \nameref{tab:C2-class-pg8};
+                        \item[\ref{tab:C2-class-pg9}] \nameref{tab:C2-class-pg9};
+                        \item[\ref{tab:C2-class-pg10}] \nameref{tab:C2-class-pg10};
+                        \item[\ref{tab:C2-class-pg11}] \nameref{tab:C2-class-pg11};
+                        \item[\ref{tab:C3-sequence-pg1}] \nameref{tab:C3-sequence-pg1};
+                        \item[\ref{tab:C3-sequence-pg2}] \nameref{tab:C3-sequence-pg2};
+                        \item[\ref{tab:C4-usecase1-pg1}] \nameref{tab:C4-usecase1-pg1}; and
+                        \item[\ref{tab:C4-usecase1-pg2}] \nameref{tab:C4-usecase1-pg2}.
+                    \end{itemize}\\
+                    \bottomrule
+                \end{tabular}
+            \end{table}
+
+
+            \begin{figure}[ht!]
                 \begin{framed}
                     \centering
-                    \includegraphics[width=0.95\textwidth]{../shared/images/C1-component.png}
+                    \includegraphics[width=\textwidth]{../shared/images/C1-component.png}
                     \caption{\gls{BIPPVP} System Component Diagram.}
                     \label{fig:component}
                 \end{framed}
             \end{figure}
-            \begin{enumerate}
-                \item The \gls{BIPP} \gls{CapServ} will allow \gls{BIPPVP} users to print through the host computer's \gls{CUPS} server to the \gls{BIPPVP} via a provided \gls{IPP Everywhere} client. The \gls{IPP Everywhere} client will:
+                
+            \begin{description}
+                \item [The \gls{BIPP} \gls{CapServ}] will allow \gls{BIPPVP} users to print through the host computer's \gls{CUPS} server to the \gls{BIPPVP} via a provided \gls{IPP Everywhere} client. The \gls{IPP Everywhere} client will:
                 \begin{enumerate}
                     \item Interface through {\gls{CUPS}},
                     \item Queue the printed file to the virtual printer,
                     \item Provide document merging and batch printing, and
                     \item Launch the \gls{BIPP} \gls{GUI} application on the user's desktop.
                 \end{enumerate}
-                \pagebreak
-                \item The \gls{BIPPVP} will present a \gls{GUI} to the user once an input job is received by the \gls{CapServ} and added to the \gls{ImpEng} \gls{JS}. The \gls{BIPPGA} will: 
+                \item [The \gls{BIPPVP} \gls{GUI-App}] will be presented to the user once an input job is received by the \gls{CapServ} and added to the \gls{ImpEng} \gls{JS}. The \gls{BIPPGA} will: 
                 \begin{enumerate}
                     \item Preview prints to the user prior to physical printing;
                     \item Allow the user to select any other \gls{CUPS} printer for the virtual printer output;
@@ -54,10 +87,9 @@
                     \item Provide duplex printing for both duplex-capable and manual duplex printers; and
                     \item Send the virtual printer output to the downstream \gls{CUPS} printer in the form selected by the user via the \gls{BIPP} \gls{DwnstrPrntr} daemon.
                 \end{enumerate}
-                \item\ The \gls{BIPPVP} will provide inter-process communication between the \gls{BIPP} software components described above as required to execute the functions of the \gls{BIPPVP}, including printing the user's desired output to the downstream \gls{CUPS} printer.
-            \end{enumerate}
+                \item [The \gls{BIPPVP}] will provide inter-process communication between the \gls{BIPP} software components described above as required to execute the functions of the \gls{BIPPVP}, including printing the user's desired output to the downstream \gls{CUPS} printer.
+            \end{description}
 
-        \pagebreak
         \section{User Classes and Characteristics}
             A single class of \gls{BIPPVP} users is envisioned. All users are expected to install the \gls{BIPPVP} using the provided package manager of their \gls{Linux} distribution whenever it is available through that channel. After installation, users will employ \gls{BIPP} by selecting it from the menu provided by \gls{CUPS} to the various applications installed on the users' systems and print a single file or a series of files to the \gls{BIPPVP}. Printing a file to the \gls{BIPPVP} will cause the \gls{BIPPGA} to launch automatically on the user's desktop. Using the \gls{BIPPGA}, users will be able to:
             \begin{enumerate}
