@@ -1,153 +1,312 @@
-    \chapter[System Concept]{System Concept
+    \chapter[System Concept]{System Concept\label{ch:sysconcpt}
         {\textsuperscript{\hspace{-0.4em}\small\footnotemark}}
         \footnotetext{\hspace{0.4em}For the sake of completeness of the documents, this chapter is included as the second chapter of both the Software Requirements Specification and the User Interface Specification.}
         }
 
-        \section{Product Perspective}
-            \gls{Boomaga} is a virtual printer for viewing a document before printing it out to either a physical printer or another virtual printer on \gls{Linux}-based computer systems. It is also capable of printing booklets and other arrangements of multiples pages per sheet, and of combining multiple documents into a single print job. {\gls{Boomaga}} is an open source software project mainly distributed under the GPLv2 license, although some files are distributed under the LGPLv2+ license. The {\gls{Boomaga}} project began in 2012 and the first software release was Dec 14, 2013. The final release of \gls{Boomaga}, version 3.0.0, was on March 13, 2019. On February 20, 2022, a patch to provide compatibility with \gls{GhostScript} V9.54 was merged with the \gls{Boomaga} source code, but no release was issued. \gls{Boomaga} has been unmaintained since that date.
-
-            Basic compatibility with \gls{Wayland} was added to \gls{Boomaga} in v3.0.0 in 2019, but \gls{Boomaga} was primarily designed to work under \gls{X11} graphical environments (which either have been or are actively being replaced by \gls{Wayland} environments in popular \gls{Linux} distributions). In addition, the \gls{D-Bus} mechanism used by \gls{Boomaga} for communication between its user-space \gls{GUI} and the host computer's root-level \gls{CUPS} print driver has proven unreliable for many users, preventing the \gls{GUI} from automatically starting when the user prints a file to \gls{Boomaga}. A number of recent minor issues have also arisen from incompatibilities between \gls{Boomaga} and regular version updates in the tool chain and library packages used to build and install it.
-
-            \gls{BIPP} was conceived in late 2025 as a replacement for \gls{Boomaga}. Development of \gls{BIPP} began in February 2026 with the assistance of newly available artificial intelligence coding tools including \gls{ClCode}, \gls{opencode}, \gls{Perplexity}, and several open-source, locally-run \glspl{LLM} developed for coding.
+        \section{\glsentryname{BIPP} Project History}
+            At the onset of the \gls{BIPP} originator's gradual transition from the \gls{Microsoft} \gls{Windows} computing platform to the \gls{Linux} computing platform, he had about a decade of experience with the personal use of FinePrint Software's \gls{FinePrint} and \gls{pdfFactory Pro} proprietary \gls{Microsoft} \gls{Windows} virtual printer drivers for document production, printing, and archiving.
+            He also had experience in his professional capacity with \gls{Adobe}'s \gls{Acrobat} for assembling, editing, annotating, signing, and encrypting documents and compound documents in the \gls{PDF} format (\cite{iso/tc171/sc2ISO32000120082008} and \cite{iso/tc171/sc2ISO32000220202020}) in preparation for document archiving or transmittal.
+            This \gls{Acrobat} use was also on the \gls{Microsoft} \gls{Windows} computing platform.
+            His eventual search for free and open source \gls{Linux}-based tools for these printing and document processing functions led him to \gls{Boomaga}.
             
-            \gls{BIPP} will not reuse any \gls{Boomaga} code, but is to be written from scratch in a high-reliability language to provide type safety and memory safety. \gls{Ada} was briefly considered (based on the project manager's experience with it), but was rejected due the lack of existing \gls{Ada} language bindings to the libraries needed by {\gls{BIPP}}. It was decided that \gls{BIPP} will be written in the \gls{Rust} programming language, as the needed \gls{Rust} language bindings are readily available.
+            \gls{Boomaga} is a virtual printer for viewing a document before printing it out to either a physical printer or another virtual printer on \gls{Linux}-based computer systems.
+            It is also capable of printing booklets and other arrangements of multiples pages per sheet, and of combining multiple documents into a single print job.
+            {\gls{Boomaga}} is an open source software project mainly distributed under the GPLv2 license, although some files are distributed under the LGPLv2+ license.
+            The {\gls{Boomaga}} project began in 2012 and its first software release occurred Dec 14, 2013.
+            Version 3.0.0 of \gls{Boomaga} was released on March 13, 2019.
+            On February 20, 2022, a patch to provide compatibility with \gls{GhostScript} V9.54 was merged with the \gls{Boomaga} source code, but no release was issued.
+            \gls{Boomaga} was unmaintained from 2022 until September of 2026, when new maintainers were granted ownership rights to its repository and new releases were issued.
+
+            Basic compatibility with the \gls{Wayland} communications protocol was added to \gls{Boomaga} in v3.0.0 in 2019, but \gls{Boomaga} was primarily designed to work under the \gls{X11} graphical environments that dominated \gls{Linux} distributions at the time of its development.
+            \gls{X11} graphical environments either have been or are actively being replaced by \gls{Wayland} environments in popular \gls{Linux} distributions at the time of this writing.
+            In addition, occasional issues with the \gls{D-Bus} mechanism (used by \gls{Boomaga} for communication between its user-space \gls{GUI} and the host computer's root-level \gls{CUPS} print driver) and changes in installation procedures have prevented the \gls{GUI} from automatically starting when the user prints a file to \gls{Boomaga}.
+            However, the new late-2026 releases have resolved these issues.
+
+            \gls{BIPP} was originally conceived in late 2025 strictly as a modern successor to \gls{Boomaga}.
+            Development of \gls{BIPP} began in February 2026 with the assistance of newly available artificial intelligence coding tools including \gls{ClCode}, \gls{opencode}, \gls{Perplexity}, and several open-source, locally-run \glspl{LLM} developed for coding.
+            Code was developed, but not tested interactively, through the late winter and early spring of 2026.
             
-            \gls{BIPP} is targeted at \gls{Linux} systems employing \gls{Wayland} display architectures and will use an \gls{IPP Everywhere} client in place of a printer driver. \gls{BIPP} is intended to provide the same or greater functionality as the original \gls{Boomaga}.
+            In April of 2026, development activities were halted to go back to the foundations of proper software engineering development and the first draft of the \gls{SRS} \autocite{martinBoomagaIPPSoftwareRequirements2026} was begun and completed through the first few paragraphs of Chapter \ref{sec:EIR}, \nameref{sec:EIR}.
+            At that point, work on the \gls{SRS} was paused to begin the first draft of the \gls{BIPP} \glsdisp{UIS}{\textit{User Interface Specification} (UIS)} \autocite{martinBoomagaIPPUserInterface2026}.
+            With the first draft of the \gls{UIS} completed (version 0.1.0), the first draft of the \gls{SRS} was then finished (also version 0.1.0).
+            After a review to ensure consistency between the \gls{SRS} and the \gls{UIS}, version 0.1.0 of the document set was released on June 10, 2026.
             
-            \gls{BIPP} will support the \gls{IPP Everywhere} mandatory document formats: PDF (application/pdf), PWG Raster (image/pwg-raster), and JPEG (image/jpeg). Since these do not include \linebreak \gls{PostScript}, \gls{BIPP} will not continue \gls{Boomaga}'s support of \gls{PostScript}. Consequently, \gls{BIPP} will use the combination of \gls{Poppler} and \gls{qpdf} to replace the remaining required functions performed by \gls{GhostScript} in \gls{Boomaga}.
-
-        \pagebreak
-        \section{Product Functions}
-            The top-level functional requirements of the \gls{BIPPVP} system are allocated to the following major software components:
-            \begin{description}
-                \item[\gls{BIPP} \gls{CapServ}] A daemon that captures input print jobs through an \gls{IPP Everywhere} print service and adds them to the \gls{BIPP} \gls{JS}.
-                \item[\gls{BIPP} \gls{GUI}] A desktop application launched by and operating in cooperation with the \gls{BIPP} \gls{ImpEng}. The \gls{BIPPGA} allows the user to select the desired \gls{imposition} settings, preview the output \gls{PDF2} (print job), select the desired downstream printer, select the desired downstream printer settings, and request the printing of the output print job. 
-                \item[\gls{BIPP} \gls{ImpEng}] A daemon that constructs the output print job by imposing the input print job(s) according to the \gls{imposition} settings and \gls{dpage} manipulation requests received from the user through the \gls{BIPPGA}. The \gls{ImpEng} also sends the output print job to the \gls{GUI} \gls{JSPP} feature and the \gls{BIPP} \gls{DwnstrPrntr} in response to \gls{BIPPVP} requests.
-                \item[\gls{BIPP} \gls{DwnstrPrntr}] A daemon that manages the interface between the \gls{BIPPVP} and the host computer's \gls{CUPS} server, enabling the \gls{BIPP} user, through the \gls{BIPPGA}, to select a \gls{CUPS}-backed printer, change printer settings of the selected printer, and submit the output print job to the selected downstream printer. The downstream \gls{CUPS} printer may be a physical printer or another virtual printer such as \textit{CUPS-PDF}.
-            \end{description}
-
-            A \gls{UML} component diagram of these software components is displayed below in Figure \ref{fig:component}. Additionally, full-page renderings of the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:C1-component}, \ref{fig:C2-class}, \ref{fig:C3-sequence}, and \ref{fig:C4-usecase1}, respectively. Table \ref{tab:UML-Paged-Source}, \nameref{tab:UML-Paged-Source}, itemizes the Tables in Appendix \ref{app:analysis-models} that list the paginated source code for all of these diagrams.
-
-            \begin{table}[t]
+            Subsequently, a review of the \gls{SRS} and \gls{UIS} against the existing code was conducted in June using \gls{ClCode}.
+            The results were captured as \textit{Issues 1-12} in the \gls{BIPPPR} \autocite{martinBoomagaIPPProjectRepository2026}.
+            On July 8th, 10th, and 12th, versions 0.2.0, 0.2.1, and 0.2.2, respectively, of both the \gls{SRS} and the \gls{UIS} were released, resolving \textit{Issues 1-12}.
+            Over the next two weeks, successive phases of the project's online Xilem Migration plan were accomplished with the assistance of \gls{OpenAI} \gls{Codex} running in an \gls{NVIDIA} \gls{OpenShell} sandbox.
+            
+            The \gls{Xilem} migration work was essentially complete with a very basic, but functional, \gls{Xilem}-based \gls{BIPPGA} on August 01, 2026.
+            However, at that time, it was decided to re-envision \gls{BIPP} from the \gls{BIPPVP} (intended as a direct replacement of \gls{Boomaga}) to the \gls{BIPPPDPS}.
+            The \gls{BIPPPDPS} is to incorporate enhanced features like those of \gls{FinePrint} and \gls{pdfFactory Pro}, and, perhaps, some features of \gls{Adobe} \gls{Acrobat}.
+            This exhanced vision of \gls{BIPP} is to be captured in the current and future revisions of the \gls{BIPP} \gls{SRS} and the \gls {BIPP} \gls{UIS}.
+            
+        \section{Product Perspective\label{sec:prod-persp}}
+            
+            \gls{BIPP} will not reuse any \gls{Boomaga} code.
+            It is to be written from scratch in a high-reliability language to provide type safety and memory safety.
+            \gls{Ada} was briefly considered (based on the project manager's experience with it), but was rejected due the lack of existing \gls{Ada} language bindings to the libraries needed by {\gls{BIPP}}.
+            It was decided that \gls{BIPP} will be written in the \gls{Rust} programming language, as the needed \gls{Rust} language bindings are readily available.
+            \gls{BIPP} is targeted at \gls{Linux} systems employing \gls{Wayland} display architectures and will provide an \gls{IPP Everywhere} client in place of a printer driver.
+            
+            \gls{BIPP} will support the \gls{IPP Everywhere} mandatory document formats: PDF (application/pdf), PWG Raster (image/pwg-raster), and JPEG (image/jpeg).
+            Since these do not include \linebreak \gls{PostScript}, \gls{BIPP} will not continue \gls{Boomaga}'s support of \gls{PostScript}.
+            Consequently, \gls{BIPP} will use the combination of \gls{hayro} and \gls{lopdf} to replace the functionality provided by \gls{GhostScript} in \gls{Boomaga}.
+            
+            As a \gls{PDPS}, \gls{BIPP} will have a broader functional scope than it's ancestor, \gls{Boomaga}.
+            It will incorporate a \gls{DstnMgr} to manage finished document destination selection and document delivery.
+            Initially, destinations will include a \gls{PDF} file for archiving or document transmittal purposes, in addition to the \gls{DwnstrPrntr} functionality that \gls{Boomaga} currently provides.
+            Within \gls{BIPP}, the \gls{DwnstrPrntr} will be one component of the \gls{DstnMgr}.
+            \gls{BIPP} will also incorporate features from more comprehensive document processors like \gls{FinePrint} and \gls{pdfFactory}, including those listed in Table \ref{tab:enhanced-functions}, \nameref{tab:enhanced-functions}.
+            \begin{table}[h!]
                 \centering
-                \caption{\gls{UML} Paginated Source Listings \label{tab:UML-Paged-Source}}
-                
-                \begin{tabular}{p{\textwidth}}
-                    \toprule
-                    \vspace{-0.75em}
-                    \begin{itemize}[nosep]
-                        \item[\ref{tab:C1-component-pg1}] \nameref{tab:C1-component-pg1};
-                        \item[\ref{tab:C1-component-pg2}] \nameref{tab:C1-component-pg2};
-                        \item[\ref{tab:C2-class-pg1}] \nameref{tab:C2-class-pg1};
-                        \item[\ref{tab:C2-class-pg2}] \nameref{tab:C2-class-pg2};
-                        \item[\ref{tab:C2-class-pg3}] \nameref{tab:C2-class-pg3};
-                        \item[\ref{tab:C2-class-pg4}] \nameref{tab:C2-class-pg4};
-                        \item[\ref{tab:C2-class-pg5}] \nameref{tab:C2-class-pg5};
-                        \item[\ref{tab:C2-class-pg6}] \nameref{tab:C2-class-pg6};
-                        \item[\ref{tab:C2-class-pg7}] \nameref{tab:C2-class-pg7};
-                        \item[\ref{tab:C2-class-pg8}] \nameref{tab:C2-class-pg8};
-                        \item[\ref{tab:C2-class-pg9}] \nameref{tab:C2-class-pg9};
-                        \item[\ref{tab:C2-class-pg10}] \nameref{tab:C2-class-pg10};
-                        \item[\ref{tab:C2-class-pg11}] \nameref{tab:C2-class-pg11};
-                        \item[\ref{tab:C3-sequence-pg1}] \nameref{tab:C3-sequence-pg1};
-                        \item[\ref{tab:C3-sequence-pg2}] \nameref{tab:C3-sequence-pg2};
-                        \item[\ref{tab:C4-usecase1-pg1}] \nameref{tab:C4-usecase1-pg1}; and
-                        \item[\ref{tab:C4-usecase1-pg2}] \nameref{tab:C4-usecase1-pg2}.
-                    \end{itemize}\\
-                    \bottomrule
-                \end{tabular}
+                \begin{threeparttable}
+                    \caption{\glsentryname{BIPP} Enhanced Document Processing Functions}
+                    \label{tab:enhanced-functions}
+                    \begin{tabular}{p{\textwidth}}
+                        \toprule
+                        \vspace{-0.75em}
+                        \begin{enumerate}[nosep]
+                            \item Tagging document pages with predefined and user-defined headers, footers, and watermarks;
+                            \item Annotating document pages to highlight, emphasize, or redact information; or to add notes;
+                            \item Establishing security settings and encryption of the destination \gls{PDF} document;
+                            \item Converting the destination \gls{PDF} document/print job to grayscale;
+                            \item Embedding all fonts or a user-selected set of fonts into the destination document;
+                            \item Adding bookmarks at \gls{sdoc} boundaries or at document headings;
+                            \item Editing destination document \gls{PDF} metadata;
+                            \item Defining and using letterheads;
+                            \item Encrypting destination documents; and
+                            \item Digitally signing destination documents.
+                        \end{enumerate}\\
+                        \bottomrule
+                    \end{tabular}
+                \end{threeparttable}
             \end{table}
 
+        \section{Product Functions}
+            The top-level functional requirements of the \gls{BIPPPDPS} system are allocated to the following major software components:
+            \begin{description}
+                \item[\gls{BIPP} \gls{CapServ}] The \gls{BIPP} daemon that captures input print jobs through an \gls{IPP Everywhere} print service and adds them to the \gls{BIPP} \gls{DC}.
+                The primary functions of the \gls{IPP Everywhere} print service are listed in Table \ref{tab:capserv-functions}, \nameref{tab:capserv-functions}.
+                \begin{table}[h!]
+                    \centering
+                    \begin{threeparttable}
+                        \caption{\glsentryname{BIPP} \glsentryname{CapServ} Primary Functions}
+                        \label{tab:capserv-functions}
+                        \begin{tabular}{p{\textwidth}}
+                            \toprule
+                            \vspace{-0.75em}
+                            \begin{enumerate}[nosep]
+                                \item Interface through {\gls{CUPS}},
+                                \item Queue the printed file to the \gls{PDPS},
+                                \item Provide document merging and batch printing, and
+                                \item Launch the \gls{BIPP} \gls{GUI} application on the user's desktop.
+                            \end{enumerate}\\
+                            \bottomrule
+                        \end{tabular}
+                    \end{threeparttable}
+                \end{table}
 
-            \begin{figure}[ht!]
+                \item[\gls{BIPPGA}] The \gls{BIPP} desktop application launched by and operating in cooperation with \gls{BIPP}\textit{'s} other major software components.
+                The \gls{BIPPGA} provides the user with the primary functions listed in Table \ref{tab:gui-functions}, \nameref{tab:gui-functions}.
+                \begin{table}[h!]
+                    \centering
+                    \begin{threeparttable}
+                        \caption{\glsentryname{BIPPGA} Primary Functions}
+                        \label{tab:gui-functions}
+                        \begin{tabular}{p{\textwidth}}
+                            \toprule
+                            \vspace{-0.75em}
+                            \begin{enumerate}[nosep]
+                                \item Accept additional \glspl{sdoc} through the menu system or through ``drag and drop'';
+                                \item Reorder, annotate, tag, and delete \glspl{sdoc};
+                                \item Reorder, annotate, tag, and delete individual \glspl{dpage};
+                                \item Select the desired \gls{imposition} settings;
+                                \item Provide the folllowing enhanced document processing functions:
+                                \begin{enumerate}
+                                    \item Tagging document pages with predefined and user-defined headers, footers, and watermarks;
+                                    \item Annotating document pages to highlight, emphasize, or redact information; or to add notes;
+                                    \item Establishing security settings and encryption of the destination \gls{PDF} document;
+                                    \item Converting the destination \gls{PDF} document/print job to grayscale;
+                                    \item Embedding all fonts or a user-selected set of fonts into the destination document;
+                                    \item Adding bookmarks at \gls{sdoc} boundaries or at document headings;
+                                    \item Editing destination document \gls{PDF} metadata;
+                                    \item Defining and using letterheads; and
+                                    \item Digitally signing destination documents.
+                                \end{enumerate}
+                                \item Preview the output \gls{doc} or \gls{cdoc} \gls{PDF2};
+                                \item Allow the user to select imposition of booklets with automatic page arrangement;
+                                \item Allow the user to select imposition of multiple pages per sheet (1, 2, 4, 8 pages per sheet) with horizontal and vertical page ordering;
+                                \item Allow the user to request the manipulation of document pages or entire input print jobs by rotating pages, deleting pages, adding blank pages, and reordering pages;
+                                \item Allow the user to create and manage sub-booklets; 
+                                \item Provide duplex printing for both duplex-capable and non-duplex-capable printers;
+                                \item Perform Pre-press File Preparation functions;
+                                \item Perform Compound Document Archival/Transmittal Preparation functions; and 
+                                \item Allow the user to:
+                                \begin{enumerate}
+                                    \item Select any document destination and associated destination settings made available by the \gls{DstnMgr};
+                                    \item Request that the final imposed document be sent to the user-selected document destination via the \gls{BIPP} \gls{DstnMgr}; and
+                                    \item Request the transmission of the output document.
+                                \end{enumerate}
+                            \end{enumerate}\\
+                            \bottomrule
+                        \end{tabular}
+                    \end{threeparttable}
+                \end{table}
+                
+                \item[\gls{BIPP} \gls{ImpEng}] The \gls{BIPP} daemon that constructs the output \gls{doc} or \gls{cdoc} by imposing the \gls{sdoc} (or \glspl{sdoc}) according to the \gls{imposition} settings, \gls{dpage} manipulation requests, and \gls{dpage} formatting commands received from the user through the \gls{BIPPGA}.
+                The \gls{ImpEng} also sends the output \gls{doc} or \gls{cdoc} to the \gls{GUI} \gls{DCP} feature and the \gls{BIPP} \gls{DstnMgr} in response to \gls{BIPPGA} requests.
+                
+                \item[\gls{BIPP} \gls{DstnMgr}] The \gls{BIPP} daemon that manages the interface between the \gls{BIPPPDPS} and the various document destinations that the user may select.
+                These destinations include a \gls{DwnstrPrntr}, destination directories and filenames of \gls{PDF} documents, and, potentially, future email and online file archive services.
+                
+                \item [The \gls{BIPPPDPS}] will provide inter-process communication between the \gls{BIPP} software components described above as required to execute the functions of the \gls{BIPPPDPS}, including printing the user's desired output to the downstream \gls{CUPS} printer.
+                
+            \end{description}
+            
+            A \gls{UML} component diagram of these software components is displayed below in Figure \ref{fig:component}.
+            Additionally, full-page renderings of the UML component diagram, class diagram, sequence diagram, and the three use case diagrams for the \gls{BIPPPDPS} are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:C1-component}, \ref{tab:C2-class}, \ref{fig:C3-sequence}, and \ref{fig:C4-usecase1} through \ref{fig:C6-usecase3}, respectively.
+            The \gls{UML} source code for all these diagrams are also in Appendix \ref{app:analysis-models} as a sequential series of tables as enumerated in Table \ref{tab:uml-source}, \nameref{tab:uml-source}).
+            \begin{table}[h!]
+                \centering
+                \begin{threeparttable}
+                    \caption{\glsentryname{BIPP} UML Model Source.}
+                    \label{tab:uml-source}
+                    \begin{tabular}{p{\textwidth}}
+                        \toprule
+                        \vspace{-0.5em}
+                        \begin{itemize}[nosep]
+                            \item[]\textsc{System Component UML Model Source}
+                            \begin{itemize}[nosep, leftmargin=0.5in]
+                                \item[\ref{tab:C1-component-pg1}] \nameref{tab:C1-component-pg1}, and
+                                \item[\ref{tab:C1-component-pg2}] \nameref{tab:C1-component-pg2}.
+                            \end{itemize}
+                            \item[]\textsc{System Class UML Model Source}
+                            \begin{itemize}[nosep, leftmargin=0.5in]
+                                \item[\ref{tab:C2-class-pg1}] \nameref{tab:C2-class-pg1} through
+                                \item[\ref{tab:C2-class-pg11}] \nameref{tab:C2-class-pg11}.
+                            \end{itemize}
+                            \item[]\textsc{System Sequence UML Model Source}
+                            \begin{itemize}[nosep, leftmargin=0.5in]
+                                \item[\ref{tab:C3-sequence-pg1}] \nameref{tab:C3-sequence-pg1}; and
+                                \item[\ref{tab:C3-sequence-pg2}] \nameref{tab:C3-sequence-pg2}.
+                            \end{itemize}
+                            \item[]\textsc{Use Case 1 UML Model Source}
+                            \begin{itemize}[nosep, leftmargin=0.5in]
+                                \item[\ref{tab:C4-usecase1-pg1}] \nameref{tab:C4-usecase1-pg1}; and
+                                \item[\ref{tab:C4-usecase1-pg2}] \nameref{tab:C4-usecase1-pg2}.
+                            \end{itemize}
+                            \item[]\textsc{Use Case 2 UML Model Source}
+                            \begin{itemize}[nosep, leftmargin=0.5in]
+                                \item[\ref{tab:C5-usecase2-pg1}] \nameref{tab:C5-usecase2-pg1}; and
+                                \item[\ref{tab:C5-usecase2-pg2}] \nameref{tab:C5-usecase2-pg2}.
+                            \end{itemize}
+                            \item[]\textsc{Use Case 3 UML Model Source}
+                            \begin{itemize}[nosep, leftmargin=0.5in]
+                                \item[\ref{tab:C6-usecase3-pg1}] \nameref{tab:C6-usecase3-pg1}; and
+                                \item[\ref{tab:C6-usecase3-pg2}] \nameref{tab:C6-usecase3-pg2}.
+                            \end{itemize}
+                        \end{itemize}\\
+                        \bottomrule
+                    \end{tabular}
+                \end{threeparttable}
+            \end{table}
+
+            \begin{figure}[hb!]
                 \begin{framed}
                     \centering
                     \includegraphics[width=\textwidth]{../shared/images/C1-component.png}
-                    \caption{\gls{BIPPVP} System Component Diagram.}
+                    \caption{\glsentryname{BIPPPDPS} System Component Diagram.}
                     \label{fig:component}
                 \end{framed}
             \end{figure}
                 
-            \begin{description}
-                \item [The \gls{BIPP} \gls{CapServ}] will allow \gls{BIPPVP} users to print through the host computer's \gls{CUPS} server to the \gls{BIPPVP} via a provided \gls{IPP Everywhere} client. The \gls{IPP Everywhere} client will:
-                \begin{enumerate}
-                    \item Interface through {\gls{CUPS}},
-                    \item Queue the printed file to the virtual printer,
-                    \item Provide document merging and batch printing, and
-                    \item Launch the \gls{BIPP} \gls{GUI} application on the user's desktop.
-                \end{enumerate}
-                \item [The \gls{BIPPVP} \gls{GUI-App}] will be presented to the user once an input job is received by the \gls{CapServ} and added to the \gls{ImpEng} \gls{JS}. The \gls{BIPPGA} will: 
-                \begin{enumerate}
-                    \item Preview prints to the user prior to physical printing;
-                    \item Allow the user to select any other \gls{CUPS} printer for the virtual printer output;
-                    \item Allow the user to print booklets with automatic page arrangement;
-                    \item Allow the user to print multiple pages per sheet (1, 2, 4, 8 pages per sheet) with horizontal and vertical page ordering;
-                    \item Allow the user to manipulate pages by rotating pages, deleting pages, adding blank pages, and reordering pages;
-                    \item Allow the user to create and manage sub-booklets; 
-                    \item Provide duplex printing for both duplex-capable and manual duplex printers; and
-                    \item Send the virtual printer output to the downstream \gls{CUPS} printer in the form selected by the user via the \gls{BIPP} \gls{DwnstrPrntr} daemon.
-                \end{enumerate}
-                \item [The \gls{BIPPVP}] will provide inter-process communication between the \gls{BIPP} software components described above as required to execute the functions of the \gls{BIPPVP}, including printing the user's desired output to the downstream \gls{CUPS} printer.
-            \end{description}
-
+        \clearpage
         \section{User Classes and Characteristics}
-            A single class of \gls{BIPPVP} users is envisioned. All users are expected to install the \gls{BIPPVP} using the provided package manager of their \gls{Linux} distribution whenever it is available through that channel. After installation, users will employ \gls{BIPP} by selecting it from the menu provided by \gls{CUPS} to the various applications installed on the users' systems and print a single file or a series of files to the \gls{BIPPVP}. Printing a file to the \gls{BIPPVP} will cause the \gls{BIPPGA} to launch automatically on the user's desktop. Using the \gls{BIPPGA}, users will be able to:
-            \begin{enumerate}
-                \item Manipulate pages as desired,
-                \item Select the desired \gls{imposition} format,
-                \item Select the downstream \gls{CUPS} printer and change its settings, and
-                \item Print the output to the selected downstream printer.
-            \end{enumerate}
-            The \gls{BIPP} user experience is expected to be very similar to the experience currently provided by \gls{Boomaga}.
+            Three classes of \gls{BIPPPDPS} uses are envisioned as: 1) \textit{Virtual Printing}, 2) \textit{Prepress Document Preparation}, and 3) \textit{Compound Document Archival/Transmittal Preparation}.
+            The \textit{Virtual Printing} UML use case diagram and UML source code are provided in Appendix \ref{app:analysis-models}, \nameref{app:analysis-models}, as Figure \ref{fig:C4-usecase1}, \nameref{fig:C4-usecase1}, and Tables \ref{tab:C4-usecase1-pg1}, \nameref{tab:C4-usecase1-pg1}; and \ref{tab:C4-usecase1-pg2}, \nameref{tab:C4-usecase1-pg1}.
+            The \textit{Prepress} use case diagram and UML source code are provided as Figure \ref{fig:C5-usecase2}, \nameref{fig:C5-usecase2}, and Tables \ref{tab:C5-usecase2-pg1}, \nameref{tab:C5-usecase2-pg1}; and \ref{tab:C5-usecase2-pg2}, \nameref{tab:C5-usecase2-pg2}.
+            The \textit{Archival/Transmittal Preparation} use case diagram and UML source code are provided as Figure \ref{fig:C6-usecase3}, \nameref{fig:C6-usecase3}, and Tables \ref{tab:C6-usecase3-pg1}, \nameref{tab:C6-usecase3-pg1}; and \ref{tab:C6-usecase3-pg2}, \nameref{tab:C6-usecase3-pg2}.
 
         \section{Operating Environment}
-            \gls{BIPP}'s initial development will take place on an x86-64 computer system running current versions of the \gls{Arch Linux} distribution, \gls{Wayland}, and \gls{KDE} \gls{Plasma}. The x86-64 architecture is the primary target architecture for the \gls{BIPPVP} system. The software environment necessary to support \gls{BIPP} is identified in Table~\ref{tab:seb} (including the versions in use as of the date of this document). It is expected that any ARM-64 system capable of hosting a robust modern \gls{Linux} distribution and \gls{Wayland} display environment should also be capable of compiling the \gls{BIPP} system. The \gls{BIPP} team intends to test the system on an ARM-64 architecture computer system at a later time. 
+            \gls{BIPP}'s initial development will take place on an x86-64 computer system running current versions of the \gls{Arch Linux} distribution, \gls{Wayland}, and \gls{KDE} \gls{Plasma}.
+            The x86-64 architecture is the primary target architecture for the \gls{BIPPPDPS} system.
+            The software environment necessary to support \gls{BIPP} is identified in Table~\ref{tab:seb}, \nameref{tab:seb} (including the versions in use as of the date of this document).
+            It is expected that any ARM-64 system capable of hosting a robust modern \gls{Linux} distribution and the \gls{Wayland} display environment should also be capable of compiling the \gls{BIPP} system.
+            The \gls{BIPP} team may test the system on an ARM-64 architecture computer system at a later time.
             
-            \begin{table}[ht!]
-                \caption{\gls{BIPP} Software Environment.}
+            All users are expected to install the \gls{BIPPPDPS} using the provided package manager of their \gls{Linux} distribution whenever it is available through that channel.
+            After installation, users will employ \gls{BIPP} either by printing to it from the menu provided by \gls{CUPS} in the host system's various installed applications, or by starting the \gls{BIPPGA} directly from the host system's application launcher or command line.
+            The \gls{BIPPPDPS} user experience is expected to be very similar to the experience currently provided by \gls{Boomaga}.
+            % Please add the following required packages to your document preamble:
+            % \usepackage{booktabs}
+            % \usepackage{multirow}
+            % \usepackage{array}
+            \begin{table}[]
+                \centering
+                \caption{\glsentryname{BIPP} Software Environment.}
                 \label{tab:seb}
-                \begin{tabular}{@{}crllrclr@{}}
-                \toprule
-                \multicolumn{2}{c}{Core System Software}        &  & \multicolumn{5}{c}{Rust crates}                                                                           \\ \midrule
-                \multicolumn{1}{l}{Required Software} & Version &  & Required Software      & Version       & \multicolumn{1}{l}{} & Required Software         & Version       \\ \cmidrule(r){1-2} \cmidrule(l){4-8} 
-                \multicolumn{1}{l}{Linux kernel}      & 6.18.16 &  & \multicolumn{2}{c}{GUI}                & \multirow{27}{*}{}   & \multicolumn{2}{c}{Logging}               \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
-                \multicolumn{1}{l}{glibc}             & 2.43    &  & xilem                  & 0.4           &                      & tracing                   & 0.1           \\
-                \multicolumn{1}{l}{Wayland}           & 1.24.0  &  & kurbo                  & 0.11          &                      & tracing-subscriber        & 0.3           \\
-                \multicolumn{1}{l}{systemd}           & 259.3   &  & winit                  & 0.3           &                      & \multicolumn{2}{l}{\multirow{3}{*}{}}     \\
-                \multicolumn{1}{l}{poppler-glib}      & 26.0.2  &  & cairo-rs               & 0.18          &                      & \multicolumn{2}{l}{}                      \\
-                \multicolumn{1}{l}{qpdf}              & 12.3.2  &  & \multicolumn{2}{l}{}                   &                      & \multicolumn{2}{l}{}                      \\ \cmidrule(r){1-2}
-                \multicolumn{3}{c}{\multirow{21}{*}{}}             & \multicolumn{2}{c}{Document Rendering} &                      & \multicolumn{2}{c}{Document Manipulation} \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
-                \multicolumn{3}{c}{}                               & poppler-rs             & 0.26.0        &                      & qpdf                      & 0.3.5         \\
-                \multicolumn{3}{c}{}                               & libc                   & 0.2           &                      & \multicolumn{2}{l}{\multirow{2}{*}{}}     \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{l}{}                   &                      & \multicolumn{2}{l}{}                      \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{c}{IPC}                &                      & \multicolumn{2}{c}{Configuration}         \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
-                \multicolumn{3}{c}{}                               & zbus\_systemd          & 0.26100.0     &                      & config                    & 0.14          \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{l}{\multirow{2}{*}{}}  &                      & directories               & 5.0           \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{l}{}                   &                      & \multicolumn{2}{c}{}                      \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{c}{Async Runtime}      &                      & \multicolumn{2}{c}{Time}                  \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
-                \multicolumn{3}{c}{}                               & tokio                  & 1.35          &                      & chrono                    & 0.4           \\
-                \multicolumn{3}{c}{}                               & async-trait            & 0.1           &                      & \multicolumn{2}{c}{}                      \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{l}{\multirow{3}{*}{}}  &                      & \multicolumn{2}{c}{URL}                   \\ \cmidrule(l){7-8} 
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{l}{}                   &                      & url                       & 2.5           \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{l}{}                   &                      & \multicolumn{2}{c}{}                      \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{c}{Serialization}      &                      & \multicolumn{2}{c}{Temporary Files}       \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
-                \multicolumn{3}{c}{}                               & serde                  & 1.0           &                      & tempfile                  & 3.1           \\
-                \multicolumn{3}{c}{}                               & serde\_json            & 1.0           &                      & \multicolumn{2}{c}{\multirow{2}{*}{}}     \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{l}{}                   &                      & \multicolumn{2}{c}{}                      \\
-                \multicolumn{3}{c}{}                               & \multicolumn{2}{c}{Error Handling}     &                      & \multicolumn{2}{c}{UUID}                  \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
-                \multicolumn{3}{c}{}                               & thiserror              & 1.0           &                      & uuid                      & 1.0           \\
-                \multicolumn{3}{c}{}                               & anyhow                 & 1.0           &                      & \multicolumn{2}{c}{}                      \\ \bottomrule
+                \begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.6cm}lrllr@{}}
+                    \toprule
+                    \multicolumn{2}{c}{Core System Software} & \multirow{29}{=}{} & \multicolumn{5}{c}{Rust crates}                                                                         \\ \cmidrule(r){1-2} \cmidrule(l){4-8} 
+                    Required Software        & Version       &                    & Required Software      & Version       & \multirow{28}{*}{} & Required Software         & Version       \\ \cmidrule(r){1-2} \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    Linux kernel             & 6.18.16       &                    & \multicolumn{2}{c}{GUI}                &                    & \multicolumn{2}{c}{Logging}               \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    glibc                    & 2.43          &                    & xilem                  & 0.4           &                    & tracing                   & 0.1           \\
+                    Wayland                  & 1.24.0        &                    & kurbo                  & 0.11          &                    & tracing-subscriber        & 0.3           \\ \cmidrule(l){7-8} 
+                    systemd                  & 259.3         &                    & winit                  & 0.3           &                    & \multicolumn{2}{l}{\multirow{3}{*}{}}     \\ \cmidrule(r){1-2}
+                    \multicolumn{2}{l}{\multirow{23}{*}{}}   &                    & cairo-rs               & 0.18          &                    & \multicolumn{2}{l}{}                      \\ \cmidrule(lr){4-5}
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{}                   &                    & \multicolumn{2}{l}{}                      \\
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{c}{Document Rendering} &                    & \multicolumn{2}{c}{Document Manipulation} \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & hayro                  & 0.9.0         &                    & lopdf                     & 0.47.0        \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{\multirow{2}{*}{}}  &                    & \multicolumn{2}{l}{\multirow{2}{*}{}}     \\
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{}                   &                    & \multicolumn{2}{l}{}                      \\
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{c}{IPC}                &                    & \multicolumn{2}{c}{Configuration}         \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & zbus_systemd           & 0.26100.0     &                    & config                    & 0.14          \\ \cmidrule(lr){4-5}
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{\multirow{2}{*}{}}  &                    & directories               & 5.0           \\ \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{}                   &                    & \multicolumn{2}{c}{}                      \\
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{c}{Async Runtime}      &                    & \multicolumn{2}{c}{Time}                  \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & tokio                  & 1.35          &                    & chrono                    & 0.4           \\ \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & async-trait            & 0.1           &                    & \multicolumn{2}{c}{}                      \\ \cmidrule(lr){4-5}
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{\multirow{3}{*}{}}  &                    & \multicolumn{2}{c}{URL}                   \\ \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{}                   &                    & url                       & 2.5           \\ \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{}                   &                    & \multicolumn{2}{c}{}                      \\
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{c}{Serialization}      &                    & \multicolumn{2}{c}{Temporary Files}       \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & serde                  & 1.0           &                    & tempfile                  & 3.1           \\ \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & serde_json             & 1.0           &                    & \multicolumn{2}{c}{\multirow{2}{*}{}}     \\ \cmidrule(lr){4-5}
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{l}{}                   &                    & \multicolumn{2}{c}{}                      \\
+                    \multicolumn{2}{l}{}                     &                    & \multicolumn{2}{c}{Error Handling}     &                    & \multicolumn{2}{c}{UUID}                  \\ \cmidrule(lr){4-5} \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & thiserror              & 1.0           &                    & uuid                      & 1.0           \\ \cmidrule(l){7-8} 
+                    \multicolumn{2}{l}{}                     &                    & anyhow                 & 1.0           &                    & \multicolumn{2}{c}{}                      \\ \bottomrule
                 \end{tabular}
-\end{table}
-            
+            \end{table}
+
         \section{Design and Implementation Constraints}
-            All \gls{BIPP} software will be released under the GNU General Public License, version~3 (GPLv3). All \gls{BIPP} software will be written in the \gls{Rust} programming language. The \gls{BIPPVP} system will be initially targeted at modern x86-64 computer systems running a \gls{Linux} version 7 or later kernel, the \gls{Wayland} display architecture, and \gls{systemd} for system administration. The \gls{BIPP} \gls{GUI} will be based on the \href{https://crates.io/crates/xilem}{\gls{Linebender} \gls{Xilem} \gls{GUI} toolkit \parencites{linebenderorganizationLinebender, linebenderorganizationLinebenderXilemDevelopment, linebenderorganizationXilemLibraryCrate2026}}. \gls{BIPP} will use \href{https://crates.io/crates/poppler-rs}{\gls{Poppler-rs} \parencites{hogsbergPoppler, drogePopplerrs2026}} for document rendering. \gls{BIPP} will use the \href{https://crates.io/crates/zbus_systemd}{\gls{zbus-sd} \parencite{brunoZbus_systemdLibraryCrate2026}} library for \gls{IPC} with \gls{systemd}.
+            All \gls{BIPP} software will be released under the GNU General Public License, version~3 (GPLv3).
+            All \gls{BIPP} software will be written in the \gls{Rust} programming language.
+            The \gls{BIPPVP} system will be initially targeted at modern x86-64 computer systems running a \gls{Linux} version 7 or later kernel, the \gls{Wayland} display architecture, and \gls{systemd} for system administration.
+            The \gls{BIPP} \gls{GUI} will be based on the \href{https://crates.io/crates/xilem}{\gls{Linebender} \gls{Xilem} \gls{GUI} toolkit \parencites{linebenderorganizationLinebender, linebenderorganizationLinebenderXilemDevelopment, linebenderorganizationXilemLibraryCrate2026}}.
+            \gls{BIPP} will use \href{https://crates.io/crates/lopdf}{\gls{lopdf} \parencite{junfengliuLopdf2026}} for \gls{PDF} manipulation and \href{https://crates.io/crates/hayro}{\gls{hayro} \parencite{stampflHayro2026}} for document rendering.
+            \gls{BIPP} will use the \href{https://crates.io/crates/zbus_systemd}{\gls{zbus-sd} \parencite{brunoZbus_systemdLibraryCrate2026}} library for \gls{IPC} with \gls{systemd}.
             
         \section{User Documentation}
-            The primary user documentation will be the \href{https://github.com/GaryScottMartin/Boomaga-IPP?tab=readme-ov-file#readme}{README.md file on the \gls{BIPP} github archive \autocite{martinBoomagaIPPProjectRepository2026}}. At a later time, a \gls{FAQ} page will be added to the \href{https://github.com/GaryScottMartin/Boomaga-IPP/wiki}{wiki on the \gls{BIPP} github archive}. Any supplemental documentation developed will be hosted there, as well.
+            The primary user documentation will be the \href{https://github.com/GaryScottMartin/Boomaga-IPP?tab=readme-ov-file#readme}{README.md file on the \gls{BIPP} github archive \autocite{martinBoomagaIPPProjectRepository2026}}.
+            At a later time, a \gls{FAQ} page will be added to the \href{https://github.com/GaryScottMartin/Boomaga-IPP/wiki}{wiki on the \gls{BIPP} github archive}.
+            Any supplemental documentation developed will be hosted there, as well.
 
         \section{Assumptions and Dependencies}
-            Successful implementation of \gls{BIPP} relies upon two immature technologies: \gls{AI} coding assistance and the \textit{Linebender} \gls{Xilem} \gls{GUI} toolkit. The project initiator had virtually no knowledge of the \textit{RUST\textsuperscript{\textregistered}} programming language at the start of the project. As a result, a heavy reliance is being placed on AI assistance. \gls{ClCode}, \gls{opencode}, and \gls{Perplexity} were used to establish the initial project requirements and system architecture. Cost limitations soon dictated the use of the \textit{GLM-4.7-flash} local \gls{LLM} together with \gls{ClCode} to author the prototype code. The code was further developed with the \textit{Meta-Llama-3.1-8B-Instruct} model because of its superior speed. It is expected that additional \gls{AI} tools will be used as they emerge and mature. A number of local and cloud-based options are being assessed for code review and testing. The maturity and cost of the various options will have a substantial impact on the quality and functionality of the final code and may well determine whether or not the \gls{BIPP} project produces a usable virtual printer implementation.
+            Successful implementation of \gls{BIPP} relies upon two immature technologies: \gls{AI} coding assistance (known colloquially as ``vibe coding'') and the \textit{Linebender} \gls{Xilem} \gls{GUI} toolkit.
+            The project initiator had virtually no knowledge of the \textit{RUST\textsuperscript{\textregistered}} programming language at the start of the project.
+            As a result, a heavy reliance is being placed on AI assistance.
+            \gls{ClCode}, \gls{opencode}, and \gls{Perplexity} were used to establish the initial project requirements and system architecture.
+            Cost limitations initially drove the use of the \textit{GLM-4.7-flash} local \gls{LLM} together with \gls{ClCode} to author the prototype code.
+            The code was further developed with the \textit{Meta-Llama-3.1-8B-Instruct} model for a time because of its superior speed.
+            The current AI coding assistant is \gls{OpenAI} \gls{Codex}.
+            Additional \gls{AI} tools may be used as they emerge and mature.
+            A number of local and cloud-based options are being assessed for code review and testing.
+            The maturity and cost of the various options will have a substantial impact on the quality and functionality of the final code and may well determine whether or not the \gls{BIPP} project produces a usable \gls{PDPS}.
             
-            The selection of the \gls{Linebender}'s \gls{Xilem} \gls{GUI} toolkit for use in the development of the \gls{BIPP} \gls{GUI} was made because it was judged to be the best option for producing a maintainable \textit{RUST\textsuperscript{\textregistered}} based system over the long term. The original choice was the \textit{Linebender \gls{Druid}} toolkit, also written entirely in \gls{Rust}. However, \gls{Druid} is deprecated and no longer under development by the \gls{Linebender}. As one of the goals of this project is to produce a virtual printer system that is maintainable over a decade or more, it was decided to move from \gls{Druid} to \gls{Xilem} even though \gls{Xilem} is alpha level code as of the date of this document. Consequently, the maintainability of the \gls{BIPP} system depends upon the \gls{Linebender} continuing its development of the \gls{Xilem} toolkit through beta testing and into a stable production framework.
-
+            The selection of the \gls{Linebender}'s \gls{Xilem} \gls{GUI} toolkit for use in the development of the \gls{BIPP} \gls{GUI} was made because it was judged to be the best option for producing a maintainable \textit{RUST\textsuperscript{\textregistered}} based system over the long term.
+            The original choice was the \textit{Linebender \gls{Druid}} toolkit, also written entirely in \gls{Rust}.
+            However, \gls{Druid} is deprecated and no longer under development by the \gls{Linebender}.
+            As one of the goals of this project is to produce a virtual printer system that is maintainable over a decade or more, it was decided to move from \gls{Druid} to \gls{Xilem} even though \gls{Xilem} is alpha level code as of the date of this document.
+            Consequently, the maintainability of the \gls{BIPP} system depends upon the \gls{Linebender} continuing its development of the \gls{Xilem} toolkit through beta testing and into a stable production framework.

@@ -1,0 +1,80 @@
+% Boomaga-IPP UIS Chapter 5 — proposed replacement structure
+% WORKING DRAFT, 2026-11-10. Not yet merged into the UIS baseline.
+% New identifiers UIREQ-255..UIREQ-270 are PROVISIONAL; verify against SRS/UIS register.
+% Legacy UIREQ-086..179 remain subject to line-by-line migration before adoption.
+\cleardoublepage
+\chapter{Menu Bar\label{ch:menu-bar}}
+    The menu bar shall provide conventional desktop access to application commands, organized by user task rather than by implementation component.
+    The menu bar shall remain available throughout the document preparation and destination processing workflow.\UIREQ{077}
+
+    The top-level menus shall appear in the following order: File, Edit, View, Document, Destinations, and Help.\UIREQ{078}
+    The user shall be able to open and navigate menus using the pointing device and keyboard.\UIREQ{079}
+    The menu items described in this chapter shall be selectable when their preconditions are satisfied.\UIREQ{080}
+    Selecting an enabled command shall initiate its specified operation, regardless of whether the command is invoked from a menu, toolbar, context menu, or keyboard shortcut.\UIREQ{081}
+    Commands requiring additional input shall open an appropriate dialog, panel, or submenu rather than prescribing a particular popup-window implementation.\UIREQ{082}
+    Hierarchical commands may be organized into submenus, with a visual indicator consistent with the desktop environment.\UIREQ{083}
+    The menu bar shall support conventional keyboard mnemonics, without conflicting assignments within the same menu context.\UIREQ{084}
+    Documented keyboard shortcuts shall invoke the same command as their menu equivalents, and conflicts shall be avoided within the applicable context.\UIREQ{085}
+
+    \section{File Menu\label{sec:mb-file-menu}}
+        The File menu shall provide commands for opening, adding, saving, and closing editable sessions, as well as shortcuts for common destination output operations.\UIREQ{350}
+
+        \subsection{Open Session\ldots}
+            Open Session shall restore a previously saved editable session. If the current session has unsaved changes, the user shall be offered a means to save, discard, or cancel before it is replaced.\UIREQ{351}
+
+        \subsection{Add or Import\ldots}
+            Add or Import shall add supported source material to the current working session without replacing that session;
+            the exact supported input types are specified elsewhere in the UIS and SRS.\UIREQ{352}
+
+        \subsection{Save Session and Save Session As\ldots}
+            Save Session shall persist the editable session and its associated output-sequence state, without initiating destination processing.
+            Save Session As shall allow selection of a new session file location or name.\UIREQ{353}
+            
+        \subsection{Print\ldots}
+            Print shall initiate the common destination-processing workflow with a printer destination preselected where possible;
+            it shall not bypass destination validation or required user confirmation.\UIREQ{354}
+            
+        \subsection{Export to PDF\ldots}
+            Export to PDF shall initiate the common destination-processing workflow with PDF file output preselected;
+            the user shall be able to configure applicable output settings before processing.\UIREQ{355}
+            
+        \subsection{Exit}
+            Exit shall close the application only after resolving unsaved session changes and any active processing operations according to the applicable requirements.\UIREQ{356}
+
+    \section{Edit Menu\label{sec:mb-edit-menu}}
+        The Edit menu shall group commands acting on the editable output sequence, including Page and Job submenus.
+        The commands shall not directly alter the original source documents held in the Job Store.\UIREQ{357}
+
+        \subsection{Page Submenu\label{sec:mb-edit-page-menu}}
+            The Page submenu shall expose applicable page operations, including rotation, blank-page insertion, deletion, and restoration of deleted pages, subject to the current selection and state.
+            The existing detailed page-operation requirements shall be retained or revised during migration.\UIREQ{358}
+            
+        \subsection{Job Submenu\label{sec:mb-edit-job-menu}}
+            The Job submenu shall expose applicable job operations, including rename, rotation, clone, deletion, and restoration of deleted pages, subject to the current selection and state.
+            The existing detailed job-operation requirements shall be retained or revised during migration.\UIREQ{359}
+
+    \section{View Menu\label{sec:mb-view-menu}}
+        The View menu shall provide access to preview and workspace presentation controls, including commands to show or hide the Layout panel and context-sensitive Layout toolbar.\UIREQ{360}
+
+    \section{Document Menu\label{sec:mb-document-menu}}
+        The Document menu shall provide access to document-level composition, layout, and imposition functions.
+        The dedicated Layout panel shall remain the principal interface for frequently adjusted layout settings; a context-sensitive Layout toolbar may expose relevant commands during appropriate workflow activities.\UIREQ{361}
+        A command available through the Layout toolbar shall provide equivalent behavior when invoked through its corresponding menu command.
+        Continuous settings need not have separate menu entries if the menu provides access to their controls.\UIREQ{362}
+
+    \section{Destinations Menu\label{sec:mb-destinations-menu}}
+        The Destinations menu shall provide commands to select, configure, and process an output destination through the Destination Manager.\UIREQ{363}
+        Destination configuration shall expose only settings applicable to the selected destination type, including supported output format, metadata, encryption, and electronic-signature settings where applicable.
+        The functional and standards requirements for these capabilities are specified elsewhere in the UIS and SRS.\UIREQ{364}
+
+    \section{Help Menu\label{sec:mb-help-menu}}
+        The Help menu shall provide access to application documentation and About information.\UIREQ{365}
+
+% REQUIRED FOLLOW-UP BEFORE MERGE:
+% 1. Migrate original UIREQ-086..179 individually, retaining IDs wherever semantics remain.
+% 2. Update context menu UIREQ-180..183 to refer to the new submenu labels.
+% 3. Reconcile UIREQ-065..074, 209, 252..254 (Layout panel / destination controls / toolbars).
+% 4. Decide where Preferences lives (File or Edit) and distinguish app-wide vs session settings.
+% 5. Decide whether Print and Close survives; do not silently drop UIREQ-087/088/204.
+% 6. Resolve .boo format, recent-session behavior, Undo/Redo, and signing requirement ID.
+% 7. Replace legacy Boomaga screenshots or explicitly identify them as historical examples.

@@ -22,7 +22,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentclass[ansiapaper, fontsize=12, appendixprefix=true, twoside]{scrreprt}
+\documentclass[letterpaper, 12pt, appendixprefix=true, twoside]{scrreprt}
 \NewDocumentCommand\setappendixprefix{}
 {% 
  \DeclareTOCStyleEntry[entrynumberformat=\appendixname~,dynnumwidth=true]{default}{section}
@@ -34,8 +34,7 @@
       \appendixname~\thesection\autodot\enskip}
    \addtocontents{toc}{\setappendixprefix}
    }
-\usepackage[toc]{appendix}
-%,titletoc,title
+\usepackage[toc]{appendix} %,titletoc,title
 \usepackage{fontspec}
 \usepackage{unicode-math}
 \usepackage{fontawesome5}
@@ -153,37 +152,60 @@
             \DTMdate{\DocDate}\\
         \end{bfseries}
     \end{flushright}
-    \cleardoublepage
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%% VERSION HISTORY %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    \cleardoublepage
     \begin{versionhistory}
         \vhEntry{0.1.0}{2026-06-10}{\GSM}{Draft Baseline}
         \vhEntry{0.2.0}{2026-07-08}{\GSM}{Revised Draft Baseline: Corrected Issues 1, 3-7, 9, \& 11-12}
         \vhEntry{0.2.1}{2026-07-10}{\GSM}{Added UML Source Listings to Appendix C.}
-        \vhEntry{\DocVersion}{\DocDate}{\GSM}{\DocStatus: Updated UML Diagrams \& Source to agree with code.}
+        \vhEntry{0.2.2}{2026-07-12}{\GSM}{Updated UML Diagrams \& Source to agree with code.}
+        \vhEntry{\DocVersion}{\DocDate}{\GSM}{\DocStatus: Substantial rewrite to expand \gls{BIPP} from a \gls{VP} to a \acrfull{PDPS}.}
     \end{versionhistory}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%% LEGAL REQUIREMENTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    \cleardoublepage
+    \glsresetall
     \chapter*{Legal and Regulatory Requirements}
         
         \begin{description}
-            \item[\gls{Adobe}] is a registered trademark of Adobe, Inc.
-            \item[\gls{Arch Linux}] is a recognized trademark owned by Levente Poly\'ak and Judd Vinet on behalf of the \textit{Arch Linux Project}.
-            \item[\gls{Cargo}] is a registered trademark of The Rust Foundation.
-            \item[\gls{Claude}] is a registered trademark of Anthropic PBC.
-            \item[\gls{GhostScript}] is a registered trademark of Artifex Software, Inc.
-            \item[\gls{GitHub}] is a registered trademark of GitHub, Inc., a subsidiary of Microsoft Corporation.
-            \item[\gls{IPP Everywhere}] is a recognized trademark owned by the \gls{IEEE} \gls{ISTO}. The \gls{IEEE} \gls{ISTO} filed an application for the use of \gls{IPP Everywhere} as a registered trademark in the U.S. on January 15, 2014, and abandoned this application as of September 11, 2017.
-            \item[\gls{Linux}] is a registered trademark of Linus Torvalds in the U.S. and other countries.
-            \item[\gls{Llama}] is a registered trademark of Meta Platforms, Inc.
-            \item[\gls{opencode}] is a registered trademark of Anomaly Innovations Inc.
-            \item[\gls{PostScript}] is a registered trademark of Adobe, Inc.
-            \item[\gls{Rust}] is a registered trademark of The Rust Foundation.
-            \item[\gls{Unix}] is a registered trademark of The Open Group.
+            \item[\GLS{Adobe}\textsuperscript{\textregistered}] is a registered trademark of \textit{Adobe, Inc.}
+            \item[\GLS{Acrobat}\textsuperscript{\textregistered}] is a registered trademark of \textit{Adobe, Inc.}
+            \item[\GLS{Arch Linux}\textsuperscript{\texttrademark}] is a recognized trademark owned by Levente Poly\'ak and Judd Vinet on behalf of the \textit{Arch Linux Project}.
+            \item[\GLS{Cargo}\textsuperscript{\textregistered}] is a registered trademark of \textit{The Rust Foundation.}
+            \item[\GLS{ChatGPT}\textsuperscript{\texttrademark}] is a recognized trademark owned by \textit{OpenAI OpCo, LLC.}
+            An application for federal registration of this trademark in the United States was live and pending at the time of release of this publication.
+            \item[\GLS{Claude}\textsuperscript{\textregistered}] is a registered trademark of \textit{Anthropic PBC.}
+            \item[\GLS{Codex}\textsuperscript{\texttrademark}] is a recognized trademark owned by \textit{OpenAI OpCo, LLC.}
+            An application for federal registration of this trademark in the United States was live and pending at the time of release of this publication.
+            \item[\GLS{FinePrint}\textsuperscript{\textregistered}]is a registered trademark of \textit{FinePrint Software, LLC.}
+            \item[\GLS{GhostScript}\textsuperscript{\textregistered}] is a registered trademark of \textit{Artifex Software, Inc.}
+            \item[\GLS{GitHub}\textsuperscript{\textregistered}] is a registered trademark of \textit{GitHub, Inc.}, a subsidiary of \textit{Microsoft Corporation}.
+            \item[\GLS{GPT}\textsuperscript{\texttrademark}] is a recognized trademark owned by \textit{OpenAI OpCo, LLC}.
+            An application for federal registration of this trademark in the United States was live and pending at the time of release of this publication.
+            \item[\GLS{IPP Everywhere}\textsuperscript{\texttrademark}] is a recognized trademark owned by the \gls{IEEE} \gls{ISTO}.
+            The \gls{IEEE} \gls{ISTO} filed an application for the use of \gls{IPP Everywhere} as a registered trademark in the U.S. on January 15, 2014, and abandoned this application as of September 11, 2017.
+            \item[\GLS{JavaScript}\textsuperscript{\textregistered}] is a registered trademark owned by Oracle America, Inc.
+            \item[\GLS{Linux}\textsuperscript{\textregistered}] is a registered trademark of Linus Torvalds in the U.S. and other countries.
+            \item[\GLS{Llama}\textsuperscript{\textregistered}] is a registered trademark of \textit{Meta Platforms, Inc.}
+            \item[\GLS{Microsoft}\textsuperscript{\textregistered}] is a registered trademark of the \textit{Microsoft Corporation}.
+            \item[\GLS{NVIDIA}\textsuperscript{\textregistered}] is a registered trademark of the \textit{NVIDIA Corporation}.
+            \item[\GLS{Ollama}\textsuperscript{\texttrademark}] is a recognized trademark owned by \textit{Ollama Inc.}
+            An application for federal registration of this trademark in the United States was live and pending at the time of release of this publication.
+            \item[\GLS{OpenAI}\textsuperscript{\texttrademark}] is a recognized trademark owned by \textit{OpenAI Foundation}.
+            Multiple applications for federal registration of this trademark in the United States were live and pending at the time of release of this publication.
+            \item[\GLS{OpenAI} \GLS{Codex}\textsuperscript{\texttrademark}] is a recognized trademark owned by \textit{OpenAI Foundation}.
+            An application for federal registration of this trademark in the United States was live and pending at the time of release of this publication.
+            \item[\gls{opencode}\textsuperscript{\textregistered}] is a registered trademark of \textit{Anomaly Innovations Inc.}
+            \item[\GLS{pdfFactory}\textsuperscript{\textregistered}]is a registered trademark of \textit{FinePrint Software, LLC}.
+            \item[\GLS{PostScript}\textsuperscript{\textregistered}] is a registered trademark of \textit{Adobe, Inc.}
+            \item[\GLS{Rust}\textsuperscript{\textregistered}] is a registered trademark of \textit{The Rust Foundation}.
+            \item[\GLS{Unix}\textsuperscript{\textregistered}] is a registered trademark of \textit{The Open Group}.
+            \item[\GLS{Windows}\textsuperscript{\textregistered}] is a registered trademark of \textit{Microsoft Corporation}.
         \end{description}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -191,6 +213,7 @@
 %%%%% List of Figures   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%% List of Tables    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    \cleardoublepage
     \tableofcontents
     \listoffigures
     \listoftables
@@ -199,23 +222,44 @@
 %%%%% Body %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     \cleardoublepage
+    \glsresetall
     \chapter{Introduction}
 
         \section{Purpose}
-            The purpose of the \gls{BIPPVP} system is to replace the venerable, but now orphaned \gls{Boomaga}\footnote{Boomaga is a portmanteau of ``BOOklet MAnager''} virtual printer (\href{https://www.boomaga.org/}{\cite{sokolovBoomagaVirtualPrinter2013}}; \href{https://www.github.com/Boomaga/boomaga}{\cite{sokolovBoomaga2013}}) with a free, open-source, memory-safe, and type-safe virtual printer system for current \gls{Linux} computer systems. The \gls{BIPPVP} system is intended to conform to the current standards of the \gls{IEEE} \gls{ISTO} \gls{PWG}: \gls{IPP} Version 2.0 (IPP/2.0) and \gls{IPP Everywhere}. \gls{BIPP} is targeted at \gls{systemd}-managed \gls{Linux} systems with \gls{Wayland} display environments. It is to be written entirely in the \gls{Rust} programming language and is to use the \textit{\gls{Xilem} \gls{GUI} Framework}.
+            Boomaga-IPP is a \gls{PDPS} that accepts documents from multiple input sources;
+            provides interactive page-level editing, composition, and imposition capabilities;
+            provides output document preview;
+            and delivers the processed document to one of several user-selected output \glspl{dstn}.
+            The system was originally designed as a modern, free, open-source, memory-safe, and type-safe successor to the Boomaga virtual printer, but is being enhanced beyond virtual printing to also support page-oriented document processing workflows for prepress preparation, document archiving, and document transmittal.
+            The purpose of this \gls{SRS} is to specify the requirements, development processes, and software tools that shall be used to produce the \gls{BIPPPDPS}.
+            This \gls{SRS} is available from the \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\gls{BIPP} Project Repository \parencite{martinBoomagaIPPProjectRepository2026}}.
 
         \section{Document Conventions}
-            The format of this document is adapted from the \textit{\LaTeX \thinspace template for IEEE Software Requirements Specifications} \href{https://github.com/jpeisenbarth/SRS-Tex}{\parencite{eisenbarthSRSTexLaTeXTemplate2026}}. M. Eisenbarth's template is partially derived from the code of Yiannis Lazarides and the template of Karl E. Wiegers. The document template is based upon and employs the document conventions of \textit{IEEE 830-1998, Recommended Practice for Software Requirements Specifications} \href{https://store.accuristech.com/standards/ieee-830-1998?vendor\_id=1222&product\_id=14024}{\parencite{ieeecomputersocietyIEEERecommendedPractice1998}}. \textit{IEEE 830-1998} is a standard of the \gls{IEEE} Computer Society, and is not freely available. While it was used in the development of the \textit{\LaTeX \thinspace template}, it was not referenced directly in the production of this document.  
+            The format of this document is adapted from the \textit{\LaTeX \thinspace template for IEEE Software Requirements Specifications} \href{https://github.com/jpeisenbarth/SRS-Tex}{\parencite{eisenbarthSRSTexLaTeXTemplate2026}}.
+            M. Eisenbarth's template is partially derived from the code of Yiannis Lazarides and the template of Karl E. Wiegers.
+            The document template is based upon and employs the document conventions of \textit{IEEE 830-1998, Recommended Practice for Software Requirements Specifications} \href{https://store.accuristech.com/standards/ieee-830-1998?vendor\_id=1222&product\_id=14024}{\parencite{ieeecomputersocietyIEEERecommendedPractice1998}}.
+            \textit{IEEE 830-1998} is a standard of the \gls{IEEE} \textit{Computer Society}, and is not freely available.
+            While it was used in the development of the \textit{\LaTeX \thinspace template}, it was not referenced directly in the production of this document.  
             
-            The use of the word ``shall'' in this document connotes a requirement. Each requirement herein is numbered as a Level 1 (\gls{L1}) \gls{SYS} Requirement and is sequentially numbered based on its order of occurrence in the initial draft of the document. To ensure traceability, requirements will not be renumbered if the document changes. Any requirements that are deleted will result in gaps in the numbering and any new requirements added will have higher numbers than previously numbered requirements regardless of their place in the specification or their precedence. 
+            The use of the word ``shall'' in this document connotes a requirement.
+            Each requirement herein is numbered as a Level 1 (\gls{L1}) \gls{SYS} Requirement and is sequentially numbered based on the order of its addition to this document.
+            To ensure traceability, requirements will not be renumbered if the document changes.
+            Any requirements that are retired will result in gaps in the numbering and any new requirement added will have a higher number than previously numbered requirements regardless of its place or precedence in the specification.
             
-            Within this \gls{SRS}, the priorities of higher-level parent requirements are assumed to be inherited by their detailed child requirements unless otherwise specified. In the event of any discrepancy between this \gls{SRS} and any lower level \gls{BIPP} specifications, the \gls{SRS} shall be the governing document.\SYSREQ{001}
+            Within this \gls{SRS}, the priorities of higher-level parent requirements are assumed to be inherited by their detailed child requirements unless otherwise specified.
+            In the event of any discrepancy between this \gls{SRS} and any lower level \gls{BIPP} specifications, the \gls{SRS} shall be the governing document.\SYSREQ{001}
 
         \section{Intended Audience and Reading Suggestions}
-            This \gls{SRS} is intended for use by any and all members of the  \textit{\gls{BIPP}} Project Team, including the project manager, software developers, alpha and beta testers, and documentation writers. This \gls{SRS} establishes all functional and nonfunctional system-level (Level 1) requirements governing the development of the \gls{BIPPVP} system. Any and All \textit{\gls{BIPP}} team members should familiarize themselves with the entirety of this specification. Technically inclined \textit{\gls{BIPP}} users may also wish to familiarize themselves with any sections of this \gls{SRS} that interest them.
+            This \gls{SRS} is intended for use by any and all members of the  \textit{\gls{BIPP}} \textit{Project Team}, including the project manager, software developers, alpha and beta testers, and documentation writers.
+            This \gls{SRS} establishes all functional and nonfunctional system-level (Level 1) requirements governing the development of the \gls{BIPPPDPS}.
+            Any and All \textit{\gls{BIPP}} team members should familiarize themselves with the entirety of this specification.
+            Technically inclined \textit{\gls{BIPP}} users may also wish to familiarize themselves with any sections of this \gls{SRS} that may interest them.
 
         \section{Project Scope}
-            The objective of the \gls{BIPP} project is to deliver a fully-functional, easily-installable, free, and open-source virtual printer system for current \gls{Linux} computer systems. This virtual printer system is intended to provide the same or greater functionality as the original \gls{Boomaga} virtual printer system with greater reliability and the same or greater ease of use. This virtual printer system shall be comprised of both software and documentation.\SYSREQ{002} The \gls{BIPP} project team intends to maintain the software and documentation for at least five years from initial release or until the system is replaced by a virtual printer system providing the same or greater functionality for the majority of common \gls{Linux} desktop environments.
+            The objective of the \gls{BIPP} project is to deliver a fully-functional, easily-installable, free, and open-source \gls{PDPS} for current \gls{Linux} computer systems.
+            This \gls{PDPS} is intended to provide increased functionality, greater reliability, and the same or greater ease of use, over legacy \gls{Boomaga}.
+            This \gls{PDPS} shall be comprised of both software and documentation.\SYSREQ{002}
+            The \gls{BIPP} project team intends to maintain the software and documentation for at least five years from initial release or until the system is replaced by a \gls{PDPS} providing the same or greater functionality for the majority of common \gls{Linux} desktop environments.
 
         \section{References}\label{sec:refs}
             \printbibliography[heading=none]
@@ -230,22 +274,25 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-    \chapter{External Interface Requirements}
+    \chapter{External Interface Requirements}\label{sec:EIR}
 
         \section{Interfaces to the User}
         
-            \subsection{Installation of \gls{BIPP} on a \gls{Linux} host computer}
-                The intended installation interface between the \gls{BIPPVP} and its users shall be installation packages specific to each of the well-known \gls{Linux} distributions.\SYSREQ{003} Wherever possible, these shall be provided through the distribution's preferred installation package repository.\SYSREQ{004} Instructions for user installation directly from the \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\textit{\gls{BIPP} GitHub Repository} \autocite{martinBoomagaIPPProjectRepository2026}} shall also be provided.\SYSREQ{005}
+            \subsection{Installation of \glsentryname{BIPP} on a \glsentryname{Linux} host computer}
+                The intended installation interface between the \gls{BIPPPDPS} and its users shall be installation packages specific to each of the well-known \gls{Linux} distributions.\SYSREQ{003}
+                Wherever possible, these shall be provided through the distribution's preferred installation package repository.\SYSREQ{004}
+                Instructions for user installation directly from the \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\textit{\gls{BIPP} GitHub Repository} \autocite{martinBoomagaIPPProjectRepository2026}} shall also be provided.\SYSREQ{005}
             
                 \subsubsection{Host Distribution Software Repository Interface}
-                    The \gls{BIPPVP} shall be packaged to interface with the common application installation tools and methods provided by common, widely-deployed \gls{Linux} distributions (e.g., rpm, deb, and pkg.tar.zst) and made available to package maintainers on the respective distributions.\SYSREQ{006} 
+                    The \gls{BIPPPDPS} shall be packaged to interface with the common application installation tools and methods provided by common, widely-deployed \gls{Linux} distributions (e.g., rpm, deb, and pkg.tar.zst) and made available to package maintainers on the respective distributions.\SYSREQ{006} 
                 
-                \subsubsection{\gls{BIPPPR} Installation Interface}
-                    For instances when a standard format installation package for a given \gls{Linux} distribution is not available, generic step-by-step instructions shall be provided to allow users to manually install the \gls{BIPPVP} software system directly from \gls{BIPPPR} archive. These instructions shall adequately describe all actions required to install the \gls{BIPPVP} from the \gls{BIPPPR} as listed in Table \ref{tab:PRinstall}.\SYSREQ{007}
+                \subsubsection{\glsentryname{BIPPPR} Installation Interface}
+                    For instances when a standard format installation package for a given \gls{Linux} distribution is not available, provided generic step-by-step instructions shall allow users to manually install the \gls{BIPPPDPS} software system directly from \gls{BIPPPR} archive.
+                    These instructions shall adequately describe all actions required to install the \gls{BIPPPDPS} from the \gls{BIPPPR} as listed in Table \ref{tab:PRinstall}.\SYSREQ{007}
                     \begin{table}[h!]
                         \centering
                         \begin{threeparttable}
-                            \caption{\gls{BIPPPR} Required Installation Actions}
+                            \caption{\glsentryname{BIPPPR} Required Installation Actions}
                             \label{tab:PRinstall}
                             \begin{tabular}{p{\textwidth}}
                                 \toprule
@@ -253,9 +300,9 @@
                                 \begin{enumerate}[nosep]
                                     \item Create any necessary directories,
                                     \item Clone the \href{https://github.com/GaryScottMartin/Boomaga-IPP}{\gls{BIPPPR} \autocite{martinBoomagaIPPProjectRepository2026}} to the host \gls{Linux} computer,
-                                    \item Compile, link, and install the \gls{BIPPVP} software components using \gls{CMake} and \gls{make},
-                                    \item Configure the various \gls{BIPPVP} services with \gls{systemd}, and
-                                    \item Test the resulting \gls{BIPPVP} installation.
+                                    \item Compile, link, and install the \gls{BIPPPDPS} software components using \gls{CMake} and \gls{make},
+                                    \item Configure the various \gls{BIPPPDPS} services with \gls{systemd}, and
+                                    \item Test the resulting \gls{BIPPPDPS} installation.
                                 \end{enumerate}\\
                                 \bottomrule
                             \end{tabular}
@@ -265,56 +312,69 @@
                         \end{threeparttable}
                     \end{table}
                     
-            \subsection{The \gls{BIPP} \glslink{GUI}{Graphical User Interface (GUI)}}\label{sec:BGA}
-                The sole operational interface between the \gls{BIPPVP} and its user shall be the \gls{BIPPGA}.\SYSREQ{008} The \gls{BIPPGA} shall be designed to provide a simple and intuitive graphical interface to its user.\SYSREQ{009} It shall provide the primary functions enumerated in Table~\ref{tab:functions}.\SYSREQ{010} All level 2 (\gls{L2}) requirements for the \gls{BIPP} \gls{GUI} are derived from the above requirements and shall be established and documented in the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification} \autocite{martinBoomagaIPPUserInterface2026}}}.\SYSREQ{011}
-                \begin{table}[h!]
+            \subsection{The \glsentryname{BIPPGA}}\label{sec:BGA}
+                The \gls{BIPPGA} shall be the sole operational interface between the \gls{BIPPPDPS} and its user.\SYSREQ{008}
+                The \gls{GUI-App} shall be designed to provide a simple and intuitive graphical interface to its user.\SYSREQ{009}
+                It shall provide the functions enumerated in Table~\ref{tab:functions}, \nameref{tab:functions}. \SYSREQ{010}
+                All level 2 (\gls{L2}) requirements for the \gls{BIPP} \gls{GUI} are derived from the above requirements and shall be established and documented in the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification (UIS)} \autocite{martinBoomagaIPPUserInterface2026}}}.\SYSREQ{011}
+                \begin{table}[htbp]
                     \centering
-                    \begin{threeparttable}
-                        \caption{\gls{BIPPGA} Primary Functions.}
-                        \label{tab:functions}
-                        \begin{tabular}{p{\textwidth}}
-                            \toprule
-                            \gls{BIPPGA} shall: \\
-                            \vspace{-0.5em}
-                            \begin{enumerate}[nosep]
-                                \item Preview one or more files to be printed as it or they will appear coming out of the printer,
-                                \item Rotate selected pages clockwise or counterclockwise, if desired,
-                                \item Delete selected pages from a set of documents, if desired,
-                                \item Add blank pages at selected locations to a set of documents, if desired,
-                                \item Print the edited document file in half-page booklet format, if desired,
-                                \item Print the edited document file with a user-selected number of pages per sheet, if booklet format is not desired,
-                                \item Print the final output file to any suitable \gls{CUPS} printer selected by the user.
-                            \end{enumerate}\\
-                            \bottomrule
-                        \end{tabular}
-                        \begin{tablenotes}
-                            \item [] \raggedleft\SYSREQ{010}
-                        \end{tablenotes}
-                    \end{threeparttable}
+                    \caption{\glsentryname{BIPPGA} Primary Functions.}
+                    \label{tab:functions}
+                    \begin{tabular}{p{\textwidth}}
+                        \toprule
+                        \gls{BIPP} \gls{GUI} shall:
+                        \begin{enumerate}[nosep]
+                                    \item Accept additional input files (print jobs) through the menu system or through ``drag and drop'';
+                                    \item Reorder, annotate, tag, and delete input print jobs;
+                                    \item Reorder, annotate, tag, and delete individual \glspl{dpage};
+                                    \item Select the desired \gls{imposition} settings;
+                                    \item Provide user control of the folllowing enhanced document processing functions:
+                                    \begin{enumerate}[nosep]
+                                        \item Tagging document pages with predefined and user-defined headers, footers, and watermarks;
+                                        \item Annotating document pages to highlight, emphasize, or redact information; or to add notes;
+                                        \item Setting the security settings and encryption settings of the destination \gls{PDF} document;
+                                        \item Converting the destination \gls{PDF} document/print job to grayscale;
+                                        \item Embedding all fonts or a user-selected set of fonts into the destination document;
+                                        \item Adding bookmarks at input job boundaries or at document headings;
+                                        \item Editing destination document \gls{PDF} metadata;
+                                        \item Defining and using letterheads; and
+                                        \item Digitally signing destination documents.
+                                    \end{enumerate}
+                                    \item Preview the output \gls{PDF2} (print job);
+                                    \item Allow the user to select imposition of booklets with automatic page arrangement;
+                                    \item Allow the user to select imposition of multiple pages per sheet (1, 2, 4, 8 pages per sheet) with horizontal and vertical page ordering;
+                                    \item Allow the user to request the manipulation of document pages or entire input print jobs by rotating pages, deleting pages, adding blank pages, and reordering pages;
+                                    \item Allow the user to create and manage sub-booklets; 
+                                    \item Provide duplex printing for both duplex-capable and non-duplex-capable printers; and
+                                    \item Allow the user to select any document destination and associated destination settings made available by the \gls{DstnMgr};
+                                    \item Request that the final imposed document be sent to the user-selected document destination via the \gls{BIPP} \gls{DstnMgr}.
+                        \end{enumerate} \\
+                        \bottomrule
+                    \end{tabular}
+                    \raggedleft \SYSREQ{010}
                 \end{table}
 
-                \gls{BIPPVP} is designed to perform the functions of previewing, imposing (laying out), and printing a set of documents in a single \gls{GUI} session. Consequently, its single \gls{GUI} use case is \textit{Preview, \Gls{impose} (Lay Out), and Print a Set of Documents}. The Unified Modeling Language (UML) use case diagram is shown as Figure~\ref{fig:usecase}. Additionally, full-page renderings of the UML component diagram, class diagram, sequence diagram, and use case diagram for the \gls{BIPPVP} system are included in Appendix~\ref{app:analysis-models}, \nameref{app:analysis-models}, as Figures~\ref{fig:C1-component}, \ref{fig:C2-class}, \ref{fig:C3-sequence}, and \ref{fig:C4-usecase1}, respectively. Table \ref{tab:UML-Paged-Source}, \nameref{tab:UML-Paged-Source}, itemizes the Tables in Appendix \ref{app:analysis-models} that list the paginated source code for these \gls{UML} diagrams.
-                \begin{figure}[h!]
-                    \begin{framed}
-                        \centering
-                        \includegraphics[width=\textwidth]{../shared/images/C4-usecase-1-virtual-print.png}
-                        \caption{\gls{BIPPVP} Use Case.}
-                        \label{fig:usecase}
-                    \end{framed}
-                \end{figure}
-
+                \gls{BIPPPDPS} is designed to perform the functions of 1) previewing; 2) imposing (laying out); and 3) preparing  for printing, archiving, or transmitting; a set of transformed \glspl{sdoc} as a single output \gls{cdoc}; within a single \gls{GUI} session.
+                The \gls{BIPPPDPS} has three prinicipal use cases: 1) Virtual Prining, 2) Prepress Document Preparation, and 3) Compound Document Archival/Transmittal Preparation. The Unified Modeling Language (UML) use case diagrams for these applications are shown in Appendix \ref{app:analysis-models}, \nameref{app:analysis-models}, as Figure~\ref{fig:C4-usecase1}, \nameref{fig:C4-usecase1}; Figure~\ref{fig:C5-usecase2}, \nameref{fig:C5-usecase2}; and Figure~\ref{fig:C6-usecase3}, \nameref{fig:C6-usecase3}; respectively.
+                The \gls{UML} source code for all these diagrams are also in Appendix \ref{app:analysis-models} as a sequential series of tables as enumerated in Table \ref{tab:uml-source}, \nameref{tab:uml-source}.
 
         \section{Hardware Interfaces}
-            The \gls{BIPPVP} will have no direct interface to hardware. It shall, however, interface through the host computer system mouse, keyboard, and display to the user using \href{https://wayland.freedesktop.org/}{\gls{Wayland} protocol \autocite{hogsbergWayland}}, as described above.\SYSREQ{012} The Wayland interface to the \gls{BIPP} \gls{GUI} application shall receive user requests from the host system and provide the output print job preview to the \gls{GUI} application \gls{JSPP} feature.\SYSREQ{013} The \gls{BIPPVP} shall also interface to any user-selected downstream physical printer hardware by using the host computer \href{https://openprinting.github.io/cups/}{\gls{CUPS} \gls{API} \autocite{sweetOpenPrintingCUPS}} to send requests in the \href{https://ftp.pwg.org/pub/pwg/standards/std-ippbase23-20241108-5100.12.pdf}{\gls{IPP} protocol \autocite{printerworkinggroupInternetPrintingProtocol2024}}.\SYSREQ{014}
+            The \gls{BIPPPDPS} will have no direct interface to hardware.
+            It shall, however, interface through the host computer system mouse, keyboard, and display to the user using \href{https://wayland.freedesktop.org/}{\gls{Wayland} protocol \autocite{hogsbergWayland}}, as described above.\SYSREQ{012}
+            The Wayland interface to the \gls{BIPP} \gls{GUI} application shall receive user requests from the host system and provide the output \gls{doc} or \gls{cdoc} preview to the \gls{GUI} application \gls{DCP} feature.\SYSREQ{013}
+            The \gls{BIPPPDPS} shall also interface to any user-selected downstream output \gls{dstn} (a PDF file location or a physical or virtual printer).\SYSREQ{074}
+            Interfaces to downstream physical or virtual printers shall employ the the host computer \href{https://openprinting.github.io/cups/}{\gls{CUPS} \acrshort{API} \autocite{sweetOpenPrintingCUPS}} and \href{https://ftp.pwg.org/pub/pwg/standards/std-ippbase23-20241108-5100.12.pdf}{\acrshort{IPP} \autocite{printerworkinggroupInternetPrintingProtocol2024}}.\SYSREQ{014}
             
         \section{Software Interfaces}
                             
             \subsection{Upstream Printer Interface}\label{sec:IUP}
-                The \gls{BIPP} \gls{CapServ} shall act as a virtual \gls{IPP Everywhere} printer available to user applications through the host computer \gls{CUPS} server.\SYSREQ{015} The top level software interface requirements of the \gls{BIPP} \gls{CapServ} are enumerated in Table \ref{tab:CapServSIR}.\SYSREQ{016}
+                The \gls{BIPP} \gls{CapServ} shall act as a virtual \gls{IPP Everywhere} printer available to user applications through the host computer \gls{CUPS} server.\SYSREQ{015}
+                The top level software interface requirements of the \gls{BIPP} \gls{CapServ} are enumerated in Table \ref{tab:CapServSIR}.\SYSREQ{016}
                 \begin{table}[h!]
                     \centering
                     \begin{threeparttable}
-                        \caption{\gls{BIPP} \gls{CapServ} Software Interface Requirements}
+                        \caption{\glsentryname{BIPP} \glsentryname{CapServ} Software Interface Requirements}
                         \label{tab:CapServSIR}
                         \begin{tabular}{p{\textwidth}}
                             \toprule
@@ -324,7 +384,7 @@
                                 \item Expose an \gls{IPP Everywhere} print service (a driverless, locally-shared \gls{IPP} print queue) to receive user print jobs forwarded through the host computer's CUPS server, allowing the user to print to the Boomaga-IPP Virtual Printer;
                                 \item Advertise and accept, at minimum, the \gls{IPP Everywhere} mandatory document formats: PDF (application/pdf), PWG Raster (image/pwg-raster), and JPEG (image/jpeg) via its \gls{IPP Everywhere} print service;
                                 \item Convert each accepted non-PDF document to PDF before adding it to the Imposition_Engine's Job_Store; and
-                                \item Employ a ``.socket'' interface to allow it to be initiated when the user first prints to the \gls{BIPPVP}.
+                                \item Employ a ``.socket'' interface to allow it to be initiated when the user first prints to the \gls{BIPPPDPS}.
                             \end{enumerate}\\
                             \bottomrule
                         \end{tabular}
@@ -335,11 +395,12 @@
                 \end{table}
 
             \subsection{Interface to the User}\label{sec:UI}
-                The sole operational interface between the \gls{BIPPVP} and its user shall be the \gls{BIPPGA}.\SYSREQ{017} The top-level software interface requirements of the \break\mbox{\gls{GUI-App}} are enumerated in Table \ref{tab:GUI-App-SIR}.\SYSREQ{018} 
+                The sole operational interface between the \gls{BIPPPDPS} and its user shall be the \gls{BIPPGA}.\SYSREQ{017}
+                The top-level software interface requirements of the \break\mbox{\gls{GUI-App}} are enumerated in Table \ref{tab:GUI-App-SIR}.\SYSREQ{018} 
                 \begin{table}[h!]
                     \centering
                     \begin{threeparttable}
-                        \caption{\gls{BIPPGA} Software Interface Requirements}
+                        \caption{\glsentryname{BIPPGA} Software Interface Requirements}
                         \label{tab:GUI-App-SIR}
                         \begin{tabular}{p{\textwidth}}
                             \toprule
@@ -347,7 +408,7 @@
                             \begin{enumerate}[nosep]
                                 \item Target \href{https://wayland.freedesktop.org/}{Wayland \autocite{hogsbergWayland}} display environments,
                                 \item Employ the \href{https://crates.io/crates/xilem}{\textit{\gls{Xilem} \gls{GUI} Framework} \autocite{linebenderorganizationXilemLibraryCrate2026}},
-                                \item Employ the \href{https://crates.io/crates/poppler-rs/}{\gls{Poppler-rs} \autocite{drogePopplerrs2026}} library for rendering \gls{PDF2} files in the \gls{GUI} \mbox{\gls{JSPP}} feature, and
+                                \item Employ the \href{https://crates.io/crates/hayro}{\gls{hayro} \autocite{stampflHayro2026}} crate for rendering \gls{PDF2} files in the \gls{GUI} \mbox{\gls{DCP}} feature, and
                                 \item Comply with the requirements of the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification}} \autocite{martinBoomagaIPPUserInterface2026}}
                             \end{enumerate}\\
                             \bottomrule
@@ -357,51 +418,60 @@
                         \end{tablenotes}
                     \end{threeparttable}
                 \end{table}
-
             
-            \pagebreak
-            \subsection{Interface to the Downstream Printer}
-                The interface between the \gls{BIPPVP} and the downstream printer shall be provided by the \gls{BIPP} \gls{DwnstrPrntr}.\SYSREQ{019} The \gls{DwnstrPrntr} may act as an \gls{IPP Everywhere} client to submit the output print job directly to driverless downstream printers, falling back to the host \gls{CUPS} server where direct \gls{IPP} submission is unavailable.\SYSREQ{070} The top level software interface requirements of the \gls{BIPP} \gls{DwnstrPrntr} are enumerated in Table \ref{tab:DwnstrPrntrSIR}.\SYSREQ{020}
-                \begin{table}[h!]
-                    \centering
-                    \begin{threeparttable}
-                        \caption{\gls{BIPP} \gls{DwnstrPrntr} Software Interface Requirements}
-                        \label{tab:DwnstrPrntrSIR}
-                        \begin{tabular}{p{\textwidth}}
-                            \toprule
-                            The \gls{BIPP} \gls{DwnstrPrntr} shall:\\
-                            \vspace{-0.75em}
-                            \begin{enumerate}[nosep]
-                                \item Provide the \gls{BIPPVP} access to the host computer CUPS server,
-                                \item At the request of the \gls{BIPPGA}, select a downstream printer and adjust its print settings, and
-                                \item At the request of the \gls{BIPPGA}, request the output print job from the \mbox{\gls{ImpEng}} and forward it to the \gls{CUPS} server to be queued for printing on the selected downstream printer.
-                            \end{enumerate}\\
-                            \bottomrule
-                        \end{tabular}
-                        \begin{tablenotes}
-                            \item[] \raggedleft\SYSREQ{020}
-                        \end{tablenotes}
-                    \end{threeparttable}
-                \end{table}
+            \subsection{Interface to the Output Destination}
+            
+                \subsubsection{Interface to PDF File Location}
+                    The interface between the \gls{BIPPPDPS} and the destination PDF file locations shall be provided by the \gls{BIPP} \gls{DstnMgr}.\SYSREQ{073}
+                    
+                \subsubsection{Interface to a Downstream Printer}
+                
+                    The interface between the \gls{BIPPPDPS} and a downstream printer shall be provided by the \gls{BIPP} \gls{DwnstrPrntr}, a component of the \gls{DstnMgr}.\SYSREQ{019}
+                    The \gls{DwnstrPrntr} may act as an \gls{IPP Everywhere} client to submit the output \gls{doc} or \gls{cdoc} directly to driverless downstream printers, falling back to the host \gls{CUPS} server where direct \gls{IPP} submission is unavailable.\SYSREQ{070}
+                    The top level software interface requirements of the \gls{BIPP} \gls{DwnstrPrntr} are enumerated in Table \ref{tab:DwnstrPrntrSIR}.\SYSREQ{020}
+                    \begin{table}[h!]
+                        \centering
+                        \begin{threeparttable}
+                            \caption{\glsentryname{BIPP} \glsentryname{DwnstrPrntr} Software Interface Requirements}
+                            \label{tab:DwnstrPrntrSIR}
+                            \begin{tabular}{p{\textwidth}}
+                                \toprule
+                                The \gls{BIPP} \gls{DwnstrPrntr} shall:\\
+                                \vspace{-0.75em}
+                                \begin{enumerate}[nosep]
+                                    \item Provide the \gls{BIPPPDPS} access to the host computer CUPS server,
+                                    \item At the request of the \gls{BIPPGA}, select a downstream printer and adjust its print settings, and
+                                    \item At the request of the \gls{BIPPGA}, request the output \gls{doc} or \gls{cdoc} from the \mbox{\gls{ImpEng}} and forward it to the \gls{CUPS} server to be queued for printing on the selected downstream printer.
+                                \end{enumerate}\\
+                                \bottomrule
+                            \end{tabular}
+                            \begin{tablenotes}
+                                \item[] \raggedleft\SYSREQ{020}
+                            \end{tablenotes}
+                        \end{threeparttable}
+                    \end{table}
 
         \section{Communications Interfaces}
-            All \gls{BIPPVP} \gls{IPC} shall employ Unix domain sockets with a versioned JSON message protocol.\SYSREQ{021} Socket activation via \gls{systemd} shall be used to start the Capture_Daemon on first use.\SYSREQ{071} \Gls{IPC} with \gls{systemd} (service lifecycle/activation) shall use the \href{https://crates.io/crates/zbus_systemd}{\gls{zbus-sd} \autocite{brunoZbus_systemdLibraryCrate2026}} library.\SYSREQ{072} The data items to be exchanged by the \gls{BIPPVP} software components/features are enumerated in Table \ref{tab:CommIR}.\SYSREQ{022}
+            All \gls{BIPPPDPS} \gls{IPC} shall employ Unix domain sockets with a versioned \gls{JSON} message protocol.\SYSREQ{021}
+            Socket activation via \gls{systemd} shall be used to start the Capture_Daemon on first use.\SYSREQ{071}
+            \Gls{IPC} with \gls{systemd} (service lifecycle/activation) shall use the \href{https://crates.io/crates/zbus_systemd}{\gls{zbus-sd} \autocite{brunoZbus_systemdLibraryCrate2026}} crate.\SYSREQ{072}
+            The data items to be exchanged by the \gls{BIPPPDPS} software components/features are enumerated in Table \ref{tab:CommIR}.\SYSREQ{022}
             \begin{table}[ht]
                 \centering
                 \begin{threeparttable}
-                    \caption{\gls{BIPP} Communications Interface Requirements}
+                    \caption{\glsentryname{BIPP} Communications Interface Requirements}
                     \label{tab:CommIR}
                     \begin{tabular}{p{\textwidth}}
                         \toprule
-                        The data items exchanged between the various components/features of the \gls{BIPPVP} shall include:
+                        The data items exchanged between the various components/features of the \gls{BIPPPDPS} shall include:
                         \begin{enumerate}[nosep]
                             \item Input print job(s) received by the \gls{CapServ} (as specified in Subsection \ref{sec:IUP}) shall be passed to the \gls{ImpEng} in \gls{PDF2} format,
-                            \item Output print jobs in the form of \gls{PDF2} files shall be transmitted by the \gls{ImpEng} and received by the \gls{DwnstrPrntr},
-                            \item Requests to change the \gls{ImpEng}'s state data describing the transformation of the input print job(s) to the output print job shall be sent by the \gls{GUI-App} in the form of messages and received by the \gls{ImpEng},
-                            \item The output print job preview shall be transmitted by the \gls{ImpEng} in the form of a \gls{PDF2} file and received by the \gls{GUI-App},
-                            \item The \gls{DwnstrPrntr} shall transmit information on downstream printers and printer settings in the form of messages and the messages shall be received by the \gls{GUI-App},
-                            \item The \gls{GUI-App} shall transmit requests to select a downstream printer and adjust its settings as desired by the user in the the form of messages and the messages shall be received by the \gls{DwnstrPrntr},
-                            \item The exchange of messages requesting the various actions necessary to perform the functions of the \gls{BIPPVP} and the return of messages confirming the completion of those actions shall take place between the various software components/features of the \gls{BIPPVP}.
+                            \item Output print jobs in the form of \gls{PDF2} files shall be transmitted by the \gls{ImpEng} and received by the \gls{DstnMgr},
+                            \item Requests to change the \gls{ImpEng}'s state data describing the transformation of the input print job(s) to the output \gls{doc} or \gls{cdoc} shall be sent by the \gls{GUI-App} in the form of messages and received by the \gls{ImpEng},
+                            \item The output \gls{doc} or \gls{cdoc} preview shall be transmitted by the \gls{ImpEng} in the form of a \gls{PDF2} file and received by the \gls{GUI-App},
+                            \item The \gls{DstnMgr} shall transmit information on file system locations and downstream printers and printer settings in the form of messages and the messages shall be received by the \gls{GUI-App},
+                            \item The \gls{GUI-App} shall transmit requests to select an output \gls{dstn} and adjust its settings as desired by the user in the the form of messages and the messages shall be received by the \gls{DstnMgr},
+                            \item The exchange of messages requesting the various actions necessary to perform the functions of the \gls{BIPPPDPS} and the return of messages confirming the completion of those actions shall take place between the various software components/features of the \gls{BIPPPDPS}.
                         \end{enumerate}\\
                         \bottomrule
                     \end{tabular}
@@ -414,20 +484,22 @@
 
     \cleardoublepage
     \chapter{System Features}
-        The \gls{BIPPVP} software system architecture shall be modular in order to provide improved scalability, flexibility, and ease of maintenance; faster development cycles; and reduced code management complexity.\SYSREQ{023} The \gls{BIPPVP} software system shall be composed of four primary features: three daemons (services) and the \gls{BIPPGA}.\SYSREQ{024} The features shall be as enumerated in Table \ref{tab:SysFeatures}.
+        The \gls{BIPPPDPS} software system architecture shall be modular in order to provide improved scalability, flexibility, and ease of maintenance; faster development cycles; and reduced code management complexity.\SYSREQ{023}
+        The \gls{BIPPPDPS} software system shall be composed of four primary features: three daemons (services) and the \gls{BIPPGA}.\SYSREQ{024}
+        The features shall be as enumerated in Table \ref{tab:SysFeatures}.
         \begin{table}[h!]
             \centering
             \begin{threeparttable}
-                \caption{\gls{BIPPVP} Primary System Features}
+                \caption{\glsentryname{BIPPPDPS} Primary System Features}
                 \label{tab:SysFeatures}
                 \begin{tabular}{p{\textwidth}}
                     \toprule
-                    The Primary System Features of the \gls{BIPPVP} shall be:
+                    The Primary System Features of the \gls{BIPPPDPS} shall be:
                     \begin{enumerate}[nosep]
-                        \item The \gls{CapServ}, that shall provide the \gls{IPP Everywhere} client and other capabilities necessary to capture incoming print jobs and feed them to the \gls{ImpEng}'s \gls{JS};
-                        \item The \gls{ImpEng}, that shall: 1) maintain the captured incoming print jobs, 2) maintain the state information necessary to transform the incoming jobs into the outgoing print job, 3) provide the print preview to the \gls{GUI-App}'s \gls{JSPP} and, 4) on request, provide the output print job to the \gls{DwnstrPrntr};
-                        \item The \gls{GUI-App}, that shall be the direct interface between the \gls{BIPPVP} software system and the user; and
-                        \item The \gls{DwnstrPrntr}, that shall manage the interface between the \gls{GUI-App}, the \gls{ImpEng}, and the host computer's \gls{CUPS} server and shall queue the output print job to the downstream printer on request.
+                        \item The \gls{CapServ}, that shall provide the \gls{IPP Everywhere} client and other capabilities necessary to capture \glspl{sdoc} and add them to the \gls{DC};
+                        \item The \gls{ImpEng}, that shall: 1) maintain the \gls{DC}, 2) maintain the state information necessary to \gls{impose} the \gls{DC} into the output \gls{doc} or \gls{cdoc}, 3) render the \gls{DC} to the \gls{GUI-App}'s \gls{DCP} feature and, 4) on request, provide the output \gls{doc} or \gls{cdoc} to the \gls{DstnMgr};
+                        \item The \gls{GUI-App}, that shall be the direct operational interface between the \gls{BIPPPDPS} software system and the user; and
+                        \item The \gls{DstnMgr}, that shall manage the interface between the \gls{GUI-App}, the \gls{ImpEng}, and the host computer's file system or \gls{CUPS} server and shall queue the output \gls{doc} or \gls{cdoc} to the output \gls{dstn} on request.
                     \end{enumerate}\\
                     \bottomrule
                 \end{tabular}
@@ -437,101 +509,131 @@
             \end{threeparttable}
         \end{table}
 
-        \section{\gls{CapServ}}
+        \section{\glsentryname{CapServ}}
 
             \subsection{Description and Priority}
-                The \gls{CapServ} shall act as the interface between the \gls{BIPPVP} and the upstream printer.\SYSREQ{025} The \gls{CapServ} shall present a driverless \gls{IPP Everywhere} print service endpoint enabling the host \gls{CUPS} server to queue incoming user print jobs to the \gls{BIPPVP}.\SYSREQ{026} The \gls{CapServ} shall feed incoming print jobs to the \gls{ImpEng}'s \gls{JS} for later action as requested by the user.\SYSREQ{027} The \gls{CapServ} shall be a High Priority service so as to assure prompt and timely response to any user printed incoming print job.\SYSREQ{028}
+                The \gls{CapServ} shall act as the interface between the \gls{BIPPPDPS} and the upstream printer or other \gls{doc} sources.\SYSREQ{025}
+                The \gls{CapServ} shall present a driverless \gls{IPP Everywhere} print service endpoint enabling the host \gls{CUPS} server to queue \glspl{sdoc} to the \gls{BIPPPDPS}.\SYSREQ{026}
+                The \gls{CapServ} shall add \glspl{sdoc} to the \gls{DC} for later action as requested by the user.\SYSREQ{027}
+                The \gls{CapServ} shall be a High Priority service so as to assure prompt and timely reception of any \gls{sdoc}.\SYSREQ{028}
 
             \subsection{Stimulus/Response Sequences}
-                The \gls{BIPPVP} \gls{IPP Everywhere} client shall start the \gls{CapServ} upon receiving an incoming print job if the \gls{CapServ} is not already running.\SYSREQ{029} The \gls{IPP Everywhere} client shall then pass the queued incoming print job to the \gls{CapServ}.\SYSREQ{030} The \gls{CapServ} shall then start the \gls{ImpEng} if it is not already running.\SYSREQ{031} Once the \gls{ImpEng} is running, the \gls{CapServ} shall pass the queued incoming print job to the \gls{ImpEng}.\SYSREQ{032} Once the \gls{ImpEng} has successfully received the queued incoming print job, the \gls{CapServ} shall enter an idle state awaiting additional queued incoming print jobs from the \gls{IPP Everywhere} client.\SYSREQ{033}
+                The \gls{BIPPPDPS} \gls{IPP Everywhere} client shall start the \gls{CapServ} upon receiving an incoming print job if the \gls{CapServ} is not already running.\SYSREQ{029}
+                The \gls{IPP Everywhere} client shall then pass the queued incoming print job to the \gls{CapServ}.\SYSREQ{030}
+                The \gls{CapServ} shall then start the \gls{ImpEng} if it is not already running.\SYSREQ{031}
+                Once the \gls{ImpEng} is running, the \gls{CapServ} shall pass any queued \gls{sdoc} to the \gls{ImpEng}.\SYSREQ{032}
+                Once the \gls{ImpEng} has successfully received the queued \gls{sdoc}, the \gls{CapServ} shall enter an idle state awaiting additional queued \glspl{sdoc} from the \gls{IPP Everywhere} client or other \gls{doc} sources.\SYSREQ{033}
 
             \subsection{Functional Requirements}
-                The \gls{CapServ} shall receive queued incoming print jobs through its \gls{IPP Everywhere} client.\SYSREQ{034} The \gls{CapServ} shall immediately pass each received queued incoming print job to the\gls{ImpEng} for addition to the \gls{ImpEng}'s \gls{JS}.\SYSREQ{035}
+                The \gls{CapServ} shall receive queued incoming print jobs through its \gls{IPP Everywhere} client.\SYSREQ{034}
+                The \gls{CapServ} shall immediately pass each received queued \glspl{sdoc} to the\gls{ImpEng} for addition to the \gls{DC}.\SYSREQ{035}
 
-        \section{\gls{ImpEng}}
+        \section{\glsentryname{ImpEng}}
 
             \subsection{Description and Priority}
-                The \gls{ImpEng} shall be the primary functional component of the \gls{BIPPVP}.\SYSREQ{036} The \gls{ImpEng} shall receive queued incoming print jobs from the \gls{CapServ} and add them to the \gls{JS}.\SYSREQ{037} The \gls{ImpEng} shall \gls{impose} (lay out) the \gls{JS} in accordance with user requests received by it from the user through the \gls{GUI-App}.\SYSREQ{038} The \gls{ImpEng} shall provide the \gls{imposed} \gls{JS} and related information to the \gls{BIPPGA} to be displayed as a preview of the printed output to the user.\SYSREQ{039} The \gls{ImpEng} shall pass the \gls{imposed} output of the \gls{JS} to the \gls{DwnstrPrntr} to be queued on the downstream printer upon user request.\SYSREQ{040} The \gls{ImpEng} shall be a Medium Priority service, lower in priority than the \gls{CapServ}. \SYSREQ{041}
+                The \gls{ImpEng} shall be the primary functional component of the \gls{BIPP} \textit{\gls{PDPS}}.\SYSREQ{036}
+                The \gls{ImpEng} shall receive queued \glspl{sdoc} from the \gls{CapServ} and add them to the \gls{DC}.\SYSREQ{037}
+                The \gls{ImpEng} shall \gls{impose} (lay out) the \gls{DC} in accordance with \gls{OSS} received from the \gls{GUI-App} and maintained by the \gls{ImpEng}.\SYSREQ{038}
+                The \gls{ImpEng} shall provide the \gls{imposed} \gls{DC} and related information to the \gls{BIPPGA} to be displayed as a preview of the user's desired output.\SYSREQ{039}
+                The \gls{ImpEng} shall pass the \gls{imposed} output of the \gls{DC} to the \gls{DstnMgr} to be transmitted to the established \gls{dstn} upon user request.\SYSREQ{040}
+                The \gls{ImpEng} shall be a Medium Priority service, lower in priority than the \gls{CapServ}.\SYSREQ{041}
 
             \subsection{Stimulus/Response Sequences}
-                The \gls{ImpEng} shall respond to requests from the \gls{CapServ} by adding incoming print jobs to the \gls{JS}.\SYSREQ{042} The \gls{ImpEng} shall respond to requests from the user through the \gls{GUI-App} by changing the imposition state data defining the transformation of incoming print job(s) to the output print job.\SYSREQ{043} After changing the transformation state data, the \gls{ImpEng} shall provide the \gls{GUI-App} with an updated output print job preview and updated \gls{JS} status information for display to the user.\SYSREQ{044} The \gls{ImpEng} shall respond to requests from the \gls{DwnstrPrntr} and provide the \gls{imposed} \gls{JS} for queueing on the downstream printer.\SYSREQ{045}
+                The \gls{ImpEng} shall respond to requests from the \gls{CapServ} by adding incoming \glspl{sdoc} to the \gls{DC}.\SYSREQ{042}
+                The \gls{ImpEng} shall respond to requests from the user through the \gls{GUI-App} to change the \gls{OSS} defining the transformation of the \gls{DC} to the output \gls{doc} or \gls{cdoc}.\SYSREQ{043}
+                After changing the \gls{OSS}, the \gls{ImpEng} shall provide the \gls{GUI-App} with an updated \gls{DCL} and \gls{DCP} for display to the user.\SYSREQ{044}
+                The \gls{ImpEng} shall provide the \gls{imposed} \gls{DC} to the \gls{DstnMgr} upon request.\SYSREQ{045}
 
             \subsection{Functional Requirements}
                 The \gls{ImpEng} shall conform to the functional requirements enumerated in Table \ref{tab:ImpEngFR}.\SYSREQ{046}
                 \begin{table}[h!]
                     \centering
                     \begin{threeparttable}
-                        \caption{\gls{BIPP} \gls{ImpEng} Functional Requirements}
+                        \caption{\glsentryname{BIPP} \glsentryname{ImpEng} Functional Requirements}
                         \label{tab:ImpEngFR}
                         \begin{tabular}{p{\textwidth}}
                             \toprule
                             The \gls{ImpEng} shall:
                             \begin{enumerate}[nosep]
-                                \item Interface with the \gls{CapServ} to receive one or more input print jobs and add them to the \gls{JS};
-                                \item Interface with the \gls{GUI-App} to provide the \gls{JSCL} feature with the information that it requires on input print jobs and sub-booklets;
-                                \item Interface with the \gls{GUI-App} to provide the \gls{JSPP} feature with a preview of the current output print job;
-                                \item Interace with the \gls{GUI-App} to receive user requests to change the \gls{JS} state data;
-                                \item Immediately apply any user requests to change the \gls{JS} state data received from the \gls{GUI-App} to the \gls{JS} to ensure the correctness of the \gls{JSCL}, \gls{JSPP}, and the output print job \gls{PDF2} file;
-                                \item Interface with the \gls{DwnstrPrntr} to provide it with the output print job \gls{PDF2} file for queueing to the downstream printer on request\tnote{1}; and
+                                \item Interface with the \gls{CapServ} to receive one or more \glspl{sdoc} and add them to the \gls{DC};
+                                \item Interface with the \gls{GUI-App} to provide the \gls{DCL} feature with the information that it requires on input print jobs, \glspl{sdoc}, and sub-booklets;
+                                \item Interface with the \gls{GUI-App} to provide the \gls{DCP} feature with a preview of the current output \gls{doc} or \gls{cdoc};
+                                \item Interace with the \gls{GUI-App} to receive user requests to change the \gls{OSS};
+                                \item Immediately apply any user requested changes of the \gls{OSS} to the \gls{DC} to ensure the correctness of the \gls{DCL}, \gls{DCP}, and the output \gls{PDF2} \gls{doc} or \gls{cdoc} file;
                                 \item Compute page placement and imposition (N-up and booklet layouts, scaling, rotation, margins/gutter); and 
-                                \item Employ the \href{https://crates.io/crates/qpdf}{\gls{qpdf-rs} \autocite{pankratovQpdfrs2026}} library to assemble and apply content-preserving transforms to the resulting output \gls{PDF2}.
+                                \item Employ the \href{https://crates.io/crates/lopdf}{\gls{lopdf} \autocite{junfengliuLopdf2026}} crate to assemble and apply content-preserving transforms to the resulting output \gls{PDF2}.
+                                \item Interface with the \gls{DstnMgr} to provide it with the output \gls{doc} or \gls{cdoc} \gls{PDF2} on request\tnote{1}; and
                             \end{enumerate}\\
                             \bottomrule
                         \end{tabular}
                         \begin{tablenotes}
-                            \item[1] The Grayscale \textsc{Color mode} shall be applied by the \gls{ImpEng} independently of the \gls{DwnstrPrntr}.
+                            \item[1] The Grayscale \textsc{Color mode} shall be independently applied by the \gls{ImpEng}.
                             \item \raggedleft\SYSREQ{046}
                         \end{tablenotes}
                     \end{threeparttable}
                 \end{table}
                 
-        \section{\gls{GUI-App}}
+        \section{\glsentryname{GUI-App}}
         
             \subsection{Description and Priority}
-                The \gls{GUI-App} has been described in detail above in Sections \ref{sec:BGA}, \nameref{sec:BGA}, and \ref{sec:UI}, \nameref{sec:UI}. The \gls{GUI-App} shall be a Medium Priority service, lower in priority than the \gls{CapServ} and equal in priority to the \gls{ImpEng}.\SYSREQ{047}
+                The \gls{GUI-App} has been described in detail above in Sections \ref{sec:BGA}, \nameref{sec:BGA}, and \ref{sec:UI}, \nameref{sec:UI}.
+                The \gls{GUI-App} shall be a Medium Priority application, lower in priority than the \gls{CapServ} and equal in priority to the \gls{ImpEng}.\SYSREQ{047}
             
             \subsection{Stimulus/Response Sequences}
 
-                The \gls{GUI-App} shall respond to the \gls{ImpEng} to receive \gls{JS} state data and to request changes to that state data.\SYSREQ{048} The \gls{GUI-App} shall also respond to the \gls{ImpEng} to receive a preview of the current \gls{JS} output print job \gls{PDF2} file.\SYSREQ{049} The \gls{GUI-App} shall interface with the \gls{DwnstrPrntr} so as to: 1) allow the user to select any \gls{CUPS} printer as the downstream printer, 2) allow the user to set print options for the selected printer, and 3) allow the user to request that the \gls{JS} output print job \gls{PDF2} file be queued to the selected printer.\SYSREQ{050}
+                The \gls{GUI-App} shall respond to the \gls{ImpEng} to receive the \gls{OSS} and to request changes to that state.\SYSREQ{048}
+                The \gls{GUI-App} shall also respond to the \gls{ImpEng} to receive the \gls{DCL} \gls{PDF2} file, a preview of the current \gls{DC}.\SYSREQ{049}
+                The \gls{GUI-App} shall interface with the \gls{DstnMgr} so as to: 1) allow the user to select any available \gls{PDF2} file location or any \gls{CUPS} printer as the output \gls{dstn}, 2) allow the user to set print options for a selected printer, and 3) allow the user to request that the \gls{DC} be forwarded to the \gls{DstnMgr}.\SYSREQ{050}
 
             \subsection{Functional Requirements}
                 The functional requirements of the \gls{BIPPGA} are established in the \href{https://github.com/GaryScottMartin/Boomaga-IPP/blob/main/docs/SW-Reqrmnts-Spec_v0.1.0_draft.pdf}{\textit{\gls{BIPP} \glslink{UIS}{User Interface Specification}} \autocite{martinBoomagaIPPUserInterface2026}}.
             
-        \section{\gls{DwnstrPrntr}}
+        \section{\glsentryname{DstnMgr}}
 
             \subsection{Description and Priority}
-                The \gls{DwnstrPrntr} shall act as the interface between the \gls{BIPPVP} and the user-selected downstream printer.\SYSREQ{051} The \gls{DwnstrPrntr} shall manage the \gls{BIPPVP}'s interface with the host computer system's \gls{CUPS} server so that the user may request that the \gls{imposed} output print job be queued on the selected downstream printer.\SYSREQ{052} The \gls{DwnstrPrntr} shall be a Low Priority service, lower in priority than the \gls{CapServ}, the \gls{ImpEng}, and the \gls{GUI-App}.\SYSREQ{053}
+                The \gls{DstnMgr} shall act as the interface between the \gls{BIPPPDPS} and the user-selected \gls{dstn}.\SYSREQ{051}
+                The \gls{DstnMgr} shall manage the \gls{BIPPPDPS}'s interface with the host computer system's file system or \gls{CUPS} server so that the user may request that the \gls{imposed} output \gls{doc} or \gls{cdoc} be sent to the selected \gls{dstn}.\SYSREQ{052}
+                The \gls{DstnMgr} shall be a Low Priority service, lower in priority than the \gls{CapServ}, the \gls{ImpEng}, and the \gls{GUI-App}.\SYSREQ{053}
                 
             \subsection{Stimulus/Response Sequences}
-                The \gls{DwnstrPrntr} shall respond to requests from the \gls{BIPPGA} for information on available \gls{CUPS} printers and their settings.\SYSREQ{054} The \gls{DwnstrPrntr} shall respond to requests from the \gls{GUI-App} to select a downstream printer and change its settings.\SYSREQ{055} The \gls{DwnstrPrntr} shall respond to requests to queue the \gls{imposed} output print job for printing on the selected downstream printer by relaying the \gls{imposed} output print job from \gls{ImpEng} to the host computer's \gls{CUPS} server.\SYSREQ{056}
+                The \gls{DstnMgr} shall respond to requests from the \gls{BIPPGA} for information on available file system locations or \gls{CUPS} printers and their settings.\SYSREQ{054}
+                The \gls{DstnMgr} shall respond to requests from the \gls{GUI-App} to select a file system location or a \gls{DwnstrPrntr} and to change \gls{DwnstrPrntr} settings.\SYSREQ{055}
+                The \gls{DstnMgr} shall respond to requests to send the \gls{imposed} output \gls{doc} or \gls{cdoc} to the selected destination flie location or to the selected \gls{DwnstrPrntr} by relaying the \gls{imposed} output \gls{doc} or \gls{cdoc} from the \gls{ImpEng} to the host computer's file system or \gls{CUPS} server.\SYSREQ{056}
             
             \subsection{Functional Requirements}
-                 All \gls{DwnstrPrntr} responses to the \gls{GUI-App} shall be complete and correct.\SYSREQ{057}  
+                All \gls{DstnMgr} responses to the \gls{GUI-App} shall be complete and correct.\SYSREQ{057}  
 
 
     \cleardoublepage
     \chapter{Other Nonfunctional Requirements}
 
         \section{Performance Requirements}
-            The \gls{BIPPGA} shall respond to user requests within 1.0 seconds.\SYSREQ{058} The \gls{DwnstrPrntr} shall respond to \gls{BIPPGA} requests within 2.0 seconds.\SYSREQ{059} All other actions initated by the \gls{BIPPVP} shall commence within 5.0 seconds and complete within 30 seconds.\SYSREQ{060}
+            The \gls{BIPPGA} shall respond to user requests within 1.0 seconds.\SYSREQ{058}
+            The \gls{DstnMgr} shall respond to \gls{BIPPGA} requests within 2.0 seconds.\SYSREQ{059}
+            All other actions initated by the \gls{BIPPPDPS} shall commence within 5.0 seconds and complete within 30 seconds.\SYSREQ{060}
             
         \section{Safety Requirements}
             
             \subsection{Software Safety}
-                The \gls{BIPP} \gls{SSG} are provided in Appendix \ref{app:SSG}. Any intentional deviation from the \gls{SSG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{061}
+                The \gls{BIPP} \gls{SSG} are provided in Appendix \ref{app:SSG}.
+                Any intentional deviation from the \gls{SSG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{061}
 
         \section{Security Requirements}
-                The \gls{BIPP} \gls{PSG} are provided in Appendix \ref{app:PSG}. Any intentional deviation from the \gls{PSG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{062}
+                The \gls{BIPP} \gls{PSG} are provided in Appendix \ref{app:PSG}.
+                Any intentional deviation from the \gls{PSG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{062}
 
         \section{Software Quality Attributes}
-            All \gls{BIPPVP} software components shall be written in the \href{https://doc.rust-lang.org/stable/book/}{\gls{Rust} programming language \autocite{rustfoundationRustProgrammingLanguage}}.\SYSREQ{063} The \gls{BIPP} \gls{SQG} are provided in Appendix \ref{app:SQG}. Any intentional deviation from the \gls{SQG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{064}
+            All \gls{BIPPPDPS} software components shall be written in the \href{https://doc.rust-lang.org/stable/book/}{\gls{Rust} programming language \autocite{rustfoundationRustProgrammingLanguage}}.\SYSREQ{063}
+            The \gls{BIPP} \gls{SQG} are provided in Appendix \ref{app:SQG}.
+            Any intentional deviation from the \gls{SQG} shall be approved in advance by the \gls{BIPP} \gls{CCB}.\SYSREQ{064}
 
 
         \section{Business Rules}
-            The \textit{Boomaga-IPP} Project shall operate as a free, open-source software project.\SYSREQ{065} All software available directly from its repository (\href{https://github.com/GaryScottMartin/Boomaga-IPP}{github.com/GaryScottMartin/Boomaga-IPP}) shall be freely available and released under the terms of the Free Software Foundation's \href{https://www.gnu.org/licenses/gpl-3.0.en.html}{GNU General Public License Version 3 (GPLv3)}, unless otherwise noted.\SYSREQ{066}
+            The \textit{Boomaga-IPP} Project shall operate as a free, open-source software project.\SYSREQ{065}
+            All software available directly from its repository (\href{https://github.com/GaryScottMartin/Boomaga-IPP}{github.com/GaryScottMartin/Boomaga-IPP}) shall be freely available and released under the terms of the Free Software Foundation's \href{https://www.gnu.org/licenses/gpl-3.0.en.html}{GNU General Public License Version 3 (GPLv3)}, unless otherwise noted.\SYSREQ{066}
 
     \chapter{Other Requirements}
-            Provisions for translation of the \gls{BIPPGA} screens and \gls{BIPPVP} installation instructions into languages other than English shall be made in order to make it possible for non-English speakers to use the \gls{BIPPVP} at some later time.\SYSREQ{069}
+            Provisions for translation of the \gls{BIPPGA} screens and \gls{BIPPPDPS} installation instructions into languages other than English shall be made in order to make it possible for non-English speakers to use the \gls{BIPPPDPS} at some later time.\SYSREQ{069}
             
 
     \cleardoublepage
@@ -545,8 +647,8 @@
 
         \input{../shared/AppC-Analysis-Models.tex}
 
-        \chapter{\glsdisp{TBD}{To Be Determined (TBD)} List}\label{app:TBD}
-            No System Level \glspl{TBD} are currently defined. 
+        \chapter{\glsentrytitlecase{TBD}{long} (\glsentryname{TBD}) List}\label{app:TBD}
+            No System Level \gls{TBD} criteria are currently defined. 
             
         \cleardoublepage
         \chapter{Software Safety Guidelines}\label{app:SSG}
