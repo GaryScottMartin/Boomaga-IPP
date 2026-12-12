@@ -1,0 +1,31 @@
+# Boomaga-IPP specification build configuration
+
+use File::Basename qw(fileparse);
+
+# Use LuaLaTeX with source-to-PDF synchronization.
+$pdf_mode = 4;
+
+$lualatex = 'lualatex -interaction=nonstopmode '
+          . '-file-line-error -halt-on-error '
+          . '-synctex=1 %O %S';
+
+# Permit sufficient iterations for transitive glossary
+# and bibliography dependencies.
+$max_repeat = 10;
+
+# Bibliography databases are maintained in Git.
+# Permit bibliography regeneration and cleanup.
+$bibtex_use = 2;
+
+# Glossary and acronym dependencies.
+add_cus_dep('glo', 'gls', 0, 'run_makeglossaries');
+add_cus_dep('acn', 'acr', 0, 'run_makeglossaries');
+
+sub run_makeglossaries {
+    my ($name, $path, $suffix) = fileparse($_[0]);
+
+    return system('makeglossaries', '-d', $path, $name);
+}
+
+# Additional generated files eligible for cleanup.
+$clean_ext .= ' acn acr alg glo gls glg xdy hst ver synctex.gz';

@@ -11,6 +11,16 @@ target/
 .claude/current-bug.md
 .claude/mode
 
+# Authoritative specification build directories
+/docs/specs/srs/build/
+/docs/specs/uis/build/
+
+# Kile local project session and GUI state
+/docs/specs/.kile/
+
+# Specification build utility Python bytecode
+/docs/specs/scripts/__pycache__/
+
 # LaTeX auxiliary files
 *.aux
 *.log
