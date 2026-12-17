@@ -1,0 +1,89 @@
+--- a/tlpkg/TeXLive/TLCrypto.pm
++++ b/tlpkg/TeXLive/TLCrypto.pm
+@@ -243,6 +243,13 @@
+ sub verify_checksum_and_check_return {
+   my ($file, $path, $is_main, $localcopymode) = @_;
+   my ($r, $m) = verify_checksum($file, "$path.$ChecksumExtension");
++  # BIPP: Require authenticated repository metadata (2026-12-13).
++  if (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1'
++      && $r != $VS_VERIFIED) {
++    tldie("$0: BIPP security policy: repository verification failed "
++          . "for $path (status $r): "
++          . (defined($m) ? $m : "no diagnostic available") . "\n");
++  }
+   if ($r == $VS_CHECKSUM_ERROR) {
+     if (!$localcopymode) {
+       tldie("$0: checksum error when downloading $file from $path: $m\n");
+@@ -592,6 +599,37 @@
+     if (grep(/REVKEYSIG/, @status_lines)) {
+       return($VS_REVKEYSIG, "revoked key");
+     }
++    if (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1') {
++      if (grep(/^\[GNUPG:\] (?:EXPSIG|SIGEXPIRED)(?: |$)/, @status_lines)) {
++        return ($VS_EXPSIG, "expired signature");
++      }
++      my $manifest = $ENV{'BIPP_TEXLIVE_AUTHORIZED_SIGNERS'};
++      my %authorized;
++      if (!defined($manifest) || !-f $manifest || !open(my $fh, '<', $manifest)) {
++        return ($VS_SIGNATURE_ERROR, "BIPP signer authorization: manifest unavailable");
++      } else {
++        while (my $line = <$fh>) {
++          next if $line =~ /^\s*(?:#.*)?$/;
++          if ($line !~ /^\s*([A-F0-9]{40})[ \t]+([A-F0-9]{40})\s*$/) {
++            close($fh);
++            return ($VS_SIGNATURE_ERROR, "BIPP signer authorization: malformed manifest");
++          }
++          $authorized{"$1 $2"} = 1;
++        }
++        close($fh) or return ($VS_SIGNATURE_ERROR, "BIPP signer authorization: manifest read failure");
++      }
++      return ($VS_SIGNATURE_ERROR, "BIPP signer authorization: empty manifest") unless keys %authorized;
++      my @valid = grep(/^\[GNUPG:\] VALIDSIG /, @status_lines);
++      return ($VS_SIGNATURE_ERROR, "BIPP signer authorization: missing VALIDSIG") unless @valid;
++      foreach my $line (@valid) {
++        my @fields = split(/\s+/, $line);
++        # VALIDSIG: signer, date, timestamp, expiry, version, reserved,
++        # public-key algorithm, hash algorithm, class, primary fingerprint.
++        if (@fields != 12 || !$authorized{"$fields[11] $fields[2]"}) {
++          return ($VS_SIGNATURE_ERROR, "BIPP signer authorization: unauthorized fingerprint pair");
++        }
++      }
++    }
+     debug("verification succeeded, output:\n$out\n");
+     return ($VS_VERIFIED, $out);
+   } else {
+--- a/tlpkg/TeXLive/TLConfig.pm
++++ b/tlpkg/TeXLive/TLConfig.pm
+@@ -1,5 +1,6 @@
+ # $Id: TLConfig.pm 80599 2026-10-11 21:55:02Z preining $
+ # TeXLive::TLConfig.pm - module exporting configuration values
++# BIPP modification (2026-12-13): harden curl download arguments.
+ # Copyright 2007-2026 Norbert Preining
+ # This file is licensed under the GNU General Public License version 2
+ # or any later version.
+@@ -155,7 +156,11 @@
+ # relative to --dir, so both are appended there and its list has no
+ # trailing output option.
+ our %FallbackDownloaderArgs = (
+-  'curl' => ['--user-agent', 'texlive/curl',
++  'curl' => ['--disable',
++             '--proto', '=https',
++             '--proto-redir', '=https',
++             '--show-error',
++             '--user-agent', 'texlive/curl',
+              '--retry', '4', '--retry-delay', '4',
+              '--connect-timeout', "$NetworkTimeout", 
+              '--fail', '--location', '--silent', '--output'],
+@@ -177,7 +182,11 @@
+ #            the list file is appended by TLUtils::_download_files_batch
+ our %BatchDownloaderArgs = (
+   'curl' => { 'listfmt' => "url = \"%u\"\noutput = \"%f\"\n",
+-              'args' => ['--user-agent', 'texlive/curl',
++              'args' => ['--disable',
++                         '--proto', '=https',
++                         '--proto-redir', '=https',
++                         '--show-error',
++                         '--user-agent', 'texlive/curl',
+                          '--retry', '4', '--retry-delay', '4',
+                          '--connect-timeout', "$NetworkTimeout",
+                          '--fail', '--location', '--silent', '--config'] },
