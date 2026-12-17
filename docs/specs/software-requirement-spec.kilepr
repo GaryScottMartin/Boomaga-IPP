@@ -14,9 +14,17 @@ pkg_extensions=.cls .sty .bbx .cbx .lbx .dbx
 src_extIsRegExp=false
 src_extensions=.tex .ltx .latex .dtx .ins
 
+[Tool/ForwardPDF/Document Viewer]
+relDir=build
+
+[Tool/ViewPDF/Document Viewer]
+relDir=build
+
 [Tools]
+ForwardPDF=Document Viewer
 MakeIndex=
-QuickBuild=LuaLaTeX+ViewPDF
+QuickBuild=BIPP
+ViewPDF=Document Viewer
 
 [item:shared/AppC-Analysis-Models.tex]
 archive=true
