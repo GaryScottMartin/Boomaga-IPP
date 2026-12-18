@@ -1,0 +1,27 @@
+# Dedicated RI-I06c image; never the production BIPP image.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+USER 0:0
+WORKDIR /
+SHELL ["/bin/sh", "-c"]
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+       bash ca-certificates coreutils curl diffutils findutils git gnupg grep \
+       gzip perl procps python3 sed tar util-linux xz-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && /usr/bin/python3 -I -c 'import sys; assert sys.version_info >= (3,12)' \
+    && /usr/bin/perl -MDigest::SHA -e 1 \
+    && test ! -e /usr/local/texlive && test ! -L /usr/local/texlive \
+    && test ! -e /opt/bipp-texlive && test ! -L /opt/bipp-texlive \
+    && test ! -e /opt/bipp-qualification && test ! -L /opt/bipp-qualification
+COPY --chown=0:0 controlled/ /opt/bipp-texlive/
+COPY --chown=0:0 CONTROLLED.sha256 observe-texlive-RI-I06c.sh /opt/bipp-qualification/
+RUN find /opt/bipp-texlive /opt/bipp-qualification -type d -exec chmod 0755 {} + \
+    && find /opt/bipp-texlive /opt/bipp-qualification -type f -exec chmod 0644 {} + \
+    && chmod 0755 /opt/bipp-texlive/install-texlive.sh \
+       /opt/bipp-qualification/observe-texlive-RI-I06c.sh \
+    && cd /opt/bipp-texlive \
+    && sha256sum --check --strict /opt/bipp-qualification/CONTROLLED.sha256
+HEALTHCHECK NONE
+ENTRYPOINT []
+CMD []
