@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RI-I06a: signed HTTPS regression of the five-patch bootstrap.
+"""RI-I07b: signed HTTPS regression of the six-patch bootstrap.
 The historical BS-Q03 through BS-Q08 cases are adapted for the expanded
 source baseline. Only the fixture keyring pin is substituted in the script.
 BI-Q02 through BI-Q07 add independent patch, source and invocation checks.
@@ -32,6 +32,7 @@ PATCHES = (
     ('texlive-enforce-package-checksums.patch', 'aa1a7d170db88b8dd63a062e228d469a4f180531bbef7e0869b994fc69de7252'),
     ('texlive-enforce-package-preflight.patch', '975d102b2f9978ac794d643701768de589c326db9ae81a2274f67f5c467431ec'),
     ('texlive-enforce-installation-gate.patch', '7185d77716e28e0e67059003918703552884099f1d15afc5bece0eb0a230c8fd'),
+    ('texlive-enforce-installation-completion.patch', 'a2f318c82b6d2868e6c5f84339e73b4b088ecc7a76fffd54c723777c4095dcc7'),
 )
 PRISTINE = {
     'install-tl': 'ef45eadc5938c17c9eb22793a10019fe5c9f83d02e7bdd41eaf1a41b4b1509f0',
@@ -41,11 +42,11 @@ PRISTINE = {
     'tlpkg/TeXLive/TLUtils.pm': 'd91c53bec1bafc5d76ab2bfa3f4799a29037ee0b900df618d2d075ceacd7bae1',
 }
 FINAL = {
-    'install-tl': '3949c9e4e174631a63a99c863a863da2a2578c1962afcb252834138444a5ea10',
+    'install-tl': 'f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc74',
     'tlpkg/TeXLive/TLCrypto.pm': '0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd',
     'tlpkg/TeXLive/TLConfig.pm': 'ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e',
     'tlpkg/TeXLive/TLPDB.pm': 'a7a21ca7ea54418539aee0a95671150170aa00093cb2c9c2cf714a1145c42c90',
-    'tlpkg/TeXLive/TLUtils.pm': '9036d0c9cf4ce66c3324cc151e30ae0c90c605b37c2948af0238a474da96fa23',
+    'tlpkg/TeXLive/TLUtils.pm': '24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a',
 }
 
 
@@ -94,6 +95,8 @@ def main():
     parser.add_argument('--pristine-tree', type=Path, required=True,
                         help='Previously authenticated pristine installer tree')
     args = parser.parse_args()
+    if os.geteuid() == 0:
+        raise SystemExit('Ordinary user required; never use sudo')
     source = args.image_dir.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix='bipp-bootstrap-tests-') as tmp:
         root = Path(tmp)
@@ -300,7 +303,7 @@ def main():
                 return stream.getvalue()
             dependency = 'tlpkg/TeXLive/TLPOBJ.pm'
             patchcases = [
-                ('qualified five-patch positive control', files, patchbytes, True, r'PASS: authenticated installer'),
+                ('qualified six-patch positive control', files, patchbytes, True, r'PASS: authenticated installer'),
                 ('missing pristine module', {n:v for n,v in files.items() if n!=crypto}, patchbytes, False, r'TLCrypto\.pm: FAILED open or read'),
                 ('modified pristine module', {**files, crypto:files[crypto]+b'\n'}, patchbytes, False, r'TLCrypto\.pm: FAILED'),
                 ('inapplicable replacement patch refused by pin', files, patchbytes.replace(b'a/tlpkg/', b'a/nonexistent/').replace(b'b/tlpkg/', b'b/nonexistent/'), False, r'controlled patch.*SHA-256 mismatch'),
@@ -323,7 +326,7 @@ def main():
                     and ('Installer tree:' in out)==pinned
                     and bool(server.requests)==pinned
                     and ('PASS: authenticated installer' in out)==success
-                    and (j!=6 or 'Source integrity checkpoint: patch-5' in out)
+                    and (j!=6 or 'Source integrity checkpoint: patch-6' in out)
                     and (j!=6 or 'Source integrity checkpoint: final' not in out))
                 print(f'{"ok" if ok else "not ok"} {len(cases)+len(transport)+len(archives)+j} - BS-Q06.{j:02d}: {name}',flush=True)
                 if not ok: print(out); failures+=1
@@ -565,7 +568,7 @@ if not check:
         with (patch.parent/names[1]).open('ab') as stream:
             stream.write(b'\n# injected snapshot fault\n')
     if stage==1 and fault=='checkout':
-        with (pathlib.Path(os.environ['TEST_CHECKOUT_PATCHES'])/names[4]).open('ab') as stream:
+        with (pathlib.Path(os.environ['TEST_CHECKOUT_PATCHES'])/names[5]).open('ab') as stream:
             stream.write(b'\n# injected checkout fault\n')
 """)
             perl_wrapper.write_text(shebang + r"""
@@ -629,7 +632,7 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
                             item.unlink(missing_ok=True)
                         item.write_bytes(saved)
                     if fault=='checkout':
-                        name = PATCHES[4][0]
+                        name = PATCHES[5][0]
                         shutil.copy2(source/'patches'/name, image/'patches'/name)
 
             expected_gits = [(n, check) for n,_ in PATCHES for check in (True,False)]
@@ -645,11 +648,11 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
             def positive(p,out,gits,perls):
                 return (p.returncode==0 and finished(out) and observed_cleanup()
                         and git_pattern(gits)==expected_gits and perls==expected_perls
-                        and milestones(out)==['pristine','patch-1','patch-2','patch-3','patch-4','patch-5','final']
+                        and milestones(out)==['pristine','patch-1','patch-2','patch-3','patch-4','patch-5','patch-6','final']
                         and no_install_requests()
                         and 'repository year not yet verified; no normal installation invocation' in out)
             p,out,gits,perls=integrate(payload)
-            integration_report('BI-Q02.01: exact five-patch order, final digests, syntax-only calls and bootstrap-only HTTPS requests',
+            integration_report('BI-Q02.01: exact six-patch order, final digests, syntax-only calls and bootstrap-only HTTPS requests',
                                positive(p,out,gits,perls),out)
             for stage,(name,_) in enumerate(PATCHES,1):
                 for offset,kind in enumerate(('missing','modified'),1):
@@ -658,7 +661,7 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
                                        p.returncode!=0 and 'ERROR: controlled patch '+name in out
                                        and not server.requests and not gits and not perls
                                        and observed_cleanup() and not finished(out),out)
-            for index,kind in enumerate(('symlink','fifo','directory'),11):
+            for index,kind in enumerate(('symlink','fifo','directory'),13):
                 p,out,gits,perls=integrate(payload,mutation=(PATCHES[0][0],kind))
                 integration_report(f'BI-Q03.{index:02d}: reject {kind} controlled patch',
                                    p.returncode!=0 and 'ERROR: controlled patch ' in out
@@ -678,7 +681,7 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
                                        and 'Authorized signer:' in out and no_install_requests()
                                        and not gits and not perls and observed_cleanup() and not finished(out),out)
 
-            for stage in range(1,6):
+            for stage in range(1,7):
                 for offset,mode in enumerate(('check','apply','mutate'),1):
                     p,out,gits,perls=integrate(payload,f'{mode}:{stage}')
                     expected_count = 2*stage-1 if mode=='check' else 2*stage
@@ -690,12 +693,12 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
                                        and milestones(out)==(['pristine']+
                                            [f'patch-{n}' for n in range(1,stage+(mode=='mutate'))]),out)
             p,out,gits,perls=integrate(payload,'snapshot')
-            integration_report('BI-Q05.16: private snapshot change rejected before next application',
+            integration_report('BI-Q05.19: private snapshot change rejected before next application',
                                p.returncode!=0 and PATCHES[1][0]+': FAILED' in out
                                and git_pattern(gits)==expected_gits[:2] and not perls
                                and observed_cleanup() and not finished(out),out)
             p,out,gits,perls=integrate(payload,'checkout')
-            integration_report('BI-Q05.17: later checkout mutation cannot change verified snapshots',
+            integration_report('BI-Q05.20: later checkout mutation cannot change verified snapshots',
                                positive(p,out,gits,perls),out)
             for index,name in enumerate(FINAL,1):
                 p,out,gits,perls=integrate(payload,'syntax:'+name)
@@ -720,8 +723,8 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
             p,out,gits,perls=integrate(payload)
             integration_report('BI-Q07.06: final positive control after all fault injections',
                                positive(p,out,gits,perls),out)
-            if number != 120:
-                raise RuntimeError(f'Unexpected RI-I06a assertion count: {number}')
+            if number != 125:
+                raise RuntimeError(f'Unexpected RI-I07b assertion count: {number}')
             print(f'1..{number}')
             print(f'# {number-failures}/{number} passed; no normal installer invocation; private workspaces only')
             return int(bool(failures))

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""RI-I06b ordinary-user qualification. No normal installer invocation.
+"""RI-I07b ordinary-user qualification. No normal installer invocation.
 
 Production CLI rejection is tested without changes; the runtime path is tested
 in private copies with an explicit fixture UID, trust anchor, destination,
 signing key and TLS trust, and an argv/environment observer replacing only the
-normal installer process. The five real patches and syntax checks still run.
+normal installer process. The six real patches and syntax checks still run.
 --local-structural-only substitutes transport and GPG as well, and is NOT
 qualification evidence.
 """
@@ -34,15 +34,17 @@ PASS = "PASS: authenticated installation preflight completed"
 GATE = "BIPP installation gate: approved profile and destination validated"
 STOP = "Not doing installation due to --no-installation, terminating here."
 CLEAN = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
-FLAGS = ["--no-interaction", "--verify-downloads", "--no-persistent-downloads",
-         "--no-prefetch", "--no-continue", "--no-installation",
-         "--bipp-installation-preflight-only"]
+COMMON_FLAGS = ["--no-interaction", "--verify-downloads", "--no-persistent-downloads",
+                "--no-prefetch", "--no-continue"]
+FLAGS = COMMON_FLAGS + ["--no-installation", "--bipp-installation-preflight-only"]
+INSTALL_FLAGS = COMMON_FLAGS + ["--installation", "--strict"]
+INSTALL_PASS = "PASS: authenticated installation completed for release 2026; independent installed-tree verification pending"
 FINAL = {
-    "install-tl": "3949c9e4e174631a63a99c863a863da2a2578c1962afcb252834138444a5ea10",
+    "install-tl": "f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc74",
     "tlpkg/TeXLive/TLCrypto.pm": "0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd",
     "tlpkg/TeXLive/TLConfig.pm": "ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e",
     "tlpkg/TeXLive/TLPDB.pm": "a7a21ca7ea54418539aee0a95671150170aa00093cb2c9c2cf714a1145c42c90",
-    "tlpkg/TeXLive/TLUtils.pm": "9036d0c9cf4ce66c3324cc151e30ae0c90c605b37c2948af0238a474da96fa23",
+    "tlpkg/TeXLive/TLUtils.pm": "24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a",
 }
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -91,7 +93,65 @@ data = dict(argv=argv, env=dict(os.environ), cwd=str(cwd), pid=os.getpid(),
                                "tlpkg/TeXLive/TLConfig.pm", "tlpkg/TeXLive/TLPDB.pm",
                                "tlpkg/TeXLive/TLUtils.pm")},
             manifest=info(work/"inputs/texlive-authorized-signers.conf"))
-pathlib.Path(record).write_text(json.dumps(data))
+with pathlib.Path(record).open("x") as f:
+    f.write(json.dumps(data))
+actual = "--installation" in argv
+if actual:
+    # Only this observer is launched. Never execute any real installation.
+    expected = ["alpha\t123", "zeta.x86_64-linux\t456"]
+    digest = hashlib.sha256(("\n".join(expected)+"\n").encode()).hexdigest()
+    selected = f"BIPP installation completion: selected 2 packages; SHA-256 {digest}"
+    reconciled = f"BIPP installation completion: reconciled 2 packages; SHA-256 {digest}"
+    gate = "BIPP installation gate: approved profile and destination validated"
+    marker = "BIPP installation completion: PASS"
+    records = ["BIPP expected package: "+name for name in expected] + [selected, gate, reconciled, marker]
+    if behavior == "actual-wait":
+        pathlib.Path(prefix).mkdir()
+        (pathlib.Path(prefix)/"partial").write_text("retain me")
+        while True:
+            time.sleep(.1)
+    if behavior not in ("actual-no-prefix", "actual-before-write"):
+        pathlib.Path(prefix).mkdir()
+        (pathlib.Path(prefix)/"partial").write_text("retain me")
+        if behavior == "actual-symlink-year":
+            (pathlib.Path(prefix)/"2026").symlink_to("/")
+        elif behavior not in ("actual-partial", "actual-missing-year"):
+            (pathlib.Path(prefix)/"2026").mkdir()
+    if behavior == "actual-before-write":
+        raise SystemExit(42)
+    if behavior == "actual-partial":
+        raise SystemExit(42)
+    if behavior == "actual-missing-manifest": records = records[2:]
+    if behavior == "actual-duplicate": records.insert(1, records[0])
+    if behavior == "actual-unordered": records[0], records[1] = records[1], records[0]
+    if behavior == "actual-malformed": records[0] = "BIPP expected package: alpha 123"
+    if behavior == "actual-zero-revision": records[0] = "BIPP expected package: alpha\t0"
+    if behavior == "actual-admin": records[0] = "BIPP expected package: 00texlive.config\t123"
+    if behavior == "actual-bad-digest": records[2] = selected.replace(digest, "0"*64)
+    if behavior == "actual-bad-count": records[2] = selected.replace("2 packages", "3 packages")
+    if behavior == "actual-missing-selected": records.remove(selected)
+    if behavior == "actual-duplicate-selected": records.insert(3, selected)
+    if behavior == "actual-missing-gate": records.remove(gate)
+    if behavior == "actual-duplicate-gate": records.insert(4, gate)
+    if behavior == "actual-missing-reconciled": records.remove(reconciled)
+    if behavior == "actual-duplicate-reconciled": records.insert(-1, reconciled)
+    if behavior == "actual-bad-reconciled": records[-2] = reconciled.replace(digest, "0"*64)
+    if behavior == "actual-bad-reconciled-count": records[-2] = reconciled.replace("2 packages", "3 packages")
+    if behavior == "actual-missing-marker": records.remove(marker)
+    if behavior == "actual-duplicate-marker": records.append(marker)
+    if behavior == "actual-premature-marker": records.insert(0, marker)
+    if behavior == "actual-marker-suffix": records[-1] += " extra"
+    if behavior == "actual-late-record": records.append(records[0])
+    if behavior == "actual-preflight-stop": records.append("Not doing installation due to --no-installation, terminating here.")
+    if behavior == "actual-no-newline":
+        print("\n".join(records), end="")
+    else:
+        print("\n".join(records))
+    if behavior == "actual-nonzero-after-pass": raise SystemExit(42)
+    if behavior == "actual-term-after-pass":
+        sys.stdout.flush()
+        os.kill(os.getpid(), signal.SIGTERM)
+    raise SystemExit(0)
 if behavior == "wait":
     while True:
         time.sleep(0.1)
@@ -184,9 +244,9 @@ def main():
                 try:
                     if sig is not None:
                         deadline = time.monotonic()+60
-                        while not record.exists() and p.poll() is None and time.monotonic()<deadline:
+                        while (not record.exists() or (sig and args[0]=="--install" and not (record.parent/"forbidden-prefix/partial").exists())) and p.poll() is None and time.monotonic()<deadline:
                             time.sleep(.05)
-                        if not record.exists():
+                        if not record.exists() or (args[0]=="--install" and not (record.parent/"forbidden-prefix/partial").exists()):
                             raise RuntimeError("observer was not reached")
                         os.kill(p.pid, sig)
                     out = p.communicate(timeout=90)[0].decode(errors="replace")
@@ -204,7 +264,7 @@ def main():
             # Direct production CLI tests, without any source modifications.
             for label, args, match in [
                 ("missing arguments", [], "Usage:"),
-                ("normal installation prohibited", ["--install","2026",url], "Unsupported operating mode"),
+                ("unprivileged normal installation prohibited", ["--install","2026",url], "effective UID 0"),
                 ("alternate production mode prohibited", ["--installation","2026",url], "Unsupported operating mode"),
                 ("extra arguments prohibited", [mode,"2026",url,"--installation"], "Usage:"),
                 ("unsupported year", [mode,"2027",url], "Only the qualified 2026"),
@@ -220,9 +280,10 @@ def main():
                     "texlive.profile.in","render-texlive-profile.py",
                     "validate-texlive-destination.py"] + [
                     "patches/"+p.name for p in sorted((image/"patches").glob("texlive-enforce-*.patch"))]
-            if len(inputs)!=10: raise RuntimeError("unexpected patch inventory")
+            if len(inputs)!=11: raise RuntimeError("unexpected patch inventory")
             def testcase(label, *, behavior="ok", mutate=None, fault=None,
-                         extra=None, direct=False, sig=None, expected=0, diagnostic=None):
+                         extra=None, direct=False, sig=None, expected=0, diagnostic=None,
+                         invocation_mode=mode, retry=False):
                 case=trusted/f"case-{n+1:03d}"; case.mkdir(mode=0o700)
                 dest=case/"image"; dest.mkdir(mode=0o700)
                 for path in inputs:
@@ -262,10 +323,14 @@ def main():
                     s=once(s,anchor,insert+"\n"+anchor)
                 script.write_text(s); script.chmod(0o700)
                 if mutate: mutate(dest,prefix,script)
-                rc,out,req=invoke(script,[mode,"2026",url], dict(CLEAN,**(extra or {})),sig,record)
+                rc,out,req=invoke(script,[invocation_mode,"2026",url], dict(CLEAN,**(extra or {})),sig,record)
+                actual=invocation_mode=="--install"
                 success=expected==0
                 good=(rc==expected if isinstance(expected,int) else rc!=0)
-                good=good and (PASS in out)==success and (not diagnostic or diagnostic in out)
+                pass_marker=INSTALL_PASS if actual else PASS
+                good=good and (pass_marker in out)==success and (not diagnostic or diagnostic in out)
+                good=good and (PASS if actual else INSTALL_PASS) not in out
+                if success: good=good and out.count(pass_marker)==1
                 if record.exists():
                     data=json.loads(record.read_text())
                     work=Path(data["argv"][-1]).parent.parent
@@ -277,7 +342,7 @@ def main():
                           BIPP_TEXLIVE_AUTHORIZED_SIGNERS=str(work/"inputs/texlive-authorized-signers.conf"),
                           TEXLIVE_DOWNLOADER="curl", TEXLIVE_INSTALL_NO_RESUME="1")
                     cwd=Path(data["cwd"])
-                    expect_argv=["/usr/bin/perl",str(cwd/"install-tl"),*FLAGS,"--repository",url,
+                    expect_argv=["/usr/bin/perl",str(cwd/"install-tl"),*(INSTALL_FLAGS if actual else FLAGS),"--repository",url,
                                  "--profile",str(work/"profile/texlive.profile")]
                     good=good and data["argv"]==expect_argv and data["env"]==expect_env
                     good=good and data["profile"]==[PROFILE_PIN,705,0o600,os.getuid(),1]
@@ -290,9 +355,25 @@ def main():
                     except ProcessLookupError: pass
                     else: good=False
                     if server: good=good and req==["/"+NAME,"/"+NAME+".sha512","/"+NAME+".sha512.asc"]
-                    good=good and (prefix.exists()==(behavior=="prefix"))
-                    if behavior=="prefix": prefix.rmdir()
-                    good=good and out.count("Source integrity checkpoint:")==8
+                    if actual:
+                        exists = behavior not in ("actual-no-prefix", "actual-before-write")
+                        good=good and prefix.exists()==exists
+                        if exists:
+                            good=good and (prefix/"partial").read_text()=="retain me"
+                            if not success: good=good and "preserving destination without rollback or resume" in out
+                        if retry:
+                            rr, ro, rq=invoke(script,[invocation_mode,"2026",url])
+                            good=good and rr!=0 and "prefix already exists" in ro and not rq
+                            good=good and (prefix/"partial").read_text()=="retain me"
+                        if success:
+                            digest_expected=hashlib.sha256(b"alpha\t123\nzeta.x86_64-linux\t456\n").hexdigest()
+                            result_line="Verified installation completion evidence: 2 packages; SHA-256 "+digest_expected
+                            good=good and out.count(result_line)==1
+                            good=good and out.index(result_line)<out.index(INSTALL_PASS)
+                    else:
+                        good=good and (prefix.exists()==(behavior=="prefix"))
+                        if behavior=="prefix": prefix.rmdir()
+                    good=good and out.count("Source integrity checkpoint:")==9
                 else:
                     good=good and not success and behavior=="ok"
                     if fault is None: good=good and not req
@@ -365,12 +446,61 @@ def main():
                 testcase("CI-Q07/09: parent "+sig.name+" forwarded and cleanup",
                          behavior="wait",sig=sig,expected=128+sig)
             testcase("CI-Q09: final positive control and workspace cleanup")
-            report("CI-Q09: no bootstrap workspaces remain",inventory()==initial)
+            actual = "--install"
+            testcase("IC-Q01: exact controlled actual argv, environment, six patches and completion evidence",
+                     invocation_mode=actual, behavior="actual-ok")
+            testcase("IC-Q02: actual installation existing prefix refused",
+                     invocation_mode=actual, mutate=lambda d,p,s:p.mkdir(),
+                     expected=None,diagnostic="prefix already exists")
+            testcase("IC-Q02: actual installation untrusted source refused",
+                     invocation_mode=actual,direct=True,expected=None,diagnostic="requires root on Linux")
+            testcase("IC-Q02: actual installation contaminated environment refused",
+                     invocation_mode=actual,extra={"TEXLIVE_INSTALL_NO_DISKCHECK":"1"},
+                     expected=None,diagnostic="clean launch environment")
+            testcase("IC-Q02: actual installation sixth patch missing",
+                     invocation_mode=actual,mutate=lambda d,p,s:(d/"patches/texlive-enforce-installation-completion.patch").unlink(),
+                     expected=None,diagnostic="runtime input policy")
+            testcase("IC-Q02: actual installation sixth patch modified",
+                     invocation_mode=actual,mutate=lambda d,p,s:(d/"patches/texlive-enforce-installation-completion.patch").write_bytes(b"changed"),
+                     expected=None,diagnostic="SHA-256 mismatch")
+            for kind in (
+                "missing-manifest", "duplicate", "unordered", "malformed", "zero-revision", "admin",
+                "bad-digest", "bad-count", "missing-selected", "duplicate-selected",
+                "missing-gate", "duplicate-gate", "missing-reconciled", "duplicate-reconciled",
+                "bad-reconciled", "bad-reconciled-count", "missing-marker", "duplicate-marker",
+                "premature-marker", "marker-suffix", "late-record", "preflight-stop", "no-newline",
+            ):
+                testcase("IC-Q03: reject "+kind, invocation_mode=actual, behavior="actual-"+kind,
+                         expected=1,diagnostic="completion evidence invalid")
+            testcase("IC-Q04: prefix missing despite completion", invocation_mode=actual,
+                     behavior="actual-no-prefix",expected=1,diagnostic="expected installation directories")
+            for kind in ("missing-year", "symlink-year"):
+                testcase("IC-Q04: invalid installation directory "+kind, invocation_mode=actual,
+                         behavior="actual-"+kind,expected=1,diagnostic="expected installation directories")
+            testcase("IC-Q04: cleanup failure suppresses successful result", invocation_mode=actual,
+                     behavior="actual-ok",expected=1,diagnostic="cleanup failed",
+                     fault=("verify_sources runtime-ready",
+                            'rm() { /usr/bin/rm "$@" || return $?; return 77; }'))
+            testcase("IC-Q04: nonzero before write", invocation_mode=actual,
+                     behavior="actual-before-write",expected=42)
+            testcase("IC-Q04: partial destination preserved and retry refused", invocation_mode=actual,
+                     behavior="actual-partial",expected=42,retry=True)
+            testcase("IC-Q04: nonzero with apparently valid completion evidence", invocation_mode=actual,
+                     behavior="actual-nonzero-after-pass",expected=42)
+            testcase("IC-Q04: child signal with apparently valid completion evidence", invocation_mode=actual,
+                     behavior="actual-term-after-pass",expected=143)
+            for sig in (signal.SIGINT,signal.SIGTERM):
+                testcase("IC-Q05: parent "+sig.name+" preserves partial destination and cleans workspace",
+                         invocation_mode=actual,behavior="actual-wait",sig=sig,expected=128+sig)
+            testcase("IC-Q06: final normal-mode positive control",invocation_mode=actual,behavior="actual-ok")
+            report("CI-Q09/IC-Q06: no bootstrap workspaces remain",inventory()==initial)
         finally:
             if server:
                 server.shutdown(); server.server_close()
             if not a.local_structural_only:
                 cmd(["gpgconf","--homedir",signer,"--kill","all"],signenv)
+    if n != 106:
+        raise RuntimeError(f"unexpected RI-I07b assertion count: {n}")
     print(f"1..{n}")
     print(f"# {n}/{n} passed; "+("LOCAL STRUCTURAL ONLY; NOT qualification" if a.local_structural_only else
           "signed HTTPS fixture; no normal installer invocation; no privileged execution"))

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# OSQ-03.4d.1 / RI-I06b: authenticated preparation and read-only installation preflight.
+# OSQ-03.4d.1 / RI-I07b: authenticated preparation, read-only preflight and controlled installation.
 set -euo pipefail
 umask 077
 export LC_ALL=C
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $# == 3 ]] || fail 'Usage: install-texlive.sh {--prepare-only|--installation-preflight-only} YEAR HTTPS_REPOSITORY'
+[[ $# == 3 ]] || fail 'Usage: install-texlive.sh {--prepare-only|--installation-preflight-only|--install} YEAR HTTPS_REPOSITORY'
 mode=$1
-[[ $mode == --prepare-only || $mode == --installation-preflight-only ]] ||
+[[ $mode == --prepare-only || $mode == --installation-preflight-only || $mode == --install ]] ||
     fail 'Unsupported operating mode'
 runtime=0
-[[ $mode != --installation-preflight-only ]] || runtime=1
+[[ $mode == --prepare-only ]] || runtime=1
+installation_completed=0
 year=$2
 repository=${3%/}
 [[ $year == 2026 ]] || fail 'Only the qualified 2026 patch baseline is supported'
@@ -19,14 +20,14 @@ repository=${3%/}
 # A check here cannot undo shell/loader startup that already happened.
 prefix=/usr/local/texlive
 if (( runtime )); then
-    (( EUID == 0 )) || fail 'Installation preflight requires effective UID 0'
-    [[ $PATH == /usr/bin:/bin ]] || fail 'Installation preflight requires the controlled PATH'
+    (( EUID == 0 )) || fail 'Controlled installation requires effective UID 0'
+    [[ $PATH == /usr/bin:/bin ]] || fail 'Controlled installation requires the controlled PATH'
     while IFS= read -r name; do
         case "$name" in PATH|LC_ALL|PWD|SHLVL|_) ;;
-            *) fail "Installation preflight requires a clean launch environment: $name" ;;
+            *) fail "Controlled installation requires a clean launch environment: $name" ;;
         esac
     done < <(compgen -e)
-    [[ ${BASH_SOURCE[0]} == /* ]] || fail 'Installation preflight requires an absolute bootstrap path'
+    [[ ${BASH_SOURCE[0]} == /* ]] || fail 'Controlled installation requires an absolute bootstrap path'
     [[ ! -e $prefix && ! -L $prefix ]] || fail 'Production installation prefix already exists'
     # Do not inherit the caller's working directory.
     cd /
@@ -49,6 +50,7 @@ patch_names=(
     texlive-enforce-package-checksums.patch
     texlive-enforce-package-preflight.patch
     texlive-enforce-installation-gate.patch
+    texlive-enforce-installation-completion.patch
 )
 patch_hashes=(
     ec184e66189474e17c506b94658dd61fd428765dcaf0c59617bb012e0c6c1b2f
@@ -56,6 +58,7 @@ patch_hashes=(
     aa1a7d170db88b8dd63a062e228d469a4f180531bbef7e0869b994fc69de7252
     975d102b2f9978ac794d643701768de589c326db9ae81a2274f67f5c467431ec
     7185d77716e28e0e67059003918703552884099f1d15afc5bece0eb0a230c8fd
+    a2f318c82b6d2868e6c5f84339e73b4b088ecc7a76fffd54c723777c4095dcc7
 )
 key_hash=2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877
 manifest_hash=0bdf2fac04e2f9b60d4434c1a7f589d45fc7a52ca1470d1f650a8dc5a26bc3fa
@@ -74,7 +77,7 @@ work=$(mktemp -d /tmp/bipp-texlive-bootstrap.XXXXXXXX)
 cleanup() {
     local rc=$?
     trap - EXIT
-    if (( runtime )) && [[ -e $prefix || -L $prefix ]]; then
+    if [[ $mode == --installation-preflight-only ]] && [[ -e $prefix || -L $prefix ]]; then
         printf 'ERROR: production prefix appeared during read-only preflight; not removing it\n' >&2
         if (( rc == 0 )); then rc=1; fi
     fi
@@ -88,6 +91,16 @@ cleanup() {
         printf 'ERROR: cleanup failed: %s\n' "$work" >&2
         if (( rc == 0 )); then rc=1; fi
     }
+    if [[ $mode == --install ]]; then
+        if (( rc == 0 && installation_completed == 1 )); then
+            printf 'PASS: authenticated installation completed for release %s; independent installed-tree verification pending\n' "$year"
+        else
+            if (( rc == 0 )); then rc=1; fi
+            if [[ -e $prefix || -L $prefix ]]; then
+                printf 'ERROR: installation failed; preserving destination without rollback or resume: %s\n' "$prefix" >&2
+            fi
+        fi
+    fi
     exit "$rc"
 }
 trap cleanup EXIT
@@ -173,7 +186,7 @@ def snapshot(parent, source, target, expected):
         os.close(fd)
 try:
     if sys.platform != "linux" or os.uname().machine != "x86_64" or os.geteuid() != uid:
-        raise ValueError("installation preflight requires root on Linux x86-64")
+        raise ValueError("controlled installation requires root on Linux x86-64")
     parts = components(script)
     if parts[-1] != "install-texlive.sh":
         raise ValueError("unexpected bootstrap basename")
@@ -193,10 +206,10 @@ try:
             ("render-texlive-profile.py", "inputs/render-texlive-profile.py", renderer),
             ("validate-texlive-destination.py", "inputs/validate-texlive-destination.py", validator),
         ]
-        if len(patches) != 10:
+        if len(patches) != 12:
             raise ValueError("invalid controlled patch inventory")
         entries.extend(("patches/" + name, "patches/" + name, digest)
-                       for name, digest in zip(patches[:5], patches[5:]))
+                       for name, digest in zip(patches[:6], patches[6:]))
         for source, target, digest in entries:
             snapshot(parent, source, target, digest)
     finally:
@@ -351,7 +364,7 @@ verify_sources() {
 }
 apply_patch() {
     local i=$1 patch=$work/patches/${patch_names[$1]}
-    printf 'Applying controlled patch %d/5: %s\n' "$((i+1))" "${patch_names[i]}"
+    printf 'Applying controlled patch %d/6: %s\n' "$((i+1))" "${patch_names[i]}"
     # Recheck the exact private snapshot immediately before use.
     printf '%s  %s\n' "${patch_hashes[i]}" "$patch" | sha256sum --check --strict
     git apply --check "$patch"
@@ -383,6 +396,11 @@ apply_patch 4
 source_hashes[0]=3949c9e4e174631a63a99c863a863da2a2578c1962afcb252834138444a5ea10
 verify_sources patch-5
 
+apply_patch 5
+source_hashes[0]=f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc74
+source_hashes[4]=24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a
+verify_sources patch-6
+
 # RI-DD-08: syntax checking only. Perl may evaluate compile-time code;
 # no normal installer invocation or repository/package processing is allowed.
 for file in "${source_files[@]}"; do
@@ -390,7 +408,7 @@ for file in "${source_files[@]}"; do
 done
 verify_sources final
 if (( ! runtime )); then
-    printf 'PASS: authenticated installer prepared for requested release %s; five patches verified; repository year not yet verified; no normal installation invocation\n' "$year"
+    printf 'PASS: authenticated installer prepared for requested release %s; six patches verified; repository year not yet verified; no normal installation invocation\n' "$year"
     exit 0
 fi
 
@@ -436,15 +454,16 @@ PYCODE
 verify_sources runtime-ready
 [[ ! -e $prefix && ! -L $prefix ]] || fail 'Production installation prefix already exists'
 
-# RI-DD-12: invoke only the qualified observational mode. Supervise the
+# RI-DD-12/RI-I07b: invoke the explicit controlled mode only. Supervise the
 # installer as a separate process group; never release the private workspace
 # while the child is running. No generic passthrough arguments or environment.
-printf '\n--- Controlled installation preflight ---\n'
+printf '\n--- Controlled installer invocation: %s ---\n' "$mode"
 runtime_previous_pid=${!:-}
 runtime_launching=1
-/usr/bin/python3 -I - "$work" "$installer" "$profile" "$repository" <<'PYCODE' &
-import os, pathlib, signal, subprocess, sys, time
-work, installer, profile, repository = sys.argv[1:]
+/usr/bin/python3 -I - "$work" "$installer" "$profile" "$repository" "$mode" <<'PYCODE' &
+import hashlib, os, pathlib, re, signal, subprocess, sys, time
+work, installer, profile, repository, mode = sys.argv[1:]
+actual = mode == "--install"
 env = {
     "PATH": "/usr/bin:/bin", "LC_ALL": "C",
     "HOME": work + "/home", "TMPDIR": work + "/tmp",
@@ -458,10 +477,10 @@ env = {
 argv = [
     "/usr/bin/perl", installer + "/install-tl",
     "--no-interaction", "--verify-downloads", "--no-persistent-downloads",
-    "--no-prefetch", "--no-continue", "--no-installation",
-    "--bipp-installation-preflight-only", "--repository", repository,
-    "--profile", profile,
-]
+    "--no-prefetch", "--no-continue",
+] + (["--installation", "--strict"] if actual else [
+    "--no-installation", "--bipp-installation-preflight-only",
+]) + ["--repository", repository, "--profile", profile]
 # Keep the child's output in private storage to avoid a blocked pipe if a
 # descendant retains a descriptor. Replay it after the child has exited.
 requested = None
@@ -514,22 +533,81 @@ else:
     send_group(process, signal.SIGKILL)
     if requested is None:
         raise SystemExit("ERROR: installer left a running process group")
-required = {
-    b"BIPP installation gate: approved profile and destination validated",
-    b"Not doing installation due to --no-installation, terminating here.",
-}
+gate = b"BIPP installation gate: approved profile and destination validated"
+stop = b"Not doing installation due to --no-installation, terminating here."
+required = {gate, stop}
 observed = set()
+# Parse the source-produced exact, sorted selection, not a second selection
+# or a list synthesized from installed state. Keep only a streaming digest.
+phase = "manifest"
+manifest_hash = hashlib.sha256()
+previous = b""
+count = 0
+selected = None
+problem = None
+def accept_record(line):
+    global phase, previous, count, selected
+    if line == stop:
+        raise ValueError("observational stop in actual installation")
+    if line.startswith(b"BIPP expected package:"):
+        m = re.fullmatch(rb"BIPP expected package: ([A-Za-z0-9][A-Za-z0-9.+_-]*)\t([1-9][0-9]*)", line)
+        if (phase != "manifest" or not m or m[1] <= previous
+                or m[1] in (b"00texlive.config", b"00texlive.installation")):
+            raise ValueError("malformed, duplicate or unordered expected package record")
+        previous = m[1]
+        count += 1
+        manifest_hash.update(m[1] + b"\t" + m[2] + b"\n")
+    elif line == gate:
+        if phase != "selected":
+            raise ValueError("missing selection or duplicate/out-of-order installation gate")
+        phase = "gate"
+    elif line.startswith(b"BIPP installation completion:"):
+        if line == b"BIPP installation completion: PASS":
+            if phase != "reconciled":
+                raise ValueError("duplicate or premature completion marker")
+            phase = "complete"
+            return
+        m = re.fullmatch(rb"BIPP installation completion: (selected|reconciled) ([1-9][0-9]*) packages; SHA-256 ([0-9a-f]{64})", line)
+        if not m:
+            raise ValueError("malformed installation completion record")
+        record = (m[2], m[3])
+        if m[1] == b"selected":
+            if (phase != "manifest" or count == 0 or m[2] != str(count).encode()
+                    or m[3] != manifest_hash.hexdigest().encode()):
+                raise ValueError("selection count or digest mismatch, or selection out of order")
+            selected = record
+            phase = "selected"
+        else:
+            if phase != "gate" or record != selected:
+                raise ValueError("reconciliation count or digest mismatch, or reconciliation out of order")
+            phase = "reconciled"
+
 with log.open("rb") as stream:
     for line in stream:
         sys.stdout.buffer.write(line)
-        if line.rstrip(b"\r\n") in required:
+        record = line.removesuffix(b"\n")
+        if actual and problem is None:
+            try:
+                if (record.startswith((b"BIPP expected package:", b"BIPP installation completion:"))
+                        or record in required) and not line.endswith(b"\n"):
+                    raise ValueError("unterminated installation record")
+                accept_record(record)
+            except ValueError as exc:
+                problem = str(exc)
+        elif not actual and line.rstrip(b"\r\n") in required:
             observed.add(line.rstrip(b"\r\n"))
 sys.stdout.buffer.flush()
 if requested is not None:
     raise SystemExit(128 + requested)
 if status != 0:
     raise SystemExit(status if status > 0 else 128 - status)
-if observed != required:
+if actual:
+    if problem is not None or phase != "complete":
+        raise SystemExit("ERROR: installer completion evidence invalid: " +
+                         (problem or "missing required records"))
+    print("Verified installation completion evidence: " +
+          str(count) + " packages; SHA-256 " + manifest_hash.hexdigest())
+elif observed != required:
     raise SystemExit("ERROR: installer did not report completed installation observation")
 PYCODE
 runtime_pid=$!
@@ -538,6 +616,11 @@ status=0
 wait "$runtime_pid" || status=$?
 runtime_pid=
 (( status == 0 )) || exit "$status"
-[[ ! -e $prefix && ! -L $prefix ]] || fail 'Production installation prefix appeared during preflight'
-printf 'PASS: authenticated installation preflight completed for release %s; no installation authorized or attempted\n' "$year"
-
+if [[ $mode == --install ]]; then
+    [[ -d $prefix && ! -L $prefix && -d $prefix/$year && ! -L $prefix/$year ]] ||
+        fail 'Completed installer did not leave the expected installation directories'
+    installation_completed=1
+else
+    [[ ! -e $prefix && ! -L $prefix ]] || fail 'Production installation prefix appeared during preflight'
+    printf 'PASS: authenticated installation preflight completed for release %s; no installation authorized or attempted\n' "$year"
+fi
