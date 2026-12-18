@@ -1,0 +1,114 @@
+--- a/tlpkg/TeXLive/TLPDB.pm
++++ b/tlpkg/TeXLive/TLPDB.pm
+@@ -1868,6 +1868,11 @@
+ 
+ sub install_package {
+   my ($self, $pkg, $totlpdb, $tag) = @_;
++  # BIPP: package integrity must be anchored in the qualified source DB.
++  if (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1'
++      || exists($self->{'bipp_expected_year'})) {
++    $self->bipp_require_repository_release();
++  }
+   if ($self->is_virtual) {
+     if (defined($tag)) {
+       if (defined($self->{'packages'}{$pkg}{'tags'}{$tag})) {
+@@ -2113,6 +2118,19 @@
+ sub _install_data {
+   my ($self, $what, $reloc, $filelistref, $totlpdb, $whatsize, $whatcheck) =@_;
+ 
++  my $bipp_strict = (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1'
++                     || (ref($self) && exists($self->{'bipp_expected_year'})));
++  if ($bipp_strict) {
++    tldie("$0: BIPP package policy: source database required\n") unless ref($self);
++    $self->bipp_require_repository_release();
++    my $root = $self->root;
++    $root =~ s!/$!!;
++    tldie("$0: BIPP package policy: expected remote compressed container\n")
++      unless defined($what) && !ref($what)
++        && index($what, "$root/$Archive/") == 0
++        && $what =~ m!\.tar\.$CompressorExtRegexp\z!;
++  }
++
+   my $target = $totlpdb->root;
+   my $tempdir = TeXLive::TLUtils::tl_tmpdir();
+ 
+@@ -2154,7 +2172,8 @@
+     my $ww = ($whatsize || "<unset>");
+     my $ss = ($whatcheck || "<unset>");
+     debug("TLPDB::_install_data: what=$what, target=$target, size=$ww, checksum=$ss, tmpdir=$tempdir\n");
+-    my ($ret, $pkg) = TeXLive::TLUtils::unpack($what, $target, 'size' => $whatsize, 'checksum' => $whatcheck, 'tmpdir' => $tempdir);
++    my ($ret, $pkg) = TeXLive::TLUtils::unpack($what, $target, 'size' => $whatsize, 'checksum' => $whatcheck, 'tmpdir' => $tempdir,
++                                           'bipp_require_package_checksum' => $bipp_strict);
+     if (!$ret) {
+       tlwarn("TLPDB::_install_data: $pkg for $what\n"); # $pkg is error msg
+       return(0);
+--- a/tlpkg/TeXLive/TLUtils.pm
++++ b/tlpkg/TeXLive/TLUtils.pm
+@@ -3276,6 +3276,21 @@
+   my $tempdir = (defined($opts{'tmpdir'}) ? $opts{'tmpdir'} : tl_tmpdir());
+   my $checksum = (defined($opts{'checksum'}) ? $opts{'checksum'} : 0);
+   my $size = (defined($opts{'size'}) ? $opts{'size'} : 0);
++  my $bipp_strict = (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1'
++                     || $opts{'bipp_require_package_checksum'});
++
++  # BIPP: a signed database must supply a SHA-512 digest for every
++  # compressed package container, including split source/doc containers.
++  # Reject before any network or extraction operation; never use size alone.
++  if ($bipp_strict) {
++    tldie("$0: BIPP package policy: expected HTTPS compressed container\n")
++      unless defined($what) && !ref($what) && $what =~ m!\Ahttps://!
++        && $what =~ m!\.tar\.$CompressorExtRegexp\z!;
++    tldie("$0: BIPP package policy: missing or invalid SHA-512 checksum for $what\n")
++      unless $checksum =~ /\A[0-9a-f]{128}\z/;
++    tldie("$0: BIPP package policy: SHA-512 checksum method unavailable\n")
++      unless TeXLive::TLCrypto::setup_checksum_method();
++  }
+ 
+   if (!defined($what)) {
+     return (0, "nothing to unpack");
+@@ -3327,19 +3342,27 @@
+         && -r "$::tl_prefetch_dir/$fn") {
+       rename("$::tl_prefetch_dir/$fn", $containerfile);
+     }
++    # In strict mode, an invalid cached object is fatal. Do not let a
++    # failed unlink in the legacy checker permit extraction.
++    if ($bipp_strict && (-e $containerfile || -l $containerfile)) {
++      tldie("$0: BIPP package policy: invalid cached container for $what\n")
++        unless -f $containerfile && !-l $containerfile && -r $containerfile;
++    }
+     # check for the presence of $what in $tempdir
+-    if (-r $containerfile) {
++    if (!$bipp_strict && -r $containerfile) {
+       check_file_and_remove($containerfile, $checksum, $size);
+     }
+     # if the file is now not present, we can use it
+     if (! -r $containerfile) {
+       # try download the file and put it into temp
+       if (!download_file($what, $containerfile)) {
++        tldie("$0: BIPP package policy: download failed for $what\n") if $bipp_strict;
+         return(0, "downloading did not succeed (download_file failed)");
+       }
+-      # remove false downloads
+-      check_file_and_remove($containerfile, $checksum, $size);
+-      if ( ! -r $containerfile ) {
++      # Strict mode validates the actual file at the extraction boundary.
++      # Retain upstream handling only when strict mode is disabled.
++      check_file_and_remove($containerfile, $checksum, $size) unless $bipp_strict;
++      if (!$bipp_strict && ! -r $containerfile) {
+         return(0, "downloading did not succeed (check_file_and_remove failed)");
+       }
+     }
+@@ -3355,6 +3378,13 @@
+     # we can remove it afterwards
+     $remove_containerfile = 1;
+   }
++  if ($bipp_strict) {
++    tldie("$0: BIPP package policy: invalid downloaded container for $what\n")
++      unless -f $containerfile && !-l $containerfile && -r $containerfile;
++    my $actual = TeXLive::TLCrypto::tlchecksum($containerfile);
++    tldie("$0: BIPP package policy: SHA-512 checksum mismatch or calculation failure for $what\n")
++      unless defined($actual) && $actual eq $checksum;
++  }
+   if (untar($containerfile, $target, $remove_containerfile,
+             $decompressor, @decompressorArgs)) {
+     return (1, "$pkg");

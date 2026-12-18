@@ -1,0 +1,174 @@
+diff --git a/install-tl b/install-tl
+index e9f9274..d723925 100755
+--- a/install-tl
++++ b/install-tl
+@@ -551,6 +551,21 @@ if ($opt_nonadmin and wndws()) {
+   );
+ }
+ 
++# BIPP: strict installation invocations require an explicit release year.
++# Informational invocations above do not use a repository.
++my %bipp_repository_policy;
++if (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1') {
++  my $year = $ENV{'BIPP_TEXLIVE_EXPECTED_YEAR'};
++  tldie("$0: BIPP release policy: invalid expected release year\n")
++    unless defined($year) && $year =~ /\A[0-9]{4}\z/
++      && $year eq "$TeXLive::TLConfig::ReleaseYear";
++  tldie("$0: BIPP release policy: require --verify-downloads and an explicit HTTPS repository\n")
++    unless $opt_verify_downloads && $opt_location =~ m!\Ahttps://!;
++  tldie("$0: BIPP release policy: interactive and in-place installation not supported\n")
++    if $opt_interaction || $opt_in_place || $::opt_select_repository;
++  %bipp_repository_policy = (bipp_expected_year => $year);
++}
++
+ # done with options
+ 
+ 
+@@ -780,6 +795,7 @@ $vars{'tlpdbopt_desktop_integration'} = 0 if $vars{'instopt_portable'};
+ install_warnlines_hook(); # collect warnings in @::WARNLINES
+ info("Installing to: $vars{TEXDIR}\n");
+ 
++$tlpdb->bipp_require_repository_release() if %bipp_repository_policy;
+ if (!$opt_installation) {
+   print STDERR "Not doing installation due to --no-installation, terminating here.\n";
+   exit 0;
+@@ -1055,6 +1071,8 @@ sub update_default_src_doc_install {
+ 
+ 
+ sub do_installation {
++  # BIPP: recheck the actual source DB before any persistent directory writes.
++  $tlpdb->bipp_require_repository_release() if %bipp_repository_policy;
+   if (wndws()) {
+     non_admin() if !$vars{'tlpdbopt_w32_multi_user'};
+   }
+@@ -2034,7 +2052,8 @@ sub load_tlpdb {
+   my $master = $location;
+   info("Loading $master/$TeXLive::TLConfig::InfraLocation/$TeXLive::TLConfig::DatabaseName\n");
+   $tlpdb = TeXLive::TLPDB->new(
+-    root => $master, 'verify' => $opt_verify_downloads);
++    root => $master, 'verify' => $opt_verify_downloads,
++    %bipp_repository_policy);
+   if (!defined($tlpdb)) {
+     my $do_die = 1;
+     # if that failed, and:
+@@ -2054,7 +2073,8 @@ sub load_tlpdb {
+       $::tldownload_server->enable if defined($::tldownload_server);
+       #
+       $tlpdb = TeXLive::TLPDB->new(
+-        root => $master, 'verify' => $opt_verify_downloads);
++        root => $master, 'verify' => $opt_verify_downloads,
++        %bipp_repository_policy);
+       if (!defined($tlpdb)) {
+         tlwarn("Oh well, adding tlnet did not help.\n");
+         tlwarn(<<END_EXPLICIT_MIRROR);
+@@ -2078,6 +2098,11 @@ END_EXPLICIT_MIRROR
+     return 0
+       if $do_die;
+   }
++  if (%bipp_repository_policy) {
++    $tlpdb->bipp_require_repository_release();
++    info("BIPP release policy: authenticated repository release "
++         . $tlpdb->config_release . "\n");
++  }
+   # set the defaults to what is specified in the tlpdb
+   # since we might have loaded values via -init-from-profile,
+   # make sure that we don't overwrite default values
+diff --git a/tlpkg/TeXLive/TLPDB.pm b/tlpkg/TeXLive/TLPDB.pm
+index 1ddb86f..e9c7eb3 100644
+--- a/tlpkg/TeXLive/TLPDB.pm
++++ b/tlpkg/TeXLive/TLPDB.pm
+@@ -135,6 +135,9 @@ sub new {
+     tlps => $params{'tlps'},
+     verified => 0
+   };
++  # BIPP: an explicitly requested release policy belongs to this source DB.
++  $self->{'bipp_expected_year'} = $params{'bipp_expected_year'}
++    if exists($params{'bipp_expected_year'});
+   my $verify = defined($params{'verify'}) ? $params{'verify'} : 0;
+   ddebug("TLPDB new: verify=$verify\n");
+   $_listdir = $params{'listdir'} if defined($params{'listdir'});
+@@ -312,6 +315,17 @@ sub from_file {
+     }
+   }
+   $self->{'media'} = $media;
++  if (exists($self->{'bipp_expected_year'})) {
++    my $year = $self->{'bipp_expected_year'};
++    tldie("$0: BIPP release policy: invalid expected release year\n")
++      unless defined($year) && $year =~ /\A[0-9]{4}\z/
++        && $year eq "$TeXLive::TLConfig::ReleaseYear";
++    tldie("$0: BIPP release policy: require an authenticated HTTPS repository\n")
++      unless $media eq 'NET' && $rootpath =~ m!\Ahttps://!
++        && $path eq "$rootpath/$DatabaseLocation" && $params{'verify'};
++    tldie("$0: BIPP release policy: source database reuse is prohibited\n")
++      if keys %{$self->{'tlps'} || {}};
++  }
+   #
+   # actually load the TLPDB
+   if ($path =~ m;^((https?|ftp)://|file:\/\/*); || $path =~ m;$TeXLive::TLUtils::SshURIRegex;) {
+@@ -392,6 +406,11 @@ END_CYGWIN_WGET_MSG
+       $is_verified = $verified;
+       $self->verification_status($status);
+     }
++    if (exists($self->{'bipp_expected_year'})) {
++      tldie("$0: BIPP release policy: repository database not authenticated\n")
++        unless $is_verified && defined($self->verification_status)
++          && $self->verification_status == $VS_VERIFIED;
++    }
+     open($retfh, "<$tlpdbfile") || die "$0: open($tlpdbfile) failed: $!";
+   } else {
+     if ($params{'verify'} && $media ne 'local_uncompressed') {
+@@ -408,6 +427,11 @@ END_CYGWIN_WGET_MSG
+     my $tlp = TeXLive::TLPOBJ->new;
+     $ret = $tlp->from_fh($retfh,1);
+     if ($ret) {
++      if (exists($self->{'bipp_expected_year'})
++          && $tlp->name eq '00texlive.config'
++          && defined($self->get_package('00texlive.config'))) {
++        tldie("$0: BIPP release policy: duplicate 00texlive.config record\n");
++      }
+       $self->add_tlpobj($tlp);
+       $found++;
+     }
+@@ -420,6 +444,8 @@ END_CYGWIN_WGET_MSG
+   $self->{'verified'} = $is_verified;
+ 
+   close($retfh);
++  $self->bipp_require_repository_release()
++    if exists($self->{'bipp_expected_year'});
+   return($found);
+ }
+ 
+@@ -1470,6 +1496,33 @@ sub config_release {
+   return "";
+ }
+ 
++# BIPP: require one exact release dependency on the verified source DB.
++# This must be called on the actual installation source, not a local DB.
++sub bipp_require_repository_release {
++  my $self = shift;
++  my $year = $self->{'bipp_expected_year'};
++  tldie("$0: BIPP release policy: invalid expected release year\n")
++    unless defined($year) && $year =~ /\A[0-9]{4}\z/
++      && $year eq "$TeXLive::TLConfig::ReleaseYear";
++  tldie("$0: BIPP release policy: repository database not authenticated\n")
++    unless !$self->is_virtual && defined($self->media)
++      && $self->media eq 'NET' && defined($self->root)
++      && $self->root =~ m!\Ahttps://! && $self->is_verified
++      && defined($self->verification_status)
++      && $self->verification_status == $VS_VERIFIED;
++  my $config = $self->get_package('00texlive.config');
++  tldie("$0: BIPP release policy: missing 00texlive.config record\n")
++    unless defined($config);
++  my @release = grep { m!\Arelease(?:/|\z)! } $config->depends;
++  tldie("$0: BIPP release policy: expected exactly one release dependency\n")
++    unless @release == 1;
++  tldie("$0: BIPP release policy: invalid repository release dependency\n")
++    unless $release[0] =~ m!\Arelease/[0-9]{4}\z!;
++  tldie("$0: BIPP release policy: repository release mismatch (expected $year, found $release[0])\n")
++    unless $release[0] eq "release/$year";
++  return 1;
++}
++
+ =pod
+ 
+ =item C<< $tlpdb->config_minrelease >>
