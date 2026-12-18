@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""RI-I06b ordinary-user qualification. No normal installer invocation.
+
+Production CLI rejection is tested without changes; the runtime path is tested
+in private copies with an explicit fixture UID, trust anchor, destination,
+signing key and TLS trust, and an argv/environment observer replacing only the
+normal installer process. The five real patches and syntax checks still run.
+--local-structural-only substitutes transport and GPG as well, and is NOT
+qualification evidence.
+"""
+import argparse
+import hashlib
+import http.server
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import signal
+import ssl
+import subprocess
+import tempfile
+import threading
+import time
+
+KEY_PIN = "2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877"
+MANIFEST_PIN = "0bdf2fac04e2f9b60d4434c1a7f589d45fc7a52ca1470d1f650a8dc5a26bc3fa"
+PROFILE_PIN = "a38a9d578dbd232b0e986dc200abeaef9fe5ab3668286a2a533d4d1cc6c289dd"
+VALIDATOR_PIN = "3ce757a6a68b0375c80338b7dfbd11c1196309c64051c9af436fd52a74a8f647"
+ARCHIVE_SHA = "07115a75dbcf510c0fc4b994f96ea72d83cdd427e5f5b1762be93611790613ac88b79f611dbcbf1855d6dfe105cb70e374272d4b4a7b5519a9caf8d88f2f22fe"
+NAME = "install-tl-unx.tar.gz"
+PASS = "PASS: authenticated installation preflight completed"
+GATE = "BIPP installation gate: approved profile and destination validated"
+STOP = "Not doing installation due to --no-installation, terminating here."
+CLEAN = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
+FLAGS = ["--no-interaction", "--verify-downloads", "--no-persistent-downloads",
+         "--no-prefetch", "--no-continue", "--no-installation",
+         "--bipp-installation-preflight-only"]
+FINAL = {
+    "install-tl": "3949c9e4e174631a63a99c863a863da2a2578c1962afcb252834138444a5ea10",
+    "tlpkg/TeXLive/TLCrypto.pm": "0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd",
+    "tlpkg/TeXLive/TLConfig.pm": "ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e",
+    "tlpkg/TeXLive/TLPDB.pm": "a7a21ca7ea54418539aee0a95671150170aa00093cb2c9c2cf714a1145c42c90",
+    "tlpkg/TeXLive/TLUtils.pm": "9036d0c9cf4ce66c3324cc151e30ae0c90c605b37c2948af0238a474da96fa23",
+}
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def once(s, old, new):
+    if s.count(old) != 1:
+        raise RuntimeError("unexpected instrumentation anchor: " + old)
+    return s.replace(old, new, 1)
+
+def cmd(argv, env=CLEAN, **kwargs):
+    return subprocess.run([str(x) for x in argv], env=env, check=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          timeout=90, **kwargs).stdout
+
+def inventory():
+    return {p for p in Path("/tmp").glob("bipp-texlive-bootstrap.*")
+            if p.is_dir() and p.stat().st_uid == os.getuid()}
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        self.server.requests.append(self.path)
+        super().do_GET()
+    def log_message(self, *args):
+        pass
+
+OBSERVER = r"""
+import hashlib, json, os, pathlib, signal, stat, sys, time
+record, behavior, prefix, args = sys.argv[1:]
+argv = json.loads(args)
+cwd = pathlib.Path.cwd()
+profile = pathlib.Path(argv[-1])
+work = profile.parent.parent
+helper = cwd / "bipp/validate-texlive-destination.py"
+def info(path):
+    st = path.stat()
+    return [hashlib.sha256(path.read_bytes()).hexdigest(), st.st_size,
+            stat.S_IMODE(st.st_mode), st.st_uid, st.st_nlink]
+data = dict(argv=argv, env=dict(os.environ), cwd=str(cwd), pid=os.getpid(),
+            profile=info(profile), helper=info(helper), stdin=os.read(0, 1).hex(),
+            dirs={str(p.relative_to(work)): stat.S_IMODE(p.stat().st_mode)
+                  for p in (work, work/"home", work/"tmp", work/"xdg",
+                            work/"gnupg", work/"profile", work/"inputs",
+                            work/"patches", cwd/"bipp")},
+            sources={n: hashlib.sha256((cwd/n).read_bytes()).hexdigest()
+                     for n in ("install-tl", "tlpkg/TeXLive/TLCrypto.pm",
+                               "tlpkg/TeXLive/TLConfig.pm", "tlpkg/TeXLive/TLPDB.pm",
+                               "tlpkg/TeXLive/TLUtils.pm")},
+            manifest=info(work/"inputs/texlive-authorized-signers.conf"))
+pathlib.Path(record).write_text(json.dumps(data))
+if behavior == "wait":
+    while True:
+        time.sleep(0.1)
+if behavior == "exit":
+    raise SystemExit(42)
+if behavior == "child-term":
+    os.kill(os.getpid(), signal.SIGTERM)
+if behavior == "child-int":
+    os.kill(os.getpid(), signal.SIGINT)
+if behavior == "prefix":
+    pathlib.Path(prefix).mkdir()
+if behavior != "missing-gate":
+    print("BIPP installation gate: approved profile and destination validated")
+if behavior != "missing-stop":
+    print("Not doing installation due to --no-installation, terminating here.")
+"""
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--image-dir", type=Path, required=True)
+    ap.add_argument("--archive", type=Path, required=True)
+    ap.add_argument("--local-structural-only", action="store_true")
+    a = ap.parse_args()
+    if os.geteuid() == 0 or os.uname().machine != "x86_64":
+        raise SystemExit("Ordinary Linux x86-64 user required; never use sudo")
+    if hashlib.sha512(a.archive.read_bytes()).hexdigest() != ARCHIVE_SHA:
+        raise SystemExit("Unexpected reference archive digest")
+    image = a.image_dir.resolve(strict=True)
+    original_path = image / "install-texlive.sh"
+    original = original_path.read_text()
+    initial = inventory()
+    n = 0
+    def report(label, check, out=""):
+        nonlocal n
+        n += 1
+        print(f'{"ok" if check else "not ok"} {n} - {label}', flush=True)
+        if not check:
+            print(out, flush=True)
+            raise RuntimeError(label)
+    with tempfile.TemporaryDirectory(prefix="bipp-runtime-tests-") as tmp:
+        root = Path(tmp)
+        repo = root/"repository"; repo.mkdir(mode=0o700)
+        shutil.copyfile(a.archive, repo/NAME)
+        checksum = repo/(NAME+".sha512")
+        checksum.write_text(ARCHIVE_SHA+"  "+NAME+"\n")
+        signer = root/"signer"; signer.mkdir(mode=0o700)
+        signenv = dict(CLEAN, HOME=str(root), GNUPGHOME=str(signer))
+        server = None
+        try:
+            if a.local_structural_only:
+                fpr = "A"*40
+                pub = b"structural fixture only\n"
+                (repo/(NAME+".sha512.asc")).write_bytes(b"structural fixture only\n")
+                url = "https://127.0.0.1:1"
+                print("# LOCAL STRUCTURAL ONLY: transport and GnuPG substituted; NOT qualification")
+            else:
+                gp = ["gpg", "--no-options", "--homedir", signer, "--batch", "--yes"]
+                cmd(gp+["--pinentry-mode", "loopback", "--passphrase", "",
+                        "--quick-generate-key", "RI-I06b fixture <test@example.invalid>",
+                        "rsa2048", "sign", "0"], signenv)
+                listing = cmd(gp+["--with-colons", "--list-keys"], signenv).decode()
+                fpr = next(l.split(":")[9] for l in listing.splitlines() if l.startswith("fpr:"))
+                pub = cmd(gp+["--export", fpr], signenv)
+                cmd(gp+["--pinentry-mode", "loopback", "--passphrase", "",
+                        "--local-user", fpr+"!", "--armor", "--detach-sign",
+                        "--output", repo/(NAME+".sha512.asc"), checksum], signenv)
+                cert = root/"cert.pem"; secret = root/"tls.key"
+                cmd(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2",
+                     "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+                     "-keyout", secret, "-out", cert])
+                server = http.server.ThreadingHTTPServer(("127.0.0.1", 0),
+                    lambda *v, **kw: Handler(*v, directory=str(repo), **kw))
+                server.requests = []
+                context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                context.load_cert_chain(cert, secret)
+                server.socket = context.wrap_socket(server.socket, server_side=True)
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+                url = f"https://127.0.0.1:{server.server_port}"
+            manifest = (fpr+" "+fpr+"\n").encode()
+            mhash = hashlib.sha256(manifest).hexdigest()
+            observer = root/"observer.py"; observer.write_text(OBSERVER)
+            mode = "--installation-preflight-only"
+            def invoke(script, args, env=CLEAN, sig=None, record=None):
+                before = inventory()
+                requests_before = len(server.requests) if server else 0
+                p = subprocess.Popen(["/bin/bash", "--noprofile", "--norc", str(script), *args],
+                                     cwd=root, env=env, start_new_session=True,
+                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                     stderr=subprocess.STDOUT)
+                try:
+                    if sig is not None:
+                        deadline = time.monotonic()+60
+                        while not record.exists() and p.poll() is None and time.monotonic()<deadline:
+                            time.sleep(.05)
+                        if not record.exists():
+                            raise RuntimeError("observer was not reached")
+                        os.kill(p.pid, sig)
+                    out = p.communicate(timeout=90)[0].decode(errors="replace")
+                except BaseException:
+                    if p.poll() is None:
+                        p.terminate()
+                        try: p.communicate(timeout=10)
+                        except subprocess.TimeoutExpired:
+                            p.kill(); p.communicate()
+                    raise
+                if inventory() != before:
+                    raise RuntimeError("bootstrap workspace inventory changed: "+out)
+                req = server.requests[requests_before:] if server else []
+                return p.returncode, out, req
+            # Direct production CLI tests, without any source modifications.
+            for label, args, match in [
+                ("missing arguments", [], "Usage:"),
+                ("normal installation prohibited", ["--install","2026",url], "Unsupported operating mode"),
+                ("alternate production mode prohibited", ["--installation","2026",url], "Unsupported operating mode"),
+                ("extra arguments prohibited", [mode,"2026",url,"--installation"], "Usage:"),
+                ("unsupported year", [mode,"2027",url], "Only the qualified 2026"),
+                ("HTTP rejected", [mode,"2026","http://127.0.0.1"], "Invalid HTTPS"),
+                ("credentials rejected", [mode,"2026","https://user@host"], "Invalid HTTPS"),
+                ("query rejected", [mode,"2026","https://host/path?q=x"], "Invalid HTTPS"),
+                ("unprivileged execution rejected", [mode,"2026",url], "effective UID 0"),
+            ]:
+                rc,out,req=invoke(original_path,args)
+                report("CI-Q02/03: "+label, rc!=0 and match in out and not req and PASS not in out,out)
+            trusted = root/"trusted"; trusted.mkdir(mode=0o700)
+            inputs=["keys/texlive.gpg","keys/texlive-authorized-signers.conf",
+                    "texlive.profile.in","render-texlive-profile.py",
+                    "validate-texlive-destination.py"] + [
+                    "patches/"+p.name for p in sorted((image/"patches").glob("texlive-enforce-*.patch"))]
+            if len(inputs)!=10: raise RuntimeError("unexpected patch inventory")
+            def testcase(label, *, behavior="ok", mutate=None, fault=None,
+                         extra=None, direct=False, sig=None, expected=0, diagnostic=None):
+                case=trusted/f"case-{n+1:03d}"; case.mkdir(mode=0o700)
+                dest=case/"image"; dest.mkdir(mode=0o700)
+                for path in inputs:
+                    dst=dest/path; dst.parent.mkdir(mode=0o700,exist_ok=True)
+                    if path==inputs[0]: dst.write_bytes(pub)
+                    elif path==inputs[1]: dst.write_bytes(manifest)
+                    else: shutil.copyfile(image/path,dst)
+                    dst.chmod(0o600)
+                script=dest/"install-texlive.sh"; prefix=case/"forbidden-prefix"
+                record=case/"record.json"
+                s=once(original,"(( EUID == 0 ))",f"(( EUID == {os.getuid()} ))")
+                if not direct:
+                    s=once(s,"uid = 0",f"uid = {os.getuid()}")
+                    # Test-only anchor: absolute path is still checked, and
+                    # every component under this trusted fixture is walked.
+                    parts=trusted.parts[1:]
+                    s=once(s,'fd = os.open("/", directory_flags)',
+                        f'assert parts[:{len(parts)}] == {list(parts)!r}\n    parts = parts[{len(parts)}:]\n    fd = os.open({str(trusted)!r}, directory_flags)')
+                s=once(s,"prefix=/usr/local/texlive","prefix="+shlex.quote(str(prefix)))
+                s=once(s,KEY_PIN,hashlib.sha256(pub).hexdigest())
+                s=once(s,MANIFEST_PIN,mhash)
+                if a.local_structural_only:
+                    start=next(l for l in s.splitlines() if l.startswith("    curl --disable"))
+                    s=once(s,start,"    cp -- "+shlex.quote(str(repo))+'/"$file" "$file"')
+                    s=once(s,'gpg --no-options --batch --no-auto-key-retrieve --no-auto-key-import --import "$key"',"true")
+                    start=next(l for l in s.splitlines() if l.startswith("gpg --no-options") and "--verify" in l)
+                    s=once(s,start,"printf '%s\\n' "+shlex.quote(f"[GNUPG:] VALIDSIG {fpr} 2026-12-18 1 0 4 0 1 10 00 {fpr}")+" > signature.status")
+                    s=once(s,'gpgconf --homedir "$work/gnupg" --kill all || {',"true || {")
+                else:
+                    s=once(s,"curl --disable --max-filesize","curl --disable --cacert "+shlex.quote(str(cert))+" --max-filesize")
+                replacement=("process = subprocess.Popen([sys.executable, '-I', "+repr(str(observer))+
+                             ", "+repr(str(record))+", "+repr(behavior)+", "+repr(str(prefix))+
+                             ", __import__('json').dumps(argv)], env=env, cwd=installer,")
+                s=once(s,"process = subprocess.Popen(argv, env=env, cwd=installer,",replacement)
+                if fault:
+                    anchor, insert=fault
+                    s=once(s,anchor,insert+"\n"+anchor)
+                script.write_text(s); script.chmod(0o700)
+                if mutate: mutate(dest,prefix,script)
+                rc,out,req=invoke(script,[mode,"2026",url], dict(CLEAN,**(extra or {})),sig,record)
+                success=expected==0
+                good=(rc==expected if isinstance(expected,int) else rc!=0)
+                good=good and (PASS in out)==success and (not diagnostic or diagnostic in out)
+                if record.exists():
+                    data=json.loads(record.read_text())
+                    work=Path(data["argv"][-1]).parent.parent
+                    expect_env=dict(CLEAN, HOME=str(work/"home"), TMPDIR=str(work/"tmp"),
+                          XDG_CONFIG_HOME=str(work/"xdg"), GNUPGHOME=str(work/"gnupg"),
+                          TL_GNUPGHOME=str(work/"gnupg"), TL_GNUPG="/usr/bin/gpg",
+                          TL_GNUPGARGS="--no-options --batch --no-tty --no-auto-key-retrieve --no-auto-key-import --lock-never",
+                          BIPP_TEXLIVE_REQUIRE_VERIFICATION="1", BIPP_TEXLIVE_EXPECTED_YEAR="2026",
+                          BIPP_TEXLIVE_AUTHORIZED_SIGNERS=str(work/"inputs/texlive-authorized-signers.conf"),
+                          TEXLIVE_DOWNLOADER="curl", TEXLIVE_INSTALL_NO_RESUME="1")
+                    cwd=Path(data["cwd"])
+                    expect_argv=["/usr/bin/perl",str(cwd/"install-tl"),*FLAGS,"--repository",url,
+                                 "--profile",str(work/"profile/texlive.profile")]
+                    good=good and data["argv"]==expect_argv and data["env"]==expect_env
+                    good=good and data["profile"]==[PROFILE_PIN,705,0o600,os.getuid(),1]
+                    good=good and data["helper"]==[VALIDATOR_PIN,10056,0o600,os.getuid(),1]
+                    good=good and data["manifest"]==[mhash,len(manifest),0o600,os.getuid(),1]
+                    good=good and data["stdin"]=="" and set(data["dirs"].values())=={0o700}
+                    good=good and data["sources"]==FINAL and not work.exists()
+                    good=good and cwd.parent==work/"extracted"
+                    try: os.kill(data["pid"],0)
+                    except ProcessLookupError: pass
+                    else: good=False
+                    if server: good=good and req==["/"+NAME,"/"+NAME+".sha512","/"+NAME+".sha512.asc"]
+                    good=good and (prefix.exists()==(behavior=="prefix"))
+                    if behavior=="prefix": prefix.rmdir()
+                    good=good and out.count("Source integrity checkpoint:")==8
+                else:
+                    good=good and not success and behavior=="ok"
+                    if fault is None: good=good and not req
+                report(label,good,out+("\n"+record.read_text() if record.exists() else ""))
+            testcase("CI-Q03: actual root ownership policy rejects unprivileged source",
+                     direct=True,expected=None,diagnostic="requires root on Linux")
+            for var in ("BASH_ENV","TEXLIVE_INSTALL_NO_DISKCHECK","TL_GNUPGHOME","HOME","CURL_CA_BUNDLE"):
+                # BASH_ENV nonexisting path does not execute any code.
+                testcase("CI-Q03: contaminated "+var,extra={var:"/nonexistent"},expected=None,
+                         diagnostic="clean launch environment")
+            testcase("CI-Q03: uncontrolled PATH",extra={"PATH":"/bin"},expected=None,
+                     diagnostic="controlled PATH")
+            def symlink_script(d,p,s):
+                target=d/"alternate.sh"; s.rename(target); s.symlink_to(target)
+            def symlink_ancestor(d,p,s):
+                target=d.with_name("alternate-image"); d.rename(target); d.symlink_to(target)
+            testcase("CI-Q03: symlink bootstrap refused",mutate=symlink_script,
+                     expected=None,diagnostic="runtime input policy")
+            testcase("CI-Q03: symlink source ancestor refused",mutate=symlink_ancestor,
+                     expected=None,diagnostic="runtime input policy")
+            testcase("CI-Q03: existing destination",mutate=lambda d,p,s:p.mkdir(),
+                     expected=None,diagnostic="prefix already exists")
+            testcase("CI-Q03: dangling destination symlink",mutate=lambda d,p,s:p.symlink_to(p.parent/"absent"),
+                     expected=None,diagnostic="prefix already exists")
+            testcase("CI-Q03: writable source ancestor",mutate=lambda d,p,s:d.chmod(0o770),
+                     expected=None,diagnostic="untrusted directory")
+            testcase("CI-Q03: group writable script",mutate=lambda d,p,s:s.chmod(0o720),
+                     expected=None,diagnostic="untrusted file")
+            for path in inputs:
+                testcase("CI-Q04: missing "+path,mutate=lambda d,p,s,x=path:(d/x).unlink(),
+                         expected=None,diagnostic="runtime input policy")
+                testcase("CI-Q04: modified "+path,mutate=lambda d,p,s,x=path:(d/x).write_bytes(b"changed"),
+                         expected=None,diagnostic="SHA-256 mismatch")
+            for kind in ("symlink","hardlink","fifo","writable"):
+                def change(d,p,s,k=kind):
+                    x=d/"texlive.profile.in"
+                    if k=="writable": x.chmod(0o622); return
+                    target=d/"copy"; x.rename(target)
+                    if k=="symlink": x.symlink_to(target)
+                    elif k=="hardlink": os.link(target,x)
+                    else: os.mkfifo(x)
+                testcase("CI-Q04: template "+kind,mutate=change,expected=None,
+                         diagnostic="runtime input policy")
+            anchor="# Provision exactly the pinned helper at the gate's fixed location."
+            testcase("CI-Q05: corrupted private rendered profile",fault=(anchor,'printf x >> "$profile"'),
+                     expected=None,diagnostic="runtime profile or validator")
+            testcase("CI-Q05: incorrect rendered profile mode",fault=(anchor,'chmod 0644 "$profile"'),
+                     expected=None,diagnostic="runtime profile or validator")
+            testcase("CI-Q05: corrupted private validator",fault=(anchor,'printf x >> "$work/inputs/validate-texlive-destination.py"'),
+                     expected=None,diagnostic="runtime profile or validator")
+            testcase("CI-Q05: existing installer bipp entry",fault=(anchor,'mkdir "$installer/bipp"'),
+                     expected=None,diagnostic="runtime profile or validator")
+            testcase("CI-Q05: renderer rejects mutated template snapshot",fault=('profile=$work/profile/texlive.profile','printf x >> "$work/inputs/texlive.profile.in"'),
+                     expected=None,diagnostic="ERROR: BIPP profile:")
+            testcase("CI-Q05: final source changes before invocation",fault=("verify_sources runtime-ready",'printf x >> "$installer/install-tl"'),
+                     expected=None,diagnostic="FAILED")
+            testcase("CI-Q04/06: original inputs changed after private snapshots; runtime uses snapshots",
+                     fault=('    key=$work/inputs/texlive.gpg',
+                            '    for input in "$image_dir"/keys/* "$image_dir"/patches/* '
+                            '"$image_dir"/texlive.profile.in "$image_dir"/render-texlive-profile.py '
+                            '"$image_dir"/validate-texlive-destination.py; do printf x >> "$input"; done'))
+            testcase("CI-Q06: exact argv, environment, profile, validator and source hashes")
+            for behavior,rc,diagnostic in [
+                ("exit",42,None),("child-term",143,None),("child-int",130,None),
+                ("missing-gate",1,"did not report completed"),
+                ("missing-stop",1,"did not report completed"),
+                ("prefix",1,"prefix appeared")]:
+                testcase("CI-Q07/08: "+behavior,behavior=behavior,expected=rc,diagnostic=diagnostic)
+            for sig in (signal.SIGINT,signal.SIGTERM):
+                testcase("CI-Q07/09: parent "+sig.name+" forwarded and cleanup",
+                         behavior="wait",sig=sig,expected=128+sig)
+            testcase("CI-Q09: final positive control and workspace cleanup")
+            report("CI-Q09: no bootstrap workspaces remain",inventory()==initial)
+        finally:
+            if server:
+                server.shutdown(); server.server_close()
+            if not a.local_structural_only:
+                cmd(["gpgconf","--homedir",signer,"--kill","all"],signenv)
+    print(f"1..{n}")
+    print(f"# {n}/{n} passed; "+("LOCAL STRUCTURAL ONLY; NOT qualification" if a.local_structural_only else
+          "signed HTTPS fixture; no normal installer invocation; no privileged execution"))
+
+if __name__=="__main__":
+    main()

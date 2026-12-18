@@ -1,18 +1,45 @@
 #!/usr/bin/env bash
-# OSQ-03.4d.1 / RI-I06a: authenticated five-patch preparation only.
+# OSQ-03.4d.1 / RI-I06b: authenticated preparation and read-only installation preflight.
 set -euo pipefail
 umask 077
 export LC_ALL=C
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-[[ $# == 3 && $1 == --prepare-only ]] || fail 'Usage: install-texlive.sh --prepare-only YEAR HTTPS_REPOSITORY'
+[[ $# == 3 ]] || fail 'Usage: install-texlive.sh {--prepare-only|--installation-preflight-only} YEAR HTTPS_REPOSITORY'
+mode=$1
+[[ $mode == --prepare-only || $mode == --installation-preflight-only ]] ||
+    fail 'Unsupported operating mode'
+runtime=0
+[[ $mode != --installation-preflight-only ]] || runtime=1
 year=$2
 repository=${3%/}
 [[ $year == 2026 ]] || fail 'Only the qualified 2026 patch baseline is supported'
 [[ $repository =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]+)?$ ]] || fail 'Invalid HTTPS repository URL'
+# The privileged branch is entered only from an externally clean, trusted
+# launch (env -i ... /bin/bash --noprofile --norc ABSOLUTE_SCRIPT).
+# A check here cannot undo shell/loader startup that already happened.
+prefix=/usr/local/texlive
+if (( runtime )); then
+    (( EUID == 0 )) || fail 'Installation preflight requires effective UID 0'
+    [[ $PATH == /usr/bin:/bin ]] || fail 'Installation preflight requires the controlled PATH'
+    while IFS= read -r name; do
+        case "$name" in PATH|LC_ALL|PWD|SHLVL|_) ;;
+            *) fail "Installation preflight requires a clean launch environment: $name" ;;
+        esac
+    done < <(compgen -e)
+    [[ ${BASH_SOURCE[0]} == /* ]] || fail 'Installation preflight requires an absolute bootstrap path'
+    [[ ! -e $prefix && ! -L $prefix ]] || fail 'Production installation prefix already exists'
+    # Do not inherit the caller's working directory.
+    cd /
+fi
 for utility in curl gpg gpgconf git perl python3 sha256sum sha512sum mktemp rm dirname mkdir; do
     command -v "$utility" >/dev/null || fail "Missing utility: $utility"
 done
-image_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+if (( runtime )); then
+    # Do not resolve away symlinks before checking the trusted ancestry.
+    image_dir=${BASH_SOURCE[0]%/*}
+else
+    image_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+fi
 key=$image_dir/keys/texlive.gpg
 manifest=$image_dir/keys/texlive-authorized-signers.conf
 # Exact accepted patch order and bytes (RI-DD-06).
@@ -30,14 +57,27 @@ patch_hashes=(
     975d102b2f9978ac794d643701768de589c326db9ae81a2274f67f5c467431ec
     7185d77716e28e0e67059003918703552884099f1d15afc5bece0eb0a230c8fd
 )
-for file in "$key" "$manifest"; do
-    [[ -f $file && -r $file ]] || fail "Missing controlled file: $file"
-done
-printf '%s  %s\n' 2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877 "$key" | sha256sum -c -
+key_hash=2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877
+manifest_hash=0bdf2fac04e2f9b60d4434c1a7f589d45fc7a52ca1470d1f650a8dc5a26bc3fa
+template_hash=7e23ccf0ac260eaff6096f3cd04470cee4a65e4a7761e1776f3e6a7bec7160ff
+renderer_hash=0bdd7610cf231882a59331ee7ca985760e7b9a45f31e6779640d569cd73e2c58
+validator_hash=3ce757a6a68b0375c80338b7dfbd11c1196309c64051c9af436fd52a74a8f647
+profile_hash=a38a9d578dbd232b0e986dc200abeaef9fe5ab3668286a2a533d4d1cc6c289dd
+if (( ! runtime )); then
+    # Preserve the accepted prepare-only interface and fixture policy.
+    for file in "$key" "$manifest"; do
+        [[ -f $file && -r $file ]] || fail "Missing controlled file: $file"
+    done
+    printf '%s  %s\n' "$key_hash" "$key" | sha256sum -c -
+fi
 work=$(mktemp -d /tmp/bipp-texlive-bootstrap.XXXXXXXX)
 cleanup() {
     local rc=$?
     trap - EXIT
+    if (( runtime )) && [[ -e $prefix || -L $prefix ]]; then
+        printf 'ERROR: production prefix appeared during read-only preflight; not removing it\n' >&2
+        if (( rc == 0 )); then rc=1; fi
+    fi
     if [[ -d $work/gnupg ]]; then
         gpgconf --homedir "$work/gnupg" --kill all || {
             printf 'ERROR: isolated GnuPG cleanup failed\n' >&2
@@ -51,9 +91,122 @@ cleanup() {
     exit "$rc"
 }
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+runtime_pid=
+runtime_launching=0
+runtime_previous_pid=
+interrupt() {
+    local rc=$1 pid=$runtime_pid
+    trap '' INT TERM
+    # The background supervisor forwards termination to its child process
+    # group, waits/reaps, and only then permits workspace cleanup.
+    if (( runtime_launching )) && [[ -z $pid ]]; then
+        pid=${!:-}
+        [[ $pid != "$runtime_previous_pid" ]] || pid=
+    fi
+    if [[ -n $pid ]]; then
+        kill -TERM "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    fi
+    exit "$rc"
+}
+trap 'interrupt 130' INT
+trap 'interrupt 143' TERM
 trap 'printf "ERROR: bootstrap failed at line %s\n" "$LINENO" >&2' ERR
+if (( runtime )); then
+    # RI-DD-10/11: walk the trusted source ancestry by directory descriptors.
+    # Snapshot all controlled inputs before any network activity. In particular,
+    # the root execution path must not later reopen checkout-owned key material,
+    # the signer manifest or helper scripts.
+    /usr/bin/python3 -I - "${BASH_SOURCE[0]}" "$work" \
+        "$key_hash" "$manifest_hash" "$template_hash" "$renderer_hash" "$validator_hash" \
+        "${patch_names[@]}" "${patch_hashes[@]}" <<'PYCODE'
+import hashlib, os, pathlib, stat, sys
+script, work, key, manifest, template, renderer, validator, *patches = sys.argv[1:]
+uid = 0
+directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+file_flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+def check_directory(fd, label):
+    st = os.fstat(fd)
+    if st.st_uid != uid or st.st_mode & 0o022:
+        raise ValueError("untrusted directory ownership or permissions: " + label)
+def check_file(fd, label):
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode) or st.st_uid != uid or st.st_nlink != 1 or st.st_mode & 0o7022:
+        raise ValueError("untrusted file type, owner, link count or permissions: " + label)
+def components(path):
+    if not path.startswith("/") or any(c in ("", ".", "..") for c in path[1:].split("/")):
+        raise ValueError("bootstrap path must be canonical and absolute")
+    if any(ord(c) < 32 or ord(c) == 127 for c in path):
+        raise ValueError("bootstrap path contains control characters")
+    return path[1:].split("/")
+def open_source(parts):
+    fd = os.open("/", directory_flags)
+    try:
+        check_directory(fd, "/")
+        for part in parts:
+            next_fd = os.open(part, directory_flags, dir_fd=fd)
+            os.close(fd)
+            fd = next_fd
+            check_directory(fd, part)
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+def snapshot(parent, source, target, expected):
+    parts = source.split("/")
+    fd = os.dup(parent)
+    try:
+        for part in parts[:-1]:
+            next_fd = os.open(part, directory_flags, dir_fd=fd)
+            os.close(fd)
+            fd = next_fd
+            check_directory(fd, part)
+        with os.fdopen(os.open(parts[-1], file_flags, dir_fd=fd), "rb") as stream:
+            check_file(stream.fileno(), source)
+            data = stream.read(1048577)
+        if len(data) > 1048576 or hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError("controlled input SHA-256 mismatch or size limit exceeded: " + source)
+        with (pathlib.Path(work) / target).open("xb") as stream:
+            stream.write(data)
+        print("Verified runtime input: " + source)
+    finally:
+        os.close(fd)
+try:
+    if sys.platform != "linux" or os.uname().machine != "x86_64" or os.geteuid() != uid:
+        raise ValueError("installation preflight requires root on Linux x86-64")
+    parts = components(script)
+    if parts[-1] != "install-texlive.sh":
+        raise ValueError("unexpected bootstrap basename")
+    parent = open_source(parts[:-1])
+    try:
+        with os.fdopen(os.open(parts[-1], file_flags, dir_fd=parent), "rb") as stream:
+            check_file(stream.fileno(), script)
+        private = os.stat(work, follow_symlinks=False)
+        if not stat.S_ISDIR(private.st_mode) or private.st_uid != uid or stat.S_IMODE(private.st_mode) != 0o700:
+            raise ValueError("runtime workspace must be private and owned by effective UID")
+        for name in ("inputs", "patches"):
+            (pathlib.Path(work) / name).mkdir(mode=0o700)
+        entries = [
+            ("keys/texlive.gpg", "inputs/texlive.gpg", key),
+            ("keys/texlive-authorized-signers.conf", "inputs/texlive-authorized-signers.conf", manifest),
+            ("texlive.profile.in", "inputs/texlive.profile.in", template),
+            ("render-texlive-profile.py", "inputs/render-texlive-profile.py", renderer),
+            ("validate-texlive-destination.py", "inputs/validate-texlive-destination.py", validator),
+        ]
+        if len(patches) != 10:
+            raise ValueError("invalid controlled patch inventory")
+        entries.extend(("patches/" + name, "patches/" + name, digest)
+                       for name, digest in zip(patches[:5], patches[5:]))
+        for source, target, digest in entries:
+            snapshot(parent, source, target, digest)
+    finally:
+        os.close(parent)
+except (OSError, ValueError) as exc:
+    raise SystemExit("ERROR: runtime input policy: " + str(exc))
+PYCODE
+    key=$work/inputs/texlive.gpg
+    manifest=$work/inputs/texlive-authorized-signers.conf
+else
 # Copy and authenticate patches before any network activity. Apply only the
 # verified private snapshots, not files reopened from the checkout.
 mkdir -m 700 "$work/patches"
@@ -77,8 +230,13 @@ except (OSError, ValueError) as exc:
     raise SystemExit("ERROR: controlled patch " + pathlib.Path(source).name + ": " + str(exc))
 PYCODE
 done
+fi
 mkdir -m 700 "$work/home" "$work/gnupg"
 export HOME=$work/home GNUPGHOME=$work/gnupg
+if (( runtime )); then
+    mkdir -m 700 "$work/tmp" "$work/xdg" "$work/profile"
+    export TMPDIR=$work/tmp XDG_CONFIG_HOME=$work/xdg
+fi
 unset GPG_AGENT_INFO TL_GNUPG TL_GNUPGHOME TL_GNUPGARGS TEXLIVE_DOWNLOAD_PROGRAM TEXLIVE_DOWNLOAD_ARGS
 cd "$work"
 archive=install-tl-unx.tar.gz
@@ -231,4 +389,155 @@ for file in "${source_files[@]}"; do
     perl -I tlpkg -c "$file"
 done
 verify_sources final
-printf 'PASS: authenticated installer prepared for requested release %s; five patches verified; repository year not yet verified; no normal installation invocation\n' "$year"
+if (( ! runtime )); then
+    printf 'PASS: authenticated installer prepared for requested release %s; five patches verified; repository year not yet verified; no normal installation invocation\n' "$year"
+    exit 0
+fi
+
+# RI-DD-09/10: use the already authenticated and completely patched tree.
+# Render only the pinned approved profile, outside the installer tree.
+installer=$PWD
+profile=$work/profile/texlive.profile
+printf '\n--- Render controlled installation profile ---\n'
+/usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C HOME="$HOME" TMPDIR="$TMPDIR" \
+    XDG_CONFIG_HOME="$XDG_CONFIG_HOME" /usr/bin/python3 -I \
+    "$work/inputs/render-texlive-profile.py" --year "$year" \
+    --template "$work/inputs/texlive.profile.in" --output "$profile"
+# Provision exactly the pinned helper at the gate's fixed location.
+# Never reuse any upstream bipp directory, including a symlink.
+/usr/bin/python3 -I - "$installer" "$work" "$profile_hash" "$validator_hash" <<'PYCODE'
+import hashlib, os, pathlib, stat, sys
+installer, work, profile_hash, validator_hash = sys.argv[1:]
+def checked(path, expected, length, exact_mode=None):
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        st = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid() or st.st_nlink != 1
+                or st.st_size != length or st.st_mode & 0o7022
+                or (exact_mode is not None and stat.S_IMODE(st.st_mode) != exact_mode)):
+            raise ValueError("invalid file metadata: " + str(path))
+        data = stream.read(length + 1)
+    if len(data) != length or hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("SHA-256 mismatch: " + str(path))
+    return data
+try:
+    checked(pathlib.Path(work) / "profile/texlive.profile", profile_hash, 705, 0o600)
+    data = checked(pathlib.Path(work) / "inputs/validate-texlive-destination.py",
+                   validator_hash, 10056)
+    directory = pathlib.Path(installer) / "bipp"
+    directory.mkdir(mode=0o700)
+    helper = directory / "validate-texlive-destination.py"
+    with helper.open("xb") as stream:
+        stream.write(data)
+    checked(helper, validator_hash, 10056)
+    print("Verified rendered profile and provisioned destination validator")
+except (OSError, ValueError) as exc:
+    raise SystemExit("ERROR: runtime profile or validator: " + str(exc))
+PYCODE
+verify_sources runtime-ready
+[[ ! -e $prefix && ! -L $prefix ]] || fail 'Production installation prefix already exists'
+
+# RI-DD-12: invoke only the qualified observational mode. Supervise the
+# installer as a separate process group; never release the private workspace
+# while the child is running. No generic passthrough arguments or environment.
+printf '\n--- Controlled installation preflight ---\n'
+runtime_previous_pid=${!:-}
+runtime_launching=1
+/usr/bin/python3 -I - "$work" "$installer" "$profile" "$repository" <<'PYCODE' &
+import os, pathlib, signal, subprocess, sys, time
+work, installer, profile, repository = sys.argv[1:]
+env = {
+    "PATH": "/usr/bin:/bin", "LC_ALL": "C",
+    "HOME": work + "/home", "TMPDIR": work + "/tmp",
+    "XDG_CONFIG_HOME": work + "/xdg", "GNUPGHOME": work + "/gnupg",
+    "TL_GNUPGHOME": work + "/gnupg", "TL_GNUPG": "/usr/bin/gpg",
+    "TL_GNUPGARGS": "--no-options --batch --no-tty --no-auto-key-retrieve --no-auto-key-import --lock-never",
+    "BIPP_TEXLIVE_REQUIRE_VERIFICATION": "1", "BIPP_TEXLIVE_EXPECTED_YEAR": "2026",
+    "BIPP_TEXLIVE_AUTHORIZED_SIGNERS": work + "/inputs/texlive-authorized-signers.conf",
+    "TEXLIVE_DOWNLOADER": "curl", "TEXLIVE_INSTALL_NO_RESUME": "1",
+}
+argv = [
+    "/usr/bin/perl", installer + "/install-tl",
+    "--no-interaction", "--verify-downloads", "--no-persistent-downloads",
+    "--no-prefetch", "--no-continue", "--no-installation",
+    "--bipp-installation-preflight-only", "--repository", repository,
+    "--profile", profile,
+]
+# Keep the child's output in private storage to avoid a blocked pipe if a
+# descendant retains a descriptor. Replay it after the child has exited.
+requested = None
+def interrupted(signum, frame):
+    global requested
+    if requested is None:
+        requested = signum
+for signum in (signal.SIGINT, signal.SIGTERM):
+    signal.signal(signum, interrupted)
+def send_group(process, sig):
+    try:
+        os.killpg(process.pid, sig)
+    except ProcessLookupError:
+        pass
+log = pathlib.Path(work) / "runtime.log"
+process = None
+try:
+    with log.open("xb") as stream:
+        if requested is not None:
+            raise SystemExit(128 + requested)
+        process = subprocess.Popen(argv, env=env, cwd=installer,
+                                   stdin=subprocess.DEVNULL, stdout=stream,
+                                   stderr=subprocess.STDOUT, start_new_session=True)
+        deadline = None
+        while True:
+            if requested is not None and deadline is None:
+                send_group(process, signal.SIGTERM)
+                deadline = time.monotonic() + 5
+            if deadline is not None and time.monotonic() >= deadline:
+                send_group(process, signal.SIGKILL)
+            try:
+                status = process.wait(timeout=0.2)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        if requested is not None:
+            send_group(process, signal.SIGKILL)
+except BaseException:
+    if process is not None:
+        send_group(process, signal.SIGKILL)
+        process.wait()
+    raise
+# Reject a lingering child process group before removing the workspace,
+# including a descendant that survived normal installer exit.
+try:
+    os.killpg(process.pid, 0)
+except ProcessLookupError:
+    pass
+else:
+    send_group(process, signal.SIGKILL)
+    if requested is None:
+        raise SystemExit("ERROR: installer left a running process group")
+required = {
+    b"BIPP installation gate: approved profile and destination validated",
+    b"Not doing installation due to --no-installation, terminating here.",
+}
+observed = set()
+with log.open("rb") as stream:
+    for line in stream:
+        sys.stdout.buffer.write(line)
+        if line.rstrip(b"\r\n") in required:
+            observed.add(line.rstrip(b"\r\n"))
+sys.stdout.buffer.flush()
+if requested is not None:
+    raise SystemExit(128 + requested)
+if status != 0:
+    raise SystemExit(status if status > 0 else 128 - status)
+if observed != required:
+    raise SystemExit("ERROR: installer did not report completed installation observation")
+PYCODE
+runtime_pid=$!
+runtime_launching=0
+status=0
+wait "$runtime_pid" || status=$?
+runtime_pid=
+(( status == 0 )) || exit "$status"
+[[ ! -e $prefix && ! -L $prefix ]] || fail 'Production installation prefix appeared during preflight'
+printf 'PASS: authenticated installation preflight completed for release %s; no installation authorized or attempted\n' "$year"
+
