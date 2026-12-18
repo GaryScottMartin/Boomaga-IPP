@@ -1,0 +1,150 @@
+diff --git a/install-tl b/install-tl
+index d723925..87185ae 100755
+--- a/install-tl
++++ b/install-tl
+@@ -283,6 +283,7 @@ my %path_keys = (
+ # option handling
+ # tcl gui weeded out at start
+ my $opt_allow_ftp = 0;
++my $opt_bipp_preflight_only = 0;
+ my $opt_continue = 1;
+ my $opt_custom_bin;
+ my $opt_debug_fakenet = 0;
+@@ -387,6 +388,7 @@ process_logging_options();
+ # 3) now all the others:
+ GetOptions(
+   "all-options"                 => \$::opt_all_options,
++  "bipp-preflight-only"         => \$opt_bipp_preflight_only,
+   "continue!"                   => \$opt_continue,
+   "custom-bin=s"                => \$opt_custom_bin,
+   "debug-fakenet"               => \$opt_debug_fakenet,
+@@ -565,6 +567,10 @@ if (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1') {
+     if $opt_interaction || $opt_in_place || $::opt_select_repository;
+   %bipp_repository_policy = (bipp_expected_year => $year);
+ }
++# This observational mode uses the same gate as installation, without writes.
++tldie("$0: BIPP package preflight: require strict --no-installation and a readable profile\n")
++  if $opt_bipp_preflight_only
++    && (!%bipp_repository_policy || $opt_installation || !$opt_profile);
+ 
+ # done with options
+ 
+@@ -797,6 +803,7 @@ info("Installing to: $vars{TEXDIR}\n");
+ 
+ $tlpdb->bipp_require_repository_release() if %bipp_repository_policy;
+ if (!$opt_installation) {
++  bipp_preflight_selection() if $opt_bipp_preflight_only;
+   print STDERR "Not doing installation due to --no-installation, terminating here.\n";
+   exit 0;
+ }
+@@ -1086,6 +1093,8 @@ sub do_installation {
+       && $vars{'n_collections_selected'} <= 0) {
+     tldie("$0: Nothing selected, nothing to install, exiting!\n");
+   }
++  # BIPP: resolve and validate the final selection before persistent writes.
++  bipp_preflight_selection() if %bipp_repository_policy;
+   # expand ~ in various variables just to be sure
+   # (but not the user dirs since we want the ~ to stay literal ... must
+   # think more ... qqq)
+@@ -1148,7 +1157,8 @@ sub do_installation {
+       copy("$::installerdir/release-texlive.txt", "$vars{TEXDIR}/");
+     }
+     #
+-    calc_depends();
++    # Strict mode must consume the already validated selection, not recalculate.
++    calc_depends() unless %bipp_repository_policy;
+     save_options_into_tlpdb();
+     # we need to do that dir, since we use the TLPDB->install_package which
+     # might change into texmf-dist for relocated packages
+@@ -1920,6 +1930,16 @@ sub set_texlive_default_dirs {
+ } # set_texlive_default_dirs
+ 
+ 
++# BIPP: use the actual installer dependency resolver and source DB.  Zero
++# entries are unresolved dependencies, not an acceptable partial install.
++sub bipp_preflight_selection {
++  $tlpdb->bipp_require_repository_release();
++  calc_depends();
++  $tlpdb->bipp_preflight_selected_packages(
++    \%install, $vars{'tlpdbopt_install_srcfiles'},
++    $vars{'tlpdbopt_install_docfiles'});
++}
++
+ sub calc_depends {
+   # we have to reset the install hash EVERY TIME otherwise everything will
+   # always be installed since the default is scheme-full which selects
+@@ -3247,6 +3267,14 @@ The source files mentioned here are those relating to TeX packages, such
+ as C<.dtx> files. The sources that are compiled to make the binaries are
+ available separately: see L<https://tug.org/texlive/svn/>.
+ 
++=item B<-bipp-preflight-only>
++
++BIPP-specific qualification option. Requires strict BIPP verification,
++C<--no-installation> and a readable profile. Resolves the final selected
++package closure and validates required container metadata without fetching
++package containers or beginning installation. It does not validate
++installation destinations or guarantee availability of package contents.
++
+ =item B<-no-installation>
+ 
+ Do not perform any installation. This is for debugging the
+diff --git a/tlpkg/TeXLive/TLPDB.pm b/tlpkg/TeXLive/TLPDB.pm
+index 378de3c..8845f5b 100644
+--- a/tlpkg/TeXLive/TLPDB.pm
++++ b/tlpkg/TeXLive/TLPDB.pm
+@@ -1523,6 +1523,55 @@ sub bipp_require_repository_release {
+   return 1;
+ }
+ 
++# BIPP: validate every effective required container before installation writes.
++# The caller supplies the final calc_depends hash.  No target DB is created
++# and no package container is fetched here.  RI-I02 still checks actual bytes.
++sub bipp_preflight_selected_packages {
++  my ($self, $selected, $opt_src, $opt_doc) = @_;
++  $self->bipp_require_repository_release();
++  tldie("$0: BIPP package preflight: empty or invalid selection\n")
++    unless ref($selected) eq 'HASH' && keys %$selected;
++  tldie("$0: BIPP package preflight: invalid source or documentation option\n")
++    unless defined($opt_src) && $opt_src =~ /\A[01]\z/
++      && defined($opt_doc) && $opt_doc =~ /\A[01]\z/;
++  tldie("$0: BIPP package preflight: SHA-512 checksum method unavailable\n")
++    unless TeXLive::TLCrypto::setup_checksum_method();
++  my $split_src = $self->config_src_container;
++  my $split_doc = $self->config_doc_container;
++  tldie("$0: BIPP package preflight: invalid repository container split option\n")
++    unless defined($split_src) && $split_src =~ /\A[01]\z/
++      && defined($split_doc) && $split_doc =~ /\A[01]\z/;
++
++  my %count = (main => 0, source => 0, doc => 0);
++  for my $pkg (sort keys %$selected) {
++    my $obj = $self->get_package($pkg);
++    tldie("$0: BIPP package preflight: unresolved selected dependency $pkg\n")
++      unless defined($selected->{$pkg}) && $selected->{$pkg} eq '1'
++        && defined($obj);
++    # Mirror not_virtual_install_package: main is always fetched, including
++    # fileless collection records; split containers are conditional.
++    my @containers = (
++      ['main', $obj->containersize, $obj->containerchecksum, 1],
++      ['source', $obj->srccontainersize, $obj->srccontainerchecksum,
++       $split_src && $opt_src && $obj->srcfiles],
++      ['doc', $obj->doccontainersize, $obj->doccontainerchecksum,
++       $split_doc && $opt_doc && $obj->docfiles],
++    );
++    for my $c (@containers) {
++      my ($kind, $size, $sum, $required) = @$c;
++      next unless $required;
++      tldie("$0: BIPP package preflight: missing or invalid SHA-512 checksum for $pkg ($kind)\n")
++        unless defined($sum) && $sum =~ /\A[0-9a-f]{128}\z/;
++      tldie("$0: BIPP package preflight: missing or nonpositive container size for $pkg ($kind)\n")
++        unless defined($size) && $size =~ /\A[0-9]+\z/ && $size =~ /[1-9]/;
++      ++$count{$kind};
++    }
++  }
++  info("BIPP package preflight: validated $count{main} packages; "
++       . "$count{main} main, $count{source} source, $count{doc} doc containers\n");
++  return 1;
++}
++
+ =pod
+ 
+ =item C<< $tlpdb->config_minrelease >>
