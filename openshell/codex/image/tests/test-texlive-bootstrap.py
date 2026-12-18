@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""BS-Q03 through BS-Q08: exercise a disposable copy of the production bootstrap over HTTPS.
-Only the embedded trust-anchor digest is substituted for fixture-key tests.
+"""RI-I06a: signed HTTPS regression of the five-patch bootstrap.
+The historical BS-Q03 through BS-Q08 cases are adapted for the expanded
+source baseline. Only the fixture keyring pin is substituted in the script.
+BI-Q02 through BI-Q07 add independent patch, source and invocation checks.
+Explicit fault-injection wrappers operate exclusively in private test trees.
 No production files are changed. Run from any directory.
 """
 import argparse
 import hashlib
 import io
+import json
 import tarfile
 import sys
 import http.server
@@ -22,6 +26,28 @@ import time
 
 PIN = '2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877'
 ARCHIVE = 'install-tl-unx.tar.gz'
+PATCHES = (
+    ('texlive-enforce-installation-security.patch', 'ec184e66189474e17c506b94658dd61fd428765dcaf0c59617bb012e0c6c1b2f'),
+    ('texlive-enforce-repository-release.patch', '698335346d31c70d61f1985bda69a90d789a17ef6d01e5649345c7dbcf1164ed'),
+    ('texlive-enforce-package-checksums.patch', 'aa1a7d170db88b8dd63a062e228d469a4f180531bbef7e0869b994fc69de7252'),
+    ('texlive-enforce-package-preflight.patch', '975d102b2f9978ac794d643701768de589c326db9ae81a2274f67f5c467431ec'),
+    ('texlive-enforce-installation-gate.patch', '7185d77716e28e0e67059003918703552884099f1d15afc5bece0eb0a230c8fd'),
+)
+PRISTINE = {
+    'install-tl': 'ef45eadc5938c17c9eb22793a10019fe5c9f83d02e7bdd41eaf1a41b4b1509f0',
+    'tlpkg/TeXLive/TLCrypto.pm': '70e66670a9235d4636dca71bf7ed4c764fef866589bed79dbae7972961c21f2c',
+    'tlpkg/TeXLive/TLConfig.pm': '78caa835d011939532a4a5faa6b185029b92d49ddb83a154a11ee241baf6144b',
+    'tlpkg/TeXLive/TLPDB.pm': 'e5d6174ef65d0d5416cc1fbfd5e573ee4cb360c10c167bb802a94d1e65c9854e',
+    'tlpkg/TeXLive/TLUtils.pm': 'd91c53bec1bafc5d76ab2bfa3f4799a29037ee0b900df618d2d075ceacd7bae1',
+}
+FINAL = {
+    'install-tl': '3949c9e4e174631a63a99c863a863da2a2578c1962afcb252834138444a5ea10',
+    'tlpkg/TeXLive/TLCrypto.pm': '0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd',
+    'tlpkg/TeXLive/TLConfig.pm': 'ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e',
+    'tlpkg/TeXLive/TLPDB.pm': 'a7a21ca7ea54418539aee0a95671150170aa00093cb2c9c2cf714a1145c42c90',
+    'tlpkg/TeXLive/TLUtils.pm': '9036d0c9cf4ce66c3324cc151e30ae0c90c605b37c2948af0238a474da96fa23',
+}
+
 
 
 def run(args, env, data=None, check=True):
@@ -135,7 +161,11 @@ def main():
             image=root/'image'; (image/'keys').mkdir(parents=True); (image/'patches').mkdir()
             script=image/'install-texlive.sh'; original=(source/script.name).read_text()
             if original.count(PIN)!=1: raise RuntimeError('Unexpected production pin; review harness compatibility')
-            shutil.copy2(source/'patches/texlive-enforce-installation-security.patch',image/'patches')
+            for name, digest_expected in PATCHES:
+                item = source/'patches'/name
+                if hashlib.sha256(item.read_bytes()).hexdigest() != digest_expected:
+                    raise RuntimeError('Unexpected controlled patch bytes: '+name)
+                shutil.copy2(item, image/'patches')
             manifest=image/'keys/texlive-authorized-signers.conf'; keyfile=image/'keys/texlive.gpg'
             approved=f'{other} {other}\n'; unauthorized=f'{good} {good}\n'
             cases=[
@@ -244,33 +274,38 @@ def main():
                 ok=(p.returncode!=0 and re.search(diagnostic,out,re.I) and 'Authorized signer:' in out and f'{ARCHIVE}: OK' in out and 'Installer tree:' not in out and 'PASS: authenticated installer' not in out)
                 print(f'{"ok" if ok else "not ok"} {len(cases)+len(transport)+j} - BS-Q05.{j:02d}: {name}',flush=True)
                 if not ok: print(out); failures+=1
-            # Use the actual qualified pristine modules, not synthetic replacements.
+            # Use the full previously authenticated pristine reference tree.
+            # The installer entrypoint is now itself controlled, so no sentinel
+            # substitution is permitted. Normal invocation is observed below.
             pristine = args.pristine_tree.resolve(strict=True)
-            crypto = 'tlpkg/TeXLive/TLCrypto.pm'
-            config = 'tlpkg/TeXLive/TLConfig.pm'
-            utils = 'tlpkg/TeXLive/TLUtils.pm'
-            files = {n: (pristine/n).read_bytes() for n in (crypto, config, utils)}
-            for n, expected in ((crypto, '70e66670a9235d4636dca71bf7ed4c764fef866589bed79dbae7972961c21f2c'),
-                                (config, '78caa835d011939532a4a5faa6b185029b92d49ddb83a154a11ee241baf6144b')):
+            files = {}
+            for item in sorted(pristine.rglob('*')):
+                if item.is_symlink() or not (item.is_file() or item.is_dir()):
+                    raise RuntimeError('Unexpected reference member: '+str(item))
+                if item.is_file():
+                    files[item.relative_to(pristine).as_posix()] = item.read_bytes()
+            for n, expected in PRISTINE.items():
                 if hashlib.sha256(files[n]).hexdigest() != expected:
-                    raise RuntimeError('Unexpected pristine module: '+n)
-            patchfile = image/'patches/texlive-enforce-installation-security.patch'
+                    raise RuntimeError('Unexpected pristine source: '+n)
+            patchfile = image/'patches'/PATCHES[0][0]
             patchbytes = patchfile.read_bytes()
+            crypto = 'tlpkg/TeXLive/TLCrypto.pm'
             def module_archive(contents):
                 stream = io.BytesIO()
                 with tarfile.open(fileobj=stream, mode='w:gz') as tar:
-                    for name, data in {'install-tl': b'die "INSTALLER MUST NOT EXECUTE";\n', **contents}.items():
+                    for name, data in contents.items():
                         member = tarfile.TarInfo('install-tl-fixture/'+name)
                         member.size = len(data)
                         tar.addfile(member, io.BytesIO(data))
                 return stream.getvalue()
+            dependency = 'tlpkg/TeXLive/TLPOBJ.pm'
             patchcases = [
-                ('qualified patch positive control', files, patchbytes, True, r'PASS: authenticated installer'),
+                ('qualified five-patch positive control', files, patchbytes, True, r'PASS: authenticated installer'),
                 ('missing pristine module', {n:v for n,v in files.items() if n!=crypto}, patchbytes, False, r'TLCrypto\.pm: FAILED open or read'),
                 ('modified pristine module', {**files, crypto:files[crypto]+b'\n'}, patchbytes, False, r'TLCrypto\.pm: FAILED'),
-                ('inapplicable patch', files, patchbytes.replace(b'a/tlpkg/', b'a/nonexistent/').replace(b'b/tlpkg/', b'b/nonexistent/'), False, r'error:.*(patch|nonexistent)'),
-                ('incorrect patched checksum', files, patchbytes.replace(b'--show-error', b'--verbose'), False, r'TLConfig\.pm: FAILED'),
-                ('Perl module validation failure', {**files, utils:b'not valid Perl !!!\n'}, patchbytes, False, r'(syntax error|Compilation failed)'),
+                ('inapplicable replacement patch refused by pin', files, patchbytes.replace(b'a/tlpkg/', b'a/nonexistent/').replace(b'b/tlpkg/', b'b/nonexistent/'), False, r'controlled patch.*SHA-256 mismatch'),
+                ('changed patch refused by pin', files, patchbytes.replace(b'--show-error', b'--verbose'), False, r'controlled patch.*SHA-256 mismatch'),
+                ('Perl dependency syntax failure after source checkpoints', {**files, dependency:b'not valid Perl !!!\n'}, patchbytes, False, r'(syntax error|Compilation failed)'),
             ]
             for j,(name,contents,patchdata,success,diagnostic) in enumerate(patchcases,1):
                 patchfile.write_bytes(patchdata)
@@ -278,9 +313,18 @@ def main():
                 (repo/ARCHIVE).write_bytes(payload)
                 checksum.write_bytes(hashlib.sha512(payload).hexdigest().encode()+b'  '+ARCHIVE.encode()+b'\n')
                 sign(archive_signer)
+                server.requests.clear()
                 p=run(['bash',script,'--prepare-only','2026',url],env,check=False)
                 out=p.stdout.decode(errors='replace')
-                ok=((p.returncode==0)==success and re.search(diagnostic,out,re.I) and 'Authorized signer:' in out and f'{ARCHIVE}: OK' in out and 'Installer tree:' in out and ('PASS: authenticated installer' in out)==success and 'INSTALLER MUST NOT EXECUTE' not in out)
+                pinned=(j not in (4,5))
+                ok=((p.returncode==0)==success and re.search(diagnostic,out,re.I)
+                    and ('Authorized signer:' in out)==pinned
+                    and (f'{ARCHIVE}: OK' in out)==pinned
+                    and ('Installer tree:' in out)==pinned
+                    and bool(server.requests)==pinned
+                    and ('PASS: authenticated installer' in out)==success
+                    and (j!=6 or 'Source integrity checkpoint: patch-5' in out)
+                    and (j!=6 or 'Source integrity checkpoint: final' not in out))
                 print(f'{"ok" if ok else "not ok"} {len(cases)+len(transport)+len(archives)+j} - BS-Q06.{j:02d}: {name}',flush=True)
                 if not ok: print(out); failures+=1
             # Observe exact work directories via a delegating mktemp wrapper.
@@ -455,10 +499,10 @@ def main():
                 (repo/ARCHIVE).write_bytes(data)
                 checksum.write_bytes(hashlib.sha512(data).hexdigest().encode()+b'  '+ARCHIVE.encode()+b'\n')
                 sign(archive_signer)
-            base_size=sum(map(len,files.values()))+len(b'die "INSTALLER MUST NOT EXECUTE";\n')
+            base_size=sum(map(len,files.values()))
             boundaries=[('15: exact individual size',[16777216]),
                         ('16: exact cumulative size',[16777216]*7+[16777216-base_size]),
-                        ('17: exact member count',[0]*(1024-len(files)-1))]
+                        ('17: exact member count',[0]*(1024-len(files)))]
             for number,(label,sizes) in enumerate(boundaries,63):
                 data=module_archive({**files,**{f'padding-{i}':bytes(size) for i,size in enumerate(sizes)}})
                 prepare(data)
@@ -475,7 +519,211 @@ def main():
                 out=p.stdout.decode(errors='replace')
                 final_report(number,'18'+('a: cleanup failure after preparation' if success else 'b: cleanup failure preserves original status'),p.returncode==(1 if success else 22) and 'ERROR: isolated GnuPG cleanup failed' in out and observed_cleanup() and ('PASS: authenticated installer' in out)==success,out)
             wrapper.unlink()
-            print('1..67')
+            # Additional RI-I06a cases: all wrappers delegate real tools except
+            # explicitly labelled injected faults. Observe process arguments,
+            # source integrity at syntax entry, private snapshots and cleanup.
+            number = 67
+            def integration_report(label, ok, out):
+                nonlocal failures, number
+                number += 1
+                print(f'{"ok" if ok else "not ok"} {number} - {label}', flush=True)
+                if not ok:
+                    print(out)
+                    failures += 1
+
+            gittrace = root/'git-trace'
+            perltrace = root/'perl-trace'
+            git_wrapper = bindir/'git'
+            perl_wrapper = bindir/'perl'
+            # Absolute interpreter avoids inheriting an executable from fixture PATH.
+            shebang = '#!' + str(Path(sys.executable).resolve()) + '\n'
+            git_wrapper.write_text(shebang + r"""
+import json, os, pathlib, subprocess, sys
+args = sys.argv[1:]
+with open(os.environ['GIT_TRACE_FILE'], 'a') as stream:
+    stream.write(json.dumps(args)+'\n')
+if len(args) not in (2,3) or args[0] != 'apply' or (len(args)==3 and args[1]!='--check'):
+    raise SystemExit('unexpected git invocation')
+patch = pathlib.Path(args[-1])
+if patch.parent != pathlib.Path.cwd().parents[1]/'patches':
+    raise SystemExit('patch is not a private bootstrap snapshot')
+names = json.loads(os.environ['TEST_PATCH_NAMES'])
+stage = names.index(patch.name)+1
+check = len(args)==3
+fault = os.environ.get('TEST_FAULT','')
+if fault == ('check:' if check else 'apply:')+str(stage):
+    print('INJECTED git failure at stage',stage,file=sys.stderr)
+    raise SystemExit(76)
+result = subprocess.run([os.environ['REAL_GIT'],*args])
+if result.returncode:
+    raise SystemExit(result.returncode)
+if not check:
+    if fault == 'mutate:'+str(stage):
+        with open('tlpkg/TeXLive/TLConfig.pm','ab') as stream:
+            stream.write(b'\n# injected source fault\n')
+    if stage==1 and fault=='snapshot':
+        with (patch.parent/names[1]).open('ab') as stream:
+            stream.write(b'\n# injected snapshot fault\n')
+    if stage==1 and fault=='checkout':
+        with (pathlib.Path(os.environ['TEST_CHECKOUT_PATCHES'])/names[4]).open('ab') as stream:
+            stream.write(b'\n# injected checkout fault\n')
+""")
+            perl_wrapper.write_text(shebang + r"""
+import hashlib, json, os, pathlib, subprocess, sys
+args = sys.argv[1:]
+with open(os.environ['PERL_TRACE_FILE'],'a') as stream:
+    stream.write(json.dumps(args)+'\n')
+expected = json.loads(os.environ['TEST_FINAL_SOURCES'])
+if len(args)!=4 or args[:3]!=['-I','tlpkg','-c'] or args[3] not in expected:
+    raise SystemExit('unexpected Perl invocation: '+repr(args))
+if any(hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()!=digest for n,digest in expected.items()):
+    raise SystemExit('independent final source digest mismatch before syntax check')
+fault = os.environ.get('TEST_FAULT','')
+if fault=='syntax:'+args[3]:
+    print('INJECTED Perl syntax failure',file=sys.stderr)
+    raise SystemExit(77)
+result = subprocess.run([os.environ['REAL_PERL'],*args])
+if result.returncode:
+    raise SystemExit(result.returncode)
+if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
+    with open('install-tl','ab') as stream:
+        stream.write(b'\n# injected post-syntax fault\n')
+""")
+            git_wrapper.chmod(0o755)
+            perl_wrapper.chmod(0o755)
+            ienv = dict(qenv, REAL_GIT=shutil.which('git'),
+                        REAL_PERL=shutil.which('perl'),
+                        GIT_TRACE_FILE=str(gittrace), PERL_TRACE_FILE=str(perltrace),
+                        TEST_PATCH_NAMES=json.dumps([n for n,_ in PATCHES]),
+                        TEST_FINAL_SOURCES=json.dumps(FINAL),
+                        TEST_CHECKOUT_PATCHES=str(image/'patches'))
+            def traces(path):
+                return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+            def integrate(data, fault='', mutation=None, target=None, arguments=None):
+                for f in (gittrace, perltrace, trace):
+                    f.unlink(missing_ok=True)
+                if data is not None:
+                    prepare(data)
+                server.requests.clear()
+                args = arguments if arguments is not None else ['--prepare-only','2026',target or url]
+                saved = None
+                if mutation:
+                    name, kind = mutation
+                    item = image/'patches'/name
+                    saved = item.read_bytes()
+                    item.unlink()
+                    if kind=='modified': item.write_bytes(saved+b'\n')
+                    elif kind=='symlink': item.symlink_to(source/'patches'/name)
+                    elif kind=='fifo': os.mkfifo(item)
+                    elif kind=='directory': item.mkdir()
+                    elif kind!='missing': raise RuntimeError('unknown mutation')
+                try:
+                    p=run(['bash',script,*args],dict(ienv, TEST_FAULT=fault),check=False)
+                    out=p.stdout.decode(errors='replace')
+                    return p, out, traces(gittrace), traces(perltrace)
+                finally:
+                    if saved is not None:
+                        if item.is_dir() and not item.is_symlink():
+                            item.rmdir()
+                        else:
+                            item.unlink(missing_ok=True)
+                        item.write_bytes(saved)
+                    if fault=='checkout':
+                        name = PATCHES[4][0]
+                        shutil.copy2(source/'patches'/name, image/'patches'/name)
+
+            expected_gits = [(n, check) for n,_ in PATCHES for check in (True,False)]
+            expected_perls = [['-I','tlpkg','-c',n] for n in FINAL]
+            def git_pattern(calls):
+                return [(Path(a[-1]).name, '--check' in a) for a in calls]
+            def finished(out):
+                return 'PASS: authenticated installer' in out
+            def no_install_requests():
+                return server.requests==['/'+ARCHIVE,'/'+ARCHIVE+'.sha512','/'+ARCHIVE+'.sha512.asc']
+            def milestones(out):
+                return re.findall(r'^Source integrity checkpoint: (.+)$',out,re.M)
+            def positive(p,out,gits,perls):
+                return (p.returncode==0 and finished(out) and observed_cleanup()
+                        and git_pattern(gits)==expected_gits and perls==expected_perls
+                        and milestones(out)==['pristine','patch-1','patch-2','patch-3','patch-4','patch-5','final']
+                        and no_install_requests()
+                        and 'repository year not yet verified; no normal installation invocation' in out)
+            p,out,gits,perls=integrate(payload)
+            integration_report('BI-Q02.01: exact five-patch order, final digests, syntax-only calls and bootstrap-only HTTPS requests',
+                               positive(p,out,gits,perls),out)
+            for stage,(name,_) in enumerate(PATCHES,1):
+                for offset,kind in enumerate(('missing','modified'),1):
+                    p,out,gits,perls=integrate(payload,mutation=(name,kind))
+                    integration_report(f'BI-Q03.{2*(stage-1)+offset:02d}: {kind} controlled patch {stage}',
+                                       p.returncode!=0 and 'ERROR: controlled patch '+name in out
+                                       and not server.requests and not gits and not perls
+                                       and observed_cleanup() and not finished(out),out)
+            for index,kind in enumerate(('symlink','fifo','directory'),11):
+                p,out,gits,perls=integrate(payload,mutation=(PATCHES[0][0],kind))
+                integration_report(f'BI-Q03.{index:02d}: reject {kind} controlled patch',
+                                   p.returncode!=0 and 'ERROR: controlled patch ' in out
+                                   and not server.requests and not gits and not perls
+                                   and observed_cleanup() and not finished(out),out)
+
+            for index,name in enumerate(PRISTINE):
+                for offset,kind in enumerate(('missing','modified'),1):
+                    contents = dict(files)
+                    if kind=='missing': del contents[name]
+                    else: contents[name]+=b'\n'
+                    p,out,gits,perls=integrate(module_archive(contents))
+                    diagnostic = ('Missing installer entrypoint' if name=='install-tl' and kind=='missing'
+                                  else name+': FAILED')
+                    integration_report(f'BI-Q04.{2*index+offset:02d}: {kind} pristine {name}',
+                                       p.returncode!=0 and diagnostic in out
+                                       and 'Authorized signer:' in out and no_install_requests()
+                                       and not gits and not perls and observed_cleanup() and not finished(out),out)
+
+            for stage in range(1,6):
+                for offset,mode in enumerate(('check','apply','mutate'),1):
+                    p,out,gits,perls=integrate(payload,f'{mode}:{stage}')
+                    expected_count = 2*stage-1 if mode=='check' else 2*stage
+                    diagnostic = ('TLConfig.pm: FAILED' if mode=='mutate' else 'INJECTED git failure')
+                    integration_report(f'BI-Q05.{3*(stage-1)+offset:02d}: injected {mode} fault at patch {stage}',
+                                       p.returncode!=0 and diagnostic in out
+                                       and git_pattern(gits)==expected_gits[:expected_count]
+                                       and not perls and observed_cleanup() and not finished(out)
+                                       and milestones(out)==(['pristine']+
+                                           [f'patch-{n}' for n in range(1,stage+(mode=='mutate'))]),out)
+            p,out,gits,perls=integrate(payload,'snapshot')
+            integration_report('BI-Q05.16: private snapshot change rejected before next application',
+                               p.returncode!=0 and PATCHES[1][0]+': FAILED' in out
+                               and git_pattern(gits)==expected_gits[:2] and not perls
+                               and observed_cleanup() and not finished(out),out)
+            p,out,gits,perls=integrate(payload,'checkout')
+            integration_report('BI-Q05.17: later checkout mutation cannot change verified snapshots',
+                               positive(p,out,gits,perls),out)
+            for index,name in enumerate(FINAL,1):
+                p,out,gits,perls=integrate(payload,'syntax:'+name)
+                integration_report(f'BI-Q06.{index:02d}: injected syntax failure for {name}',
+                                   p.returncode!=0 and 'INJECTED Perl syntax failure' in out
+                                   and git_pattern(gits)==expected_gits
+                                   and perls==expected_perls[:index] and observed_cleanup()
+                                   and not finished(out) and 'Source integrity checkpoint: final' not in out,out)
+            p,out,gits,perls=integrate(payload,'final')
+            integration_report('BI-Q06.06: final recheck rejects post-syntax source change',
+                               p.returncode!=0 and 'install-tl: FAILED' in out
+                               and git_pattern(gits)==expected_gits and perls==expected_perls
+                               and 'Source integrity checkpoint: final' in out
+                               and observed_cleanup() and not finished(out),out)
+            for index,args in enumerate(([], ['--install','2026',url], ['--prepare-only','2025',url],
+                         ['--prepare-only','2026',url.replace('https:','http:')],
+                         ['--prepare-only','2026','https://user@example.invalid']),1):
+                p,out,gits,perls=integrate(None,arguments=args)
+                integration_report(f'BI-Q07.{index:02d}: refuse unsupported invocation {args[:2]!r}',
+                                   p.returncode!=0 and not server.requests and not gits
+                                   and not perls and not trace.exists() and not finished(out),out)
+            p,out,gits,perls=integrate(payload)
+            integration_report('BI-Q07.06: final positive control after all fault injections',
+                               positive(p,out,gits,perls),out)
+            if number != 120:
+                raise RuntimeError(f'Unexpected RI-I06a assertion count: {number}')
+            print(f'1..{number}')
+            print(f'# {number-failures}/{number} passed; no normal installer invocation; private workspaces only')
             return int(bool(failures))
         finally:
             if plain is not None: plain.shutdown(); plain.server_close()
