@@ -1,0 +1,280 @@
+diff --git a/install-tl b/install-tl
+index 87185ae..9f4a378 100755
+--- a/install-tl
++++ b/install-tl
+@@ -56,11 +56,15 @@ sub dblogsub {
+   dblog "$stck[3] $s";
+ }
+ 
++# BIPP: retain the original CLI before upstream consumes options.
++my @bipp_original_argv = @ARGV;
++my $bipp_strict = (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1');
++
+ # On unix, this run of install-tl may do duty as a wrapper for
+ # install-tl-gui.tcl, which in its turn will start an actual run of install-tl.
+ # Skip this wrapper block if we can easily rule out a tcl gui:
+ 
+-if (($^O !~ /^MSWin/i) &&
++if (!$bipp_strict && ($^O !~ /^MSWin/i) &&
+       # this wrapper is only for unix, since windows has its own wrapper
+       ($#ARGV >= 0) && ($ARGV[0] ne '-from_ext_gui')
+         # this run is not invoked by tcl
+@@ -284,6 +288,9 @@ my %path_keys = (
+ # tcl gui weeded out at start
+ my $opt_allow_ftp = 0;
+ my $opt_bipp_preflight_only = 0;
++my $opt_bipp_installation_preflight_only = 0;
++my $bipp_installation_gate = 0;
++my $bipp_profile_bytes;
+ my $opt_continue = 1;
+ my $opt_custom_bin;
+ my $opt_debug_fakenet = 0;
+@@ -364,7 +371,7 @@ if ((defined $ARGV[0]) && $ARGV[0] eq "-from_ext_gui") {
+ # continue with the installation, unless there shouldn't be interaction.
+ # We are in the directory from which the aborted installation was run.
+ my %profiledata;
+-if (-r "installation.profile"
++if (!$bipp_strict && -r "installation.profile"
+     && $opt_interaction
+     && !exists $ENV{"TEXLIVE_INSTALL_NO_RESUME"}) {
+   print "mess_yesno\n" if $from_ext_gui; # prepare for dialog interaction
+@@ -389,6 +396,7 @@ process_logging_options();
+ GetOptions(
+   "all-options"                 => \$::opt_all_options,
+   "bipp-preflight-only"         => \$opt_bipp_preflight_only,
++  "bipp-installation-preflight-only" => \$opt_bipp_installation_preflight_only,
+   "continue!"                   => \$opt_continue,
+   "custom-bin=s"                => \$opt_custom_bin,
+   "debug-fakenet"               => \$opt_debug_fakenet,
+@@ -572,6 +580,22 @@ tldie("$0: BIPP package preflight: require strict --no-installation and a readab
+   if $opt_bipp_preflight_only
+     && (!%bipp_repository_policy || $opt_installation || !$opt_profile);
+ 
++# BIPP: actual strict installation and the new observational gate use
++# identical approved inputs. Historical read-only modes remain separate.
++tldie("$0: BIPP installation gate: require strict --no-installation, without --bipp-preflight-only\n")
++  if $opt_bipp_installation_preflight_only
++    && (!%bipp_repository_policy || $opt_installation || $opt_bipp_preflight_only);
++
++$bipp_installation_gate = %bipp_repository_policy
++  && ($opt_installation || $opt_bipp_installation_preflight_only);
++if ($bipp_installation_gate) {
++  bipp_check_invocation();
++  $bipp_profile_bytes = bipp_read_pinned_file(
++    $opt_profile, 705,
++    "a38a9d578dbd232b0e986dc200abeaef9fe5ab3668286a2a533d4d1cc6c289dd",
++    "approved rendered profile", 1);
++}
++
+ # done with options
+ 
+ 
+@@ -803,7 +827,9 @@ info("Installing to: $vars{TEXDIR}\n");
+ 
+ $tlpdb->bipp_require_repository_release() if %bipp_repository_policy;
+ if (!$opt_installation) {
+-  bipp_preflight_selection() if $opt_bipp_preflight_only;
++  bipp_preflight_selection() if $opt_bipp_preflight_only
++    || $opt_bipp_installation_preflight_only;
++  bipp_validate_installation() if $opt_bipp_installation_preflight_only;
+   print STDERR "Not doing installation due to --no-installation, terminating here.\n";
+   exit 0;
+ }
+@@ -1104,6 +1130,7 @@ sub do_installation {
+   # maybe_make_ro tests for admin, local drive and NTFS before proceeding.
+   # making the root read-only automatically locks everything below it.
+   # do TEXDIR now, before it loses its final slash
++  bipp_validate_installation() if %bipp_repository_policy;
+   mkdirhier "$vars{'TEXDIR'}";
+   if (wndws()) {
+     TeXLive::TLWinGoo::maybe_make_ro ($vars{'TEXDIR'});
+@@ -1932,6 +1959,169 @@ sub set_texlive_default_dirs {
+ 
+ # BIPP: use the actual installer dependency resolver and source DB.  Zero
+ # entries are unresolved dependencies, not an acceptable partial install.
++sub bipp_gate_die {
++  tldie("$0: BIPP installation gate: $_[0]\n");
++}
++
++sub bipp_check_invocation {
++  # Accept one canonical spelling for each flag, and no alternate profile,
++  # destination, platform, scheme, transport or resume controls.
++  my %flags = map { $_ => 0 } qw(--no-interaction --verify-downloads
++    --no-persistent-downloads --no-prefetch --no-continue);
++  if ($opt_bipp_installation_preflight_only) {
++    $flags{'--no-installation'} = 0;
++    $flags{'--bipp-installation-preflight-only'} = 0;
++  } else {
++    $flags{'--installation'} = 0;
++  }
++  my %values = ('--profile' => $opt_profile, '--repository' => $opt_location);
++  my %seen;
++  my @args = @bipp_original_argv;
++  while (@args) {
++    my $arg = shift @args;
++    bipp_gate_die("duplicate or unsupported argument $arg")
++      if $seen{$arg}++ || (!exists($flags{$arg}) && !exists($values{$arg}));
++    if (exists $values{$arg}) {
++      my $value = shift @args;
++      bipp_gate_die("missing or invalid value for $arg")
++        unless defined($value) && length($value) && $value eq $values{$arg};
++    }
++  }
++  for my $arg (sort keys %flags, keys %values) {
++    bipp_gate_die("required argument absent: $arg") unless $seen{$arg};
++  }
++  bipp_gate_die("unsupported expected release")
++    unless $bipp_repository_policy{'bipp_expected_year'} eq "2026";
++  bipp_gate_die("profile path must be canonical and absolute")
++    unless $opt_profile =~ m!\A/[^/]+(?:/[^/]+)*\z!
++      && $opt_profile !~ m!(?:\A|/)\.{1,2}(?:/|\z)!
++      && $opt_profile !~ /[\x00-\x1f\x7f]/;
++  bipp_gate_die("repository URL must be explicit HTTPS without credentials")
++    unless $opt_location =~ m!\Ahttps://[^/@?#\s]+(?:/[^\s?#]*)?\z!;
++  for my $key (keys %ENV) {
++    next if $key eq "TEXLIVE_INSTALL_NO_RESUME" && $ENV{$key} eq "1";
++    bipp_gate_die("prohibited environment override: $key")
++      if $key =~ /\A(?:TEXLIVE|TL)_INSTALL_/
++        || $key =~ /\A(?:TEXLIVE|TL)_DOWNLOAD_(?:PROGRAM|ARGS)\z/
++        || $key =~ /\A(?:TEXMF|TEXINPUTS|BIBINPUTS|BSTINPUTS)/;
++  }
++  bipp_gate_die("require explicitly selected curl downloader")
++    unless ($ENV{'TEXLIVE_DOWNLOADER'} || '') eq "curl";
++}
++
++sub bipp_read_pinned_file {
++  my ($path, $length, $digest, $label, $profile) = @_;
++  require Fcntl;
++  require Digest::SHA;
++  sysopen(my $fh, $path, Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW()
++          | Fcntl::O_NONBLOCK())
++    or bipp_gate_die("cannot open $label: $!");
++  my @st = stat($fh);
++  bipp_gate_die("invalid $label type, owner, mode, link count or length")
++    unless @st && Fcntl::S_ISREG($st[2]) && $st[4] == $>
++      && $st[3] == 1 && $st[7] == $length
++      && ($profile ? (($st[2] & 07777) == 0600) : !( $st[2] & 0022 ));
++  my $bytes = "";
++  while (length($bytes) <= $length) {
++    my $n = sysread($fh, my $chunk, $length + 1 - length($bytes));
++    bipp_gate_die("cannot read $label: $!") unless defined $n;
++    last unless $n;
++    $bytes .= $chunk;
++  }
++  close($fh) or bipp_gate_die("cannot close $label: $!");
++  bipp_gate_die("$label SHA-256 mismatch")
++    unless length($bytes) == $length && Digest::SHA::sha256_hex($bytes) eq $digest;
++  return $bytes;
++}
++
++sub bipp_check_effective_profile {
++  my %expected = (
++    selected_scheme => "scheme-full",
++    TEXDIR => "/usr/local/texlive/2026",
++    TEXMFLOCAL => "/usr/local/texlive/texmf-local",
++    TEXMFSYSCONFIG => "/usr/local/texlive/2026/texmf-config",
++    TEXMFSYSVAR => "/usr/local/texlive/2026/texmf-var",
++    TEXMFHOME => "~/texmf",
++    TEXMFCONFIG => "~/.texlive2026/texmf-config",
++    TEXMFVAR => "~/.texlive2026/texmf-var",
++    "binary_x86_64-linux" => 1,
++    instopt_adjustpath => 0, instopt_adjustrepo => 0,
++    instopt_letter => 1, instopt_portable => 0,
++    instopt_write18_restricted => 1,
++    tlpdbopt_install_docfiles => 0, tlpdbopt_install_srcfiles => 0,
++    tlpdbopt_autobackup => 0, tlpdbopt_create_formats => 1,
++    tlpdbopt_desktop_integration => 0, tlpdbopt_file_assocs => 0,
++    tlpdbopt_post_code => 1,
++  );
++  for my $key (sort keys %expected) {
++    bipp_gate_die("effective setting mismatch: $key")
++      unless defined($vars{$key}) && "$vars{$key}" eq "$expected{$key}";
++  }
++  bipp_gate_die("unsupported effective platform")
++    unless $^O eq "linux" && $vars{'this_platform'} eq "x86_64-linux";
++  for my $key (keys %vars) {
++    bipp_gate_die("unexpected selected architecture: $key")
++      if $key =~ /\Abinary_/ && $key ne "binary_x86_64-linux" && $vars{$key};
++  }
++  # The approved profile excludes source and documentation. For the
++  # installed-size estimate to cover the selected main/binary payload,
++  # both classes must be split out of the repository's main containers.
++  bipp_gate_die("approved profile requires split source and documentation containers")
++    unless $tlpdb->config_src_container eq "1"
++      && $tlpdb->config_doc_container eq "1";
++  my $scheme = $tlpdb->get_package("scheme-full");
++  bipp_gate_die("approved scheme absent") unless $scheme;
++  my %collections = map { $_ => 1 } grep { /\Acollection-/ } $scheme->depends;
++  for my $key (keys %vars, keys %collections) {
++    next unless $key =~ /\Acollection-/;
++    bipp_gate_die("effective collection mismatch: $key")
++      unless !!$vars{$key} == !!$collections{$key};
++  }
++}
++
++sub bipp_selected_bytes {
++  require Math::BigInt;
++  my $size = Math::BigInt->new(0);
++  for my $name (sort keys %install) {
++    my $pkg = $tlpdb->get_package($name);
++    bipp_gate_die("unresolved capacity package: $name") unless $install{$name} && $pkg;
++    my @blocks = ($pkg->runsize);
++    my $binary = $pkg->binsize->{'x86_64-linux'};
++    push @blocks, $binary if defined($binary);
++    for my $blocks (@blocks) {
++      bipp_gate_die("invalid installed block count: $name")
++        unless defined($blocks) && $blocks =~ /\A(?:0|[1-9][0-9]{0,18})\z/;
++      $size->badd($blocks);
++    }
++  }
++  $size->bmul($TeXLive::TLConfig::BlockSize);
++  bipp_gate_die("selected installed size outside supported positive range")
++    if $size->is_zero() || $size->bcmp("9223372035779985408") > 0;
++  return $size->bstr();
++}
++
++sub bipp_invoke_destination_validator {
++  my ($helper, $bytes) = @_;
++  return system { "/usr/bin/python3" } "/usr/bin/python3", "-I", $helper,
++    "--year", "2026", "--profile", $opt_profile, "--selected-bytes", $bytes;
++}
++
++sub bipp_validate_installation {
++  bipp_gate_die("installation gate not configured") unless $bipp_installation_gate;
++  $tlpdb->bipp_require_repository_release();
++  bipp_check_effective_profile();
++  my $bytes = bipp_selected_bytes();
++  my $helper = "$::installerdir/bipp/validate-texlive-destination.py";
++  bipp_read_pinned_file($helper, 10056,
++    "3ce757a6a68b0375c80338b7dfbd11c1196309c64051c9af436fd52a74a8f647",
++    "destination validator", 0);
++  info("BIPP installation gate: selected installed bytes $bytes\n");
++  my $status = bipp_invoke_destination_validator($helper, $bytes);
++  bipp_gate_die("destination validator failed (process status $status)")
++    unless $status == 0;
++  info("BIPP installation gate: approved profile and destination validated\n");
++}
++
+ sub bipp_preflight_selection {
+   $tlpdb->bipp_require_repository_release();
+   calc_depends();
+@@ -2338,8 +2528,17 @@ sub read_profile {
+     'in_place' => 1,
+   );
+ 
+-  open PROFILE, "<$profilepath"
+-    or die "$0: Cannot open profile $profilepath for reading.\n";
++  if ($bipp_installation_gate) {
++    bipp_gate_die("unexpected profile read")
++      unless !$opts{'seed'} && $profilepath eq $opt_profile
++        && defined($bipp_profile_bytes);
++    # Parse the exact authenticated-by-digest bytes, not a second file read.
++    open PROFILE, "<", \$bipp_profile_bytes
++      or bipp_gate_die("cannot open captured profile");
++  } else {
++    open PROFILE, "<$profilepath"
++      or die "$0: Cannot open profile $profilepath for reading.\n";
++  }
+   # %pro is used to see whether there are non-recognized keys,
+   # while %profiledata is used to make sure that the values
+   # from the tlpdb do not overwrite -seed-profile values.
