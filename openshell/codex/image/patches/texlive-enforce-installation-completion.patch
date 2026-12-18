@@ -1,0 +1,469 @@
+diff --git a/install-tl b/install-tl
+--- a/install-tl
++++ b/install-tl
+@@ -224,6 +224,10 @@
+ 
+ # $install{$packagename} == 1 if it should be installed
+ my %install;
++# BIPP: immutable scalar identities captured before first persistent write.
++my (%bipp_expected_packages, %bipp_expected_schemes);
++my ($bipp_completion_config_category, $bipp_completion_minrelease,
++    $bipp_completion_digest);
+ 
+ # the different modules have to assign a code blob to this global variable
+ # which starts the installation.
+@@ -839,6 +843,7 @@
+ my $status = 1;
+ if ($opt_gui eq 'text' or $opt_gui eq 'extl' or $opt_profile ne "") {
+   $status = do_installation();
++  bipp_completion_result($status) if bipp_actual_installation();
+   if (@::WARNLINES) {
+     foreach my $t (@::WARNLINES) { print STDERR $t; }
+   }
+@@ -879,6 +884,7 @@
+ EOF
+   }
+ }
++bipp_finish_installation($status) if bipp_actual_installation();
+ exit $status;
+ 
+ 
+@@ -1130,6 +1136,7 @@
+   # maybe_make_ro tests for admin, local drive and NTFS before proceeding.
+   # making the root read-only automatically locks everything below it.
+   # do TEXDIR now, before it loses its final slash
++  bipp_capture_completion_selection() if bipp_actual_installation();
+   bipp_validate_installation() if %bipp_repository_policy;
+   mkdirhier "$vars{'TEXDIR'}";
+   if (wndws()) {
+@@ -1231,7 +1238,10 @@
+   
+   $localtlpdb->save unless $opt_in_place;
+ 
++  bipp_reconcile_completion_db($localtlpdb, "installed")
++    if bipp_actual_installation();
+   my $errcount = do_postinst_stuff();
++  bipp_completion_result($errcount) if bipp_actual_installation();
+ 
+   #tlwarn("!!! Dummy test warning\n");
+   #tlwarn("!!! Another test warning\n");
+@@ -1285,7 +1295,7 @@
+   if ($status != 0) {
+     warn ("Post-installation command above failed.\n");
+     warn ("See log file: $vars{'TEXDIR'}/install-tl.log\n");
+-    if ($opt_strict) {
++    if ($opt_strict || bipp_actual_installation()) {
+       tldie ("$0: exiting since --strict was specified.\n");
+     } else {
+       print "*** Continuing installation since --strict was not specified;\n";
+@@ -1295,6 +1305,7 @@
+   #
+   $tim = localtime ();
+   log ("\n[$tim] --end of output of $cmd\n");
++  return $status if bipp_actual_installation();
+ }
+ 
+ # 
+@@ -1355,6 +1366,7 @@
+   my $perl_bindir = "$TEXDIR/tlpkg/tlperl/bin";
+   my $perl_libdir = "$TEXDIR/tlpkg/tlperl/lib";
+   my $progext = (wndws())? '.exe' : '';
++  bipp_require_postinst_tools($plat_bindir) if bipp_actual_installation();
+ 
+   debug("Prepending $plat_bindir to PATH\n");
+   $ENV{'PATH'} = $plat_bindir . $pathsep . $ENV{'PATH'};
+@@ -1435,6 +1447,8 @@
+   if (-x "$plat_bindir/updmap-sys$progext") {
+     $errcount += run_postinst_cmd("updmap-sys --nohash");
+   } else {
++    bipp_completion_die("required updmap-sys unavailable")
++      if bipp_actual_installation();
+     info("not running updmap-sys (not installed)\n");
+   }
+ 
+@@ -1477,10 +1491,20 @@
+   # that tlmgr can also call.
+   if (exists($install{"context"}) && $install{"context"} == 1
+       && !exists $ENV{"TEXLIVE_INSTALL_NO_CONTEXT_CACHE"}) {
+-    $errcount +=
+-      TeXLive::TLUtils::update_context_cache($plat_bindir, $progext,
+-                                             \&run_postinst_cmd);
++    if (bipp_actual_installation()) {
++      # Upstream treats an unexecutable luametatex as an optional skip.
++      # Full BIPP installation requires the selected ConTeXt setup to run.
++      run_postinst_cmd("$plat_bindir/luametatex --version");
++      $errcount += run_postinst_cmd("mtxrun --generate");
++      $errcount += run_postinst_cmd("context --generate --luatex");
++    } else {
++      $errcount +=
++        TeXLive::TLUtils::update_context_cache($plat_bindir, $progext,
++                                               \&run_postinst_cmd);
++    }
+   } else {
++    bipp_completion_die("selected ConTeXt cache setup skipped")
++      if bipp_actual_installation() && exists($bipp_expected_packages{"context"});
+     debug("skipped ConTeXt cache setup, not installed or told not to\n");
+   }
+ 
+@@ -1491,9 +1515,13 @@
+       $errcount += run_postinst_cmd(
+                      "fmtutil-sys $common_fmtutil_args --all");
+     } else {
++      bipp_completion_die("required fmtutil-sys unavailable")
++        if bipp_actual_installation();
+       info("not running fmtutil-sys (script not installed)\n");
+     }
+   } else {
++    bipp_completion_die("required format generation disabled")
++      if bipp_actual_installation();
+     info("not running fmtutil-sys (user option create_formats=0)\n");
+   }
+ 
+@@ -1542,6 +1570,8 @@
+         $vars{'tlpdbopt_desktop_integration'}, 0,
+         $vars{'tlpdbopt_post_code'})) { $ret += 1; }
+     }
++    bipp_completion_die("package-specific postaction failed: $package")
++      if bipp_actual_installation() && $ret;
+   }
+   # windows: alert the system about changed file associations
+   if (wndws()) { TeXLive::TLWinGoo::update_assocs(); }
+@@ -1718,7 +1748,14 @@
+     log("Configuring for using external perl for third-party scripts\n")
+   }
+ 
+-  close(TMF) || warn "close($TMF) failed: $!";
++  if (bipp_actual_installation()) {
++    my $write_error = (\*TMF)->error;
++    my $closed = close(TMF);
++    bipp_completion_die("cannot write or close generated configuration: $!")
++      if $write_error || !$closed;
++  } else {
++    close(TMF) || warn "close($TMF) failed: $!";
++  }
+ 
+   $TMFLUA = ">$vars{'TEXDIR'}/texmfcnf.lua";
+   open(TMFLUA, $TMFLUA) || die "open($TMFLUA) failed: $!";
+@@ -1760,7 +1797,14 @@
+ ;
+   }
+   print TMFLUA "}\n";
+-  close(TMFLUA) || warn "close($TMFLUA) failed: $!";
++  if (bipp_actual_installation()) {
++    my $write_error = (\*TMFLUA)->error;
++    my $closed = close(TMFLUA);
++    bipp_completion_die("cannot write or close generated configuration: $!")
++      if $write_error || !$closed;
++  } else {
++    close(TMFLUA) || warn "close($TMFLUA) failed: $!";
++  }
+ } # do_texmf_cnf
+ 
+ # Determine which platforms are supported.
+@@ -1973,6 +2017,9 @@
+     $flags{'--bipp-installation-preflight-only'} = 0;
+   } else {
+     $flags{'--installation'} = 0;
++    $flags{'--strict'} = 0;
++    bipp_gate_die("actual installation requires strict failure handling")
++      unless $opt_strict && !$opt_continue;
+   }
+   my %values = ('--profile' => $opt_profile, '--repository' => $opt_location);
+   my %seen;
+@@ -2122,6 +2169,210 @@
+   info("BIPP installation gate: approved profile and destination validated\n");
+ }
+ 
++# BIPP installation completion is deliberately separate from read-only preflight.
++sub bipp_actual_installation {
++  return %bipp_repository_policy && $opt_installation;
++}
++
++sub bipp_completion_die {
++  tldie("$0: BIPP installation completion: $_[0]\n");
++}
++
++sub bipp_completion_result {
++  my ($status) = @_;
++  bipp_completion_die("strict installation controls lost")
++    unless $opt_strict && !$opt_continue;
++  bipp_completion_die("installation reported failure")
++    unless defined($status) && "$status" eq "0";
++  bipp_completion_die("failed packages recorded")
++    if @::installation_failed_packages;
++}
++
++sub bipp_completion_identity {
++  my ($pkg, $name) = @_;
++  bipp_completion_die("missing or invalid package identity: $name")
++    unless defined($pkg) && $pkg->name eq $name
++      && $name =~ /\A[A-Za-z0-9][A-Za-z0-9.+_-]*\z/
++      && defined($pkg->revision) && $pkg->revision =~ /\A[1-9][0-9]*\z/
++      && $pkg->category =~ /\A(?:Package|Collection|Scheme|TLCore|ConTeXt)\z/;
++  return [$pkg->revision, $pkg->category];
++}
++
++sub bipp_capture_completion_selection {
++  $tlpdb->bipp_require_repository_release();
++  bipp_completion_result(0);
++  bipp_completion_die("selection already captured")
++    if %bipp_expected_packages;
++  bipp_completion_die("empty selected package closure") unless %install;
++  for my $name (sort keys %install) {
++    bipp_completion_die("invalid selected package: $name")
++      unless defined($install{$name}) && "$install{$name}" eq "1"
++        && $name ne "00texlive.config" && $name ne "00texlive.installation";
++    $bipp_expected_packages{$name} =
++      bipp_completion_identity($tlpdb->get_package($name), $name);
++  }
++  # Upstream adds all fully covered schemes, in source-list order. Capture
++  # exactly those metadata records, without allowing arbitrary extra packages.
++  my %covered = map { $_ => 1 } keys %bipp_expected_packages;
++  $covered{"00texlive.installation"} = 1;
++  for my $name ($tlpdb->schemes) {
++    my $pkg = $tlpdb->get_package($name);
++    next if grep { !$covered{$_} } $pkg->depends;
++    next if exists $bipp_expected_packages{$name};
++    $bipp_expected_schemes{$name} = bipp_completion_identity($pkg, $name);
++    $covered{$name} = 1;
++  }
++  my $config = $tlpdb->get_package("00texlive.config");
++  $bipp_completion_config_category = $config->category;
++  $bipp_completion_minrelease = $tlpdb->config_minrelease;
++  bipp_completion_die("invalid authenticated minimum release")
++    unless defined($bipp_completion_minrelease)
++      && $bipp_completion_minrelease =~ /\A[0-9]{4}\z/;
++  require Digest::SHA;
++  require IO::Handle;
++  my $manifest = join("", map {
++    "$_\t$bipp_expected_packages{$_}[0]\n"
++  } sort keys %bipp_expected_packages);
++  $bipp_completion_digest = Digest::SHA::sha256_hex($manifest);
++  # A deterministic manifest from the authenticated pre-write selection, not
++  # reconstructed from installed metadata. Output is consumed by later V&V.
++  for my $name (sort keys %bipp_expected_packages) {
++    print STDOUT "BIPP expected package: $name\t$bipp_expected_packages{$name}[0]\n"
++      or bipp_completion_die("cannot write expected package record");
++  }
++  print STDOUT "BIPP installation completion: selected "
++    . scalar(keys %bipp_expected_packages) . " packages; SHA-256 $bipp_completion_digest\n"
++    or bipp_completion_die("cannot write selection digest");
++}
++
++sub bipp_reconcile_completion_db {
++  my ($db, $label) = @_;
++  bipp_completion_result(0);
++  bipp_completion_die("empty completion snapshot") unless %bipp_expected_packages;
++  bipp_completion_die("selected closure changed")
++    unless keys(%install) == keys(%bipp_expected_packages);
++  for my $name (keys %bipp_expected_packages) {
++    bipp_completion_die("selected closure changed: $name")
++      unless defined($install{$name}) && "$install{$name}" eq "1";
++  }
++  bipp_completion_die("$label database missing") unless defined $db;
++  my %expected = (%bipp_expected_packages, %bipp_expected_schemes);
++  for my $name (sort keys %expected) {
++    my $actual = bipp_completion_identity($db->get_package($name), $name);
++    bipp_completion_die("$label revision or category mismatch: $name")
++      unless $actual->[0] eq $expected{$name}[0]
++        && $actual->[1] eq $expected{$name}[1];
++  }
++  for my $name ($db->list_packages) {
++    bipp_completion_die("$label unexpected package: $name")
++      unless exists($expected{$name}) || $name eq "00texlive.config"
++        || $name eq "00texlive.installation";
++  }
++  for my $name ("00texlive.config", "00texlive.installation") {
++    my $pkg = $db->get_package($name);
++    bipp_completion_die("$label invalid administrative record: $name")
++      unless defined($pkg) && $pkg->name eq $name
++        && $pkg->category eq ($name eq "00texlive.config"
++          ? $bipp_completion_config_category : "TLCore")
++        && !defined($pkg->revision) && !scalar($pkg->all_files);
++  }
++  my @release = sort $db->get_package("00texlive.config")->depends;
++  bipp_completion_die("$label invalid installed release record")
++    unless @release == 2 && $release[0] eq "minrelease/$bipp_completion_minrelease"
++      && $release[1] eq "release/$bipp_repository_policy{'bipp_expected_year'}";
++  my @archs = $db->setting("available_architectures");
++  bipp_completion_die("$label invalid installed architecture")
++    unless @archs == 1 && $archs[0] eq "x86_64-linux";
++}
++
++sub bipp_read_completion_db {
++  my ($path) = @_;
++  require Fcntl;
++  require IO::Handle;
++  sysopen(my $fh, $path, Fcntl::O_RDONLY() | Fcntl::O_NOFOLLOW()
++    | Fcntl::O_NONBLOCK()) or bipp_completion_die("cannot open installed database: $!");
++  my @st = stat($fh);
++  bipp_completion_die("invalid installed database file")
++    unless @st && Fcntl::S_ISREG($st[2]) && $st[7] > 0;
++  my $db = TeXLive::TLPDB->new();
++  # Parse the actual saved plain database with the upstream TLPOBJ parser,
++  # but reject duplicate records/directives before they can be overwritten.
++  my %seen;
++  local $/ = "";
++  while (my $record = <$fh>) {
++    bipp_completion_die("malformed installed database record")
++      unless $record =~ /\Aname ([A-Za-z0-9][A-Za-z0-9.+_-]*)\n/
++        && $record =~ /\n\n\z/;
++    my ($name) = $record =~ /\Aname ([A-Za-z0-9][A-Za-z0-9.+_-]*)\n/;
++    bipp_completion_die("duplicate installed package: $name") if $seen{$name}++;
++    my @names = $record =~ /^name(?:\s|$)/mg;
++    my @categories = $record =~ /^category(?:\s|$)/mg;
++    my @revisions = $record =~ /^revision(?:\s|$)/mg;
++    my $admin = $name eq "00texlive.config" || $name eq "00texlive.installation";
++    bipp_completion_die("ambiguous installed database record: $name")
++      unless @names == 1 && @categories == 1 && @revisions == ($admin ? 0 : 1);
++    open(my $recordfh, "<", \$record)
++      or bipp_completion_die("cannot open installed package record");
++    my $pkg = TeXLive::TLPOBJ->new;
++    {
++      local $/ = "\n";
++      bipp_completion_die("cannot parse installed package: $name")
++        unless $pkg->from_fh($recordfh,1) && $pkg->name eq $name;
++    }
++    close($recordfh) or bipp_completion_die("cannot close installed package record");
++    $db->add_tlpobj($pkg);
++  }
++  bipp_completion_die("cannot read installed database") if $fh->error;
++  close($fh) or bipp_completion_die("cannot close installed database");
++  bipp_completion_die("empty installed database") unless %seen;
++  return $db;
++}
++
++sub bipp_require_completion_file {
++  my ($path) = @_;
++  bipp_completion_die("missing or invalid required file: $path")
++    unless !-l $path && -f $path && -s $path;
++}
++
++sub bipp_require_postinst_tools {
++  my ($bindir) = @_;
++  for my $name (qw(mktexlsr kpsewhich updmap-sys tlmgr fmtutil-sys)) {
++    bipp_completion_die("required post-install executable missing: $name")
++      unless -f "$bindir/$name" && -x "$bindir/$name";
++  }
++  if (exists($bipp_expected_packages{"context"})) {
++    for my $name (qw(luametatex mtxrun context)) {
++      bipp_completion_die("required ConTeXt executable missing: $name")
++        unless -f "$bindir/$name" && -x "$bindir/$name";
++    }
++  }
++}
++
++sub bipp_finish_installation {
++  my ($status) = @_;
++  bipp_completion_result($status);
++  my $root = $vars{"TEXDIR"};
++  bipp_reconcile_completion_db($localtlpdb, "in-memory");
++  my $db = bipp_read_completion_db("$root/$DatabaseLocation");
++  bipp_reconcile_completion_db($db, "persisted");
++  for my $path ("$root/install-tl.log", "$root/$InfraLocation/texlive.profile",
++                "$root/texmf.cnf", "$root/texmfcnf.lua",
++                "$root/texmf-dist/web2c/fmtutil.cnf",
++                "$root/texmf-dist/web2c/updmap.cfg",
++                map { "$vars{'TEXMFSYSVAR'}/tex/generic/config/$_" }
++                  qw(language.dat language.def language.dat.lua)) {
++    bipp_require_completion_file($path);
++  }
++  bipp_completion_die("temporary container directory remains")
++    if -e "$root/temp" || -l "$root/temp";
++  print STDOUT "BIPP installation completion: reconciled "
++    . scalar(keys %bipp_expected_packages) . " packages; SHA-256 $bipp_completion_digest\n"
++    or bipp_completion_die("cannot write reconciliation result");
++  print STDOUT "BIPP installation completion: PASS\n"
++    or bipp_completion_die("cannot write completion marker");
++  STDOUT->flush or bipp_completion_die("cannot flush completion result");
++}
++
+ sub bipp_preflight_selection {
+   $tlpdb->bipp_require_repository_release();
+   calc_depends();
+@@ -2452,7 +2703,9 @@
+   if (ref($profilepath)) {
+     $fh = $profilepath;
+   } else {
+-    open PROFILE, ">$profilepath";
++    my $opened = open PROFILE, ">$profilepath";
++    bipp_completion_die("cannot open generated profile: $!")
++      if bipp_actual_installation() && !$opened;
+     $fh = \*PROFILE;
+   }
+   #
+@@ -2496,7 +2749,10 @@
+     print $fh "$key $vars{$key}\n" if (($key =~ /^binary_/) && $vars{$key});
+   }
+   if (!ref($profilepath)) {
+-    close PROFILE;
++    my $write_error = bipp_actual_installation() && $fh->error;
++    my $closed = close PROFILE;
++    bipp_completion_die("cannot write or close generated profile: $!")
++      if bipp_actual_installation() && ($write_error || !$closed);
+   }
+ } # create_profile
+ 
+@@ -2680,6 +2936,7 @@
+   @what = sort @what;
+   # determine retrial behavior
+   my $retry = $opt_debug_fakenet || ($media eq "NET");
++  $retry = 0 if bipp_actual_installation();
+   # temporary unset the localtlpdb options responsible for
+   # running all kind of postactions, since install_packages
+   # would call them without the PATH already set up
+@@ -2696,6 +2953,8 @@
+                         $vars{'tlpdbopt_install_srcfiles'},
+                         $vars{'tlpdbopt_install_docfiles'},
+                         $retry, $opt_continue)) {
++    bipp_completion_die("package installation failed; partial destination retained")
++      if bipp_actual_installation();
+     my $profile_name = "installation.profile";
+     create_profile($profile_name);
+     tlwarn("Installation failed.\n");
+@@ -3077,7 +3336,9 @@
+     if (open(LOGF,">:utf8", $::LOGFILENAME)) {
+       $::LOGFILE = \*LOGF;
+       foreach my $line(@::LOGLINES) {
+-        print $::LOGFILE "$line";
++        my $written = print $::LOGFILE "$line";
++        bipp_completion_die("cannot write installation log: $!")
++          if bipp_actual_installation() && !$written;
+       }
+     } else {
+       tlwarn("$0: Cannot create log file $::LOGFILENAME: $!\n"
+@@ -3086,7 +3347,13 @@
+   }
+ 
+   # Close log file if present
+-  close($::LOGFILE) if (defined($::LOGFILE));
++  if (defined($::LOGFILE)) {
++    my $closed = close($::LOGFILE);
++    bipp_completion_die("cannot close installation log: $!")
++      if bipp_actual_installation() && !$closed;
++  } else {
++    bipp_completion_die("installation log not opened") if bipp_actual_installation();
++  }
+   if (!defined($::LOGFILENAME) and (-e "$vars{'TEXDIR'}/install-tl.log")) {
+     $::LOGFILENAME = "$vars{'TEXDIR'}/install-tl.log";
+   }
+diff --git a/tlpkg/TeXLive/TLUtils.pm b/tlpkg/TeXLive/TLUtils.pm
+--- a/tlpkg/TeXLive/TLUtils.pm
++++ b/tlpkg/TeXLive/TLUtils.pm
+@@ -4426,7 +4426,15 @@
+     printf OUTFILE " Generated by %s on %s\n", "$0", scalar localtime;
+   }
+   print OUTFILE @lines;
+-  close(OUTFILE) || warn "close(>$dest) failed: $!";
++  if (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1') {
++    require IO::Handle;
++    my $write_error = (\*OUTFILE)->error;
++    my $closed = close(OUTFILE);
++    tldie("BIPP installation completion: cannot write or close $dest: $!\n")
++      if $write_error || !$closed;
++  } else {
++    close(OUTFILE) || warn "close(>$dest) failed: $!";
++  }
+ }
+ 
+ # 
