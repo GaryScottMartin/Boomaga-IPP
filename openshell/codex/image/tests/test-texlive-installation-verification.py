@@ -65,6 +65,15 @@ def fixture_profile(root):
 INSTALL_PASS = "PASS: authenticated installation completed for release 2026; independent installed-tree verification pending"
 RELEASE = "BIPP release policy: authenticated repository release 2026"
 GATE = "BIPP installation gate: approved profile and destination validated"
+# Actual RI-I07d capacity values, with a synthetic package closure below.
+SIZE = "BIPP installation gate: selected installed bytes 5031833600"
+ESTIMATE = "Selected installed-size estimate: 5031833600 bytes"
+RESERVE = "Minimum additional reserve: 1024 MiB"
+REQUIRED = "Required capacity (rounded plus reserve): 6105858048 bytes"
+AVAILABLE = "Available capacity: 1406898700288 bytes"
+FRESH = ("PASS: fresh destination /usr/local/texlive/2026; read-only observation; "
+         "no installation authorized or attempted")
+GATE_RECORDS = (SIZE, ESTIMATE, RESERVE, REQUIRED, AVAILABLE, FRESH, GATE)
 COMPLETE = "BIPP installation completion: PASS"
 STOP = "Not doing installation due to --no-installation, terminating here."
 EXPECTED = {"alpha": "12", "collection-probe": "23", "texlive.infra.x86_64-linux": "34"}
@@ -252,7 +261,7 @@ class Fixture:
         self.log.write_text("Authenticating fixture\n" + RELEASE + "\n" +
             "".join("BIPP expected package: " + n + "\t" + r + "\n" for n, r in EXPECTED.items()) +
             "BIPP installation completion: selected 3 packages; SHA-256 " + DIGEST + "\n" +
-            GATE + "\nOrdinary installer output\n" +
+            "\n".join(GATE_RECORDS) + "\nOrdinary installer output\n" +
             "BIPP installation completion: reconciled 3 packages; SHA-256 " + DIGEST + "\n" +
             COMPLETE + "\nVerified installation completion evidence: 3 packages; SHA-256 " +
             DIGEST + "\n" + INSTALL_PASS + "\n")
@@ -390,6 +399,69 @@ def run_cases():
         (INSTALL_PASS, "PASS: authenticated installation preflight completed for release 2026; no installation authorized or attempted", "invalid bootstrap completion marker"),
     ):
         test("IV-01: " + err + " (" + old[:49] + ")", lambda f,o=old,n=new:f.log_replace(o,n), error=err)
+    # RI-I07c corrective qualification: the actual gate contract was absent
+    # from the original synthetic transcript. Preserve all original cases.
+    for i, record in enumerate(GATE_RECORDS[:-1]):
+        successor = GATE_RECORDS[i+1]
+        # Missing, repeated, and reversed adjacent records cannot advance
+        # the parser. Every record is mandatory, not a tolerated diagnostic.
+        for label, old, new, diagnostic in (
+            ("missing", record + "\n", "", "invalid"),
+            ("duplicate", record, record+"\n"+record, "invalid"),
+            ("out of order", record+"\n"+successor, successor+"\n"+record, "invalid"),
+        ):
+            test("IV-GATE: " + label + " " + record.split(":")[0],
+                 lambda f,o=old,n=new:f.log_replace(o,n), error=diagnostic)
+    for old, new, diagnostic in (
+        (SIZE, SIZE.replace("5031833600","0"), "invalid installation capacity record"),
+        (SIZE, SIZE.replace("5031833600","05031833600"), "invalid installation capacity record"),
+        (SIZE, SIZE.replace("5031833600","+5031833600"), "invalid installation capacity record"),
+        (SIZE, SIZE.replace("5031833600","-1"), "invalid installation capacity record"),
+        (SIZE, SIZE.replace("5031833600","5.031"), "invalid installation capacity record"),
+        (SIZE, SIZE.replace("5031833600","５０３１８３３６００"), "invalid installation capacity record"),
+        (SIZE, SIZE+" bytes", "invalid installation capacity record"),
+        (SIZE, SIZE.replace("5031833600","9223372036854775807"), "exceeds supported range"),
+        (SIZE, SIZE.replace("5031833600","9"*20), "invalid installation capacity record"),
+        (ESTIMATE, ESTIMATE.replace("5031833600","5031833601"), "estimate mismatch"),
+        (ESTIMATE, ESTIMATE.replace(" bytes",""), "invalid installation capacity record"),
+        (RESERVE, RESERVE.replace("1024","1023"), "invalid installation capacity reserve"),
+        (RESERVE, RESERVE.replace("1024","01024"), "invalid installation capacity reserve"),
+        (RESERVE, RESERVE.replace("MiB","MB"), "invalid installation capacity reserve"),
+        (REQUIRED, REQUIRED.replace("6105858048","6104809472"), "required bytes mismatch"),
+        (REQUIRED, REQUIRED.replace("6105858048","6106906624"), "required bytes mismatch"),
+        (REQUIRED, REQUIRED.replace("6105858048","9223372036854775808"), "exceeds supported range"),
+        (AVAILABLE, AVAILABLE.replace("1406898700288","6105858047"), "installation capacity insufficient"),
+        (AVAILABLE, AVAILABLE.replace("1406898700288","0"), "invalid installation capacity record"),
+        (AVAILABLE, AVAILABLE.replace("1406898700288","9223372036854775808"), "exceeds supported range"),
+        (FRESH, FRESH.replace("/2026","/2025"), "invalid fresh destination evidence"),
+        (FRESH, FRESH.replace("no installation authorized","installation authorized"), "invalid fresh destination evidence"),
+        (GATE, "BIPP installation gate: unexplained record\n"+GATE, "invalid installation gate"),
+        (GATE, GATE+"\n"+SIZE, "invalid installation capacity order"),
+        (GATE, GATE+"\n"+ESTIMATE, "invalid installation capacity order"),
+        (GATE, GATE+"\n"+RESERVE, "invalid installation capacity reserve"),
+        (GATE, GATE+"\n"+REQUIRED, "invalid installation capacity order"),
+        (GATE, GATE+"\n"+AVAILABLE, "invalid installation capacity order"),
+        (GATE, GATE+"\n"+FRESH, "invalid fresh destination evidence"),
+        (INSTALL_PASS, INSTALL_PASS+"\n"+SIZE, "invalid installation capacity order"),
+    ):
+        test("IV-GATE: " + diagnostic + " (" + new[:55] + ")",
+             lambda f,o=old,n=new:f.log_replace(o,n), error=diagnostic)
+    test("IV-GATE: exact required capacity is sufficient",
+         lambda f:f.log_replace(AVAILABLE, "Available capacity: 6105858048 bytes"), positive=True)
+    # Boundary case: one byte over one MiB must round up to two MiB.
+    def rounding_fixture(f, wrong=False):
+        f.log_replace(SIZE, "BIPP installation gate: selected installed bytes 1048577")
+        f.log_replace(ESTIMATE, "Selected installed-size estimate: 1048577 bytes")
+        f.log_replace(REQUIRED, "Required capacity (rounded plus reserve): " +
+                      str((1025 if wrong else 1026)*1024**2) + " bytes")
+    test("IV-GATE: exact ceiling rounding", rounding_fixture, positive=True)
+    test("IV-GATE: reject truncating fractional MiB", lambda f:rounding_fixture(f,True),
+         error="required bytes mismatch")
+    test("IV-GATE: unrelated progress logging between valid records",
+         lambda f:f.log_replace(SIZE, SIZE+"\nordinary progress message"), positive=True)
+    test("IV-GATE: legacy incomplete gate transcript rejected",
+         lambda f:f.log_replace("\n".join(GATE_RECORDS[:-1])+"\n", ""),
+         error="invalid installation gate")
     test("IV-01: reject unterminated transcript", lambda f:(f.log.write_bytes(f.log.read_bytes()[:-1]),f.sync_log()),
          error="unterminated installation transcript")
     test("IV-01: reject symlink evidence log", lambda f:symlink(f.log, "/etc/passwd"), error="Too many levels")

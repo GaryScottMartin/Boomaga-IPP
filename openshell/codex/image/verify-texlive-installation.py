@@ -31,6 +31,17 @@ BOOTSTRAP_SHA = "61aaa43515f129702bbe6bded9f633a5e2ecce2d2e25aea0d025d58ad95d62a
 PASS = "PASS: independent TeX Live 2026 installed-tree verification completed"
 INSTALL_PASS = "PASS: authenticated installation completed for release 2026; independent installed-tree verification pending"
 GATE = "BIPP installation gate: approved profile and destination validated"
+GATE_SIZE = "BIPP installation gate: selected installed bytes"
+GATE_ESTIMATE = "Selected installed-size estimate"
+GATE_RESERVE = "Minimum additional reserve"
+GATE_REQUIRED = "Required capacity (rounded plus reserve)"
+GATE_AVAILABLE = "Available capacity"
+GATE_FRESH = ("PASS: fresh destination /usr/local/texlive/2026; read-only observation; "
+              "no installation authorized or attempted")
+MIB = 1024**2
+RESERVE_MIB = 1024
+MAX_FILESYSTEM_BYTES = 2**63 - 1
+MAX_SELECTED_BYTES = MAX_FILESYSTEM_BYTES - RESERVE_MIB * MIB - (MIB - 1)
 RELEASE = "BIPP release policy: authenticated repository release 2026"
 STOP = "Not doing installation due to --no-installation, terminating here."
 COMPLETE = "BIPP installation completion: PASS"
@@ -169,6 +180,18 @@ class Evidence:
     digest: str
     repository: str
     log_digest: str
+    selected_bytes: int
+    required_bytes: int
+    available_bytes: int
+
+def capacity_record(line, prefix, suffix="", maximum=MAX_FILESYSTEM_BYTES):
+    # Match the canonical decimal grammar and bound before int conversion.
+    match = re.fullmatch(re.escape(prefix) + r" ([1-9][0-9]{0,18})" +
+                         re.escape(suffix), line)
+    need(match is not None, "invalid installation capacity record: " + prefix)
+    value = int(match[1])
+    need(value <= maximum, "installation capacity exceeds supported range: " + prefix)
+    return value
 
 def evidence(directory, policy):
     trusted_dir(directory, policy)
@@ -196,6 +219,7 @@ def evidence(directory, policy):
     phase = "release"
     digest = hashlib.sha256()
     summary = None
+    selected_bytes = required_bytes = available_bytes = None
     # Raw bytes: ignore unrelated logging bytes; structured lines are ASCII.
     for raw_line in raw.split(b"\n")[:-1]:
         check_interrupt()
@@ -212,8 +236,37 @@ def evidence(directory, policy):
             packages[m[1]] = m[2]
             need(len(packages) <= 50000, "oversized package selection")
             digest.update((m[1] + "\t" + m[2] + "\n").encode("ascii"))
+        elif line.startswith(GATE_SIZE):
+            need(phase == "selected", "invalid installation capacity order: selected bytes")
+            selected_bytes = capacity_record(line, GATE_SIZE, maximum=MAX_SELECTED_BYTES)
+            phase = "size"
+        elif line.startswith(GATE_ESTIMATE):
+            need(phase == "size", "invalid installation capacity order: estimate")
+            estimate = capacity_record(line, GATE_ESTIMATE + ":", " bytes",
+                                       maximum=MAX_SELECTED_BYTES)
+            need(estimate == selected_bytes, "installation capacity estimate mismatch")
+            phase = "estimate"
+        elif line.startswith(GATE_RESERVE):
+            need(phase == "estimate" and line == GATE_RESERVE + f": {RESERVE_MIB} MiB",
+                 "invalid installation capacity reserve or order")
+            phase = "reserve"
+        elif line.startswith(GATE_REQUIRED):
+            need(phase == "reserve", "invalid installation capacity order: required")
+            required_bytes = capacity_record(line, GATE_REQUIRED + ":", " bytes")
+            need(required_bytes == ((selected_bytes + MIB - 1) // MIB + RESERVE_MIB) * MIB,
+                 "installation capacity required bytes mismatch")
+            phase = "required"
+        elif line.startswith(GATE_AVAILABLE):
+            need(phase == "required", "invalid installation capacity order: available")
+            available_bytes = capacity_record(line, GATE_AVAILABLE + ":", " bytes")
+            need(available_bytes >= required_bytes, "installation capacity insufficient")
+            phase = "available"
+        elif line.startswith("PASS: fresh destination"):
+            need(phase == "available" and line == GATE_FRESH,
+                 "invalid fresh destination evidence")
+            phase = "fresh"
         elif line.startswith("BIPP installation gate:"):
-            need(phase == "selected" and line == GATE, "invalid installation gate")
+            need(phase == "fresh" and line == GATE, "invalid installation gate")
             phase = "gate"
         elif line.startswith("BIPP installation completion:"):
             if line == COMPLETE:
@@ -246,7 +299,8 @@ def evidence(directory, policy):
         elif phase == "done":
             need(not line, "unexpected output after bootstrap completion")
     need(phase == "done", "incomplete installation evidence")
-    return Evidence(packages, digest.hexdigest(), repository, sha(raw))
+    return Evidence(packages, digest.hexdigest(), repository, sha(raw),
+                    selected_bytes, required_bytes, available_bytes)
 
 @dataclass
 class Record:
