@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RI-I07b ordinary-user qualification. No normal installer invocation.
+"""RI-I07b and permission correction ordinary-user qualification. No normal installer invocation.
 
 Production CLI rejection is tested without changes; the runtime path is tested
 in private copies with an explicit fixture UID, trust anchor, destination,
@@ -19,6 +19,7 @@ import shlex
 import shutil
 import signal
 import ssl
+import stat
 import subprocess
 import tempfile
 import threading
@@ -28,7 +29,7 @@ KEY_PIN = "2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877"
 MANIFEST_PIN = "0bdf2fac04e2f9b60d4434c1a7f589d45fc7a52ca1470d1f650a8dc5a26bc3fa"
 PROFILE_PIN = "a38a9d578dbd232b0e986dc200abeaef9fe5ab3668286a2a533d4d1cc6c289dd"
 VALIDATOR_PIN = "3ce757a6a68b0375c80338b7dfbd11c1196309c64051c9af436fd52a74a8f647"
-ARCHIVE_SHA = "07115a75dbcf510c0fc4b994f96ea72d83cdd427e5f5b1762be93611790613ac88b79f611dbcbf1855d6dfe105cb70e374272d4b4a7b5519a9caf8d88f2f22fe"
+ARCHIVE_SHA = "bc7b26d7f0e713bd306c9d6903e0b406039a217a757d5cc8aeb001c4206873186205f1a4aa61571d4b732d1ec62e997820fb643cf2ecc2d1960a0ce2a3671374"
 NAME = "install-tl-unx.tar.gz"
 PASS = "PASS: authenticated installation preflight completed"
 GATE = "BIPP installation gate: approved profile and destination validated"
@@ -43,7 +44,7 @@ FINAL = {
     "install-tl": "f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc74",
     "tlpkg/TeXLive/TLCrypto.pm": "0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd",
     "tlpkg/TeXLive/TLConfig.pm": "ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e",
-    "tlpkg/TeXLive/TLPDB.pm": "a7a21ca7ea54418539aee0a95671150170aa00093cb2c9c2cf714a1145c42c90",
+    "tlpkg/TeXLive/TLPDB.pm": "076a8999aa83f8ed0a04205951e5ec8474d9af6bef82ed3681fc01f4f3d415b0",
     "tlpkg/TeXLive/TLUtils.pm": "24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a",
 }
 def digest(path):
@@ -82,7 +83,26 @@ def info(path):
     st = path.stat()
     return [hashlib.sha256(path.read_bytes()).hexdigest(), st.st_size,
             stat.S_IMODE(st.st_mode), st.st_uid, st.st_nlink]
+def umask_from_status(pid):
+    for line in pathlib.Path(f"/proc/{pid}/status").read_text().splitlines():
+        if line.startswith("Umask:"):
+            return int(line.split()[1], 8)
+    raise RuntimeError("missing process umask")
+def mode_of(path):
+    return stat.S_IMODE(path.lstat().st_mode)
+# Observe actual kernel-applied creation modes rather than relying on argv or
+# an environment variable. All probe objects stay under the private workspace.
+probe = work / "tmp" / "umask-probe"
+probe.mkdir(mode=0o777)
+for name, mode in (("data", 0o666), ("executable", 0o777)):
+    fd = os.open(probe / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    os.close(fd)
 data = dict(argv=argv, env=dict(os.environ), cwd=str(cwd), pid=os.getpid(),
+            child_umask=umask_from_status(os.getpid()),
+            supervisor_umask=umask_from_status(os.getppid()),
+            creation_modes=[mode_of(probe), mode_of(probe/"data"),
+                            mode_of(probe/"executable")],
+            runtime_log_mode=mode_of(work/"runtime.log"),
             profile=info(profile), helper=info(helper), stdin=os.read(0, 1).hex(),
             dirs={str(p.relative_to(work)): stat.S_IMODE(p.stat().st_mode)
                   for p in (work, work/"home", work/"tmp", work/"xdg",
@@ -234,13 +254,13 @@ def main():
             mhash = hashlib.sha256(manifest).hexdigest()
             observer = root/"observer.py"; observer.write_text(OBSERVER)
             mode = "--installation-preflight-only"
-            def invoke(script, args, env=CLEAN, sig=None, record=None):
+            def invoke(script, args, env=CLEAN, sig=None, record=None, caller_umask=0o077):
                 before = inventory()
                 requests_before = len(server.requests) if server else 0
                 p = subprocess.Popen(["/bin/bash", "--noprofile", "--norc", str(script), *args],
                                      cwd=root, env=env, start_new_session=True,
                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                     stderr=subprocess.STDOUT)
+                                     stderr=subprocess.STDOUT, umask=caller_umask)
                 try:
                     if sig is not None:
                         deadline = time.monotonic()+60
@@ -283,7 +303,7 @@ def main():
             if len(inputs)!=11: raise RuntimeError("unexpected patch inventory")
             def testcase(label, *, behavior="ok", mutate=None, fault=None,
                          extra=None, direct=False, sig=None, expected=0, diagnostic=None,
-                         invocation_mode=mode, retry=False):
+                         invocation_mode=mode, retry=False, caller_umask=0o077):
                 case=trusted/f"case-{n+1:03d}"; case.mkdir(mode=0o700)
                 dest=case/"image"; dest.mkdir(mode=0o700)
                 for path in inputs:
@@ -323,7 +343,7 @@ def main():
                     s=once(s,anchor,insert+"\n"+anchor)
                 script.write_text(s); script.chmod(0o700)
                 if mutate: mutate(dest,prefix,script)
-                rc,out,req=invoke(script,[invocation_mode,"2026",url], dict(CLEAN,**(extra or {})),sig,record)
+                rc,out,req=invoke(script,[invocation_mode,"2026",url], dict(CLEAN,**(extra or {})),sig,record,caller_umask)
                 actual=invocation_mode=="--install"
                 success=expected==0
                 good=(rc==expected if isinstance(expected,int) else rc!=0)
@@ -349,6 +369,13 @@ def main():
                     good=good and data["helper"]==[VALIDATOR_PIN,10056,0o600,os.getuid(),1]
                     good=good and data["manifest"]==[mhash,len(manifest),0o600,os.getuid(),1]
                     good=good and data["stdin"]=="" and set(data["dirs"].values())=={0o700}
+                    good=good and data["child_umask"]==(0o022 if actual else 0o077)
+                    good=good and data["supervisor_umask"]==0o077
+                    good=good and data["runtime_log_mode"]==0o600
+                    good=good and data["creation_modes"]==(
+                        [0o755,0o644,0o755] if actual else [0o700,0o600,0o700])
+                    # The child-created probes may have relaxed mode bits in
+                    # actual mode; their full ancestry remains private.
                     good=good and data["sources"]==FINAL and not work.exists()
                     good=good and cwd.parent==work/"extracted"
                     try: os.kill(data["pid"],0)
@@ -360,6 +387,10 @@ def main():
                         good=good and prefix.exists()==exists
                         if exists:
                             good=good and (prefix/"partial").read_text()=="retain me"
+                            good=good and (stat.S_IMODE(prefix.lstat().st_mode)==0o755)
+                            good=good and (stat.S_IMODE((prefix/"partial").lstat().st_mode)==0o644)
+                            if (prefix/"2026").is_dir() and not (prefix/"2026").is_symlink():
+                                good=good and stat.S_IMODE((prefix/"2026").lstat().st_mode)==0o755
                             if not success: good=good and "preserving destination without rollback or resume" in out
                         if retry:
                             rr, ro, rq=invoke(script,[invocation_mode,"2026",url])
@@ -430,6 +461,14 @@ def main():
                      expected=None,diagnostic="ERROR: BIPP profile:")
             testcase("CI-Q05: final source changes before invocation",fault=("verify_sources runtime-ready",'printf x >> "$installer/install-tl"'),
                      expected=None,diagnostic="FAILED")
+            for label, injection, diagnostic in (
+                ("unpatched module altered", 'printf x >> "$installer/tlpkg/TeXLive/TLPOBJ.pm"', "TLPOBJ.pm: FAILED"),
+                ("extra payload file", 'printf x > "$installer/unapproved-file"', "unexpected path:"),
+                ("extra helper directory", 'mkdir "$installer/bipp/extra-dir"', "unexpected directory:"),
+                ("provisioned validator altered", 'printf x >> "$installer/bipp/validate-texlive-destination.py"', "validate-texlive-destination.py: FAILED"),
+            ):
+                testcase("UB-Q07: "+label, fault=("verify_sources runtime-ready", injection),
+                         expected=None, diagnostic=diagnostic)
             testcase("CI-Q04/06: original inputs changed after private snapshots; runtime uses snapshots",
                      fault=('    key=$work/inputs/texlive.gpg',
                             '    for input in "$image_dir"/keys/* "$image_dir"/patches/* '
@@ -493,14 +532,21 @@ def main():
                 testcase("IC-Q05: parent "+sig.name+" preserves partial destination and cleans workspace",
                          invocation_mode=actual,behavior="actual-wait",sig=sig,expected=128+sig)
             testcase("IC-Q06: final normal-mode positive control",invocation_mode=actual,behavior="actual-ok")
+            # Independent caller masks exercise the explicit production
+            # child umask and bootstrap parent reset in both runtime modes.
+            for caller in (0o000, 0o022, 0o777):
+                testcase(f"UM-Q01: preflight with caller umask {caller:03o}; child 077; private parent 077",
+                         invocation_mode=mode, caller_umask=caller)
+                testcase(f"UM-Q02: actual with caller umask {caller:03o}; child 022; private parent 077",
+                         invocation_mode=actual, behavior="actual-ok", caller_umask=caller)
             report("CI-Q09/IC-Q06: no bootstrap workspaces remain",inventory()==initial)
         finally:
             if server:
                 server.shutdown(); server.server_close()
             if not a.local_structural_only:
                 cmd(["gpgconf","--homedir",signer,"--kill","all"],signenv)
-    if n != 106:
-        raise RuntimeError(f"unexpected RI-I07b assertion count: {n}")
+    if n != 116:
+        raise RuntimeError(f"unexpected corrected RI-I07b assertion count: {n}")
     print(f"1..{n}")
     print(f"# {n}/{n} passed; "+("LOCAL STRUCTURAL ONLY; NOT qualification" if a.local_structural_only else
           "signed HTTPS fixture; no normal installer invocation; no privileged execution"))

@@ -38,17 +38,104 @@ PRISTINE = {
     'install-tl': 'ef45eadc5938c17c9eb22793a10019fe5c9f83d02e7bdd41eaf1a41b4b1509f0',
     'tlpkg/TeXLive/TLCrypto.pm': '70e66670a9235d4636dca71bf7ed4c764fef866589bed79dbae7972961c21f2c',
     'tlpkg/TeXLive/TLConfig.pm': '78caa835d011939532a4a5faa6b185029b92d49ddb83a154a11ee241baf6144b',
-    'tlpkg/TeXLive/TLPDB.pm': 'e5d6174ef65d0d5416cc1fbfd5e573ee4cb360c10c167bb802a94d1e65c9854e',
+    'tlpkg/TeXLive/TLPDB.pm': '15f7327177356ee9c89e9f1969d6e5ad71dacf6c2f24602b5f95d8f578e9c1fd',
     'tlpkg/TeXLive/TLUtils.pm': 'd91c53bec1bafc5d76ab2bfa3f4799a29037ee0b900df618d2d075ceacd7bae1',
+}
+FULL_PRISTINE = {
+    'LICENSE.CTAN': ('380d83c62ec2ae91617b42739699676f23446039f2f88fa092da47e0c49f1eae', 0),
+    'LICENSE.TL': ('8147ff504e6d7d89a7c42d5c3dfbaa8705ad17f72c82a5c1bce5f4f0ee8b2fb7', 0),
+    'install-tl': ('ef45eadc5938c17c9eb22793a10019fe5c9f83d02e7bdd41eaf1a41b4b1509f0', 1),
+    'release-texlive.txt': ('050b3b4866a2e72b927cd7d749998a378956032e899687467e2e7a522455444f', 0),
+    'texmf-dist/scripts/texlive/mktexlsr': ('69ad33f540131258c479e2045ba875ca1bdf0f83932c6c5c3d0d99b262966ef3', 1),
+    'texmf-dist/scripts/texlive/tl-errmess.ps1': ('1a0fdc2d943e070d8bef825f86e550c4417cd208da1bd86edb28e09d205a069a', 0),
+    'texmf-dist/scripts/texlive/tlmgr.pl': ('c697bf9f001dd71d30133a2495bb97fcb7b09bfb0cf842d74669c004bdffa727', 1),
+    'texmf-dist/scripts/texlive/tlmgrgui.pl': ('318c715466338b2cb3b1f97db5e7a50c783db030846c4f938e4da31940aceb43', 1),
+    'texmf-dist/scripts/texlive/uninstall-windows.pl': ('320956b906aad43c3c01239481f2e372bfcf2fa8d3b50ab98b809104b3a05d0f', 1),
+    'texmf-dist/scripts/texlive/uninstq.ps1': ('5c4a041679b5371c0419aa783f03f3e391b3c20177cb83abc044fd388719b66c', 0),
+    'texmf-dist/web2c/fmtutil-hdr.cnf': ('06e496be117e8e7ce6a3b5d06ec6b59428122f8081fde94bdd79bff8974ae115', 0),
+    'texmf-dist/web2c/updmap-hdr.cfg': ('cf0b8ed0b1659831eb8855645797af7434fb667449b569b6faa2b17b5b75db91', 0),
+    'tlpkg/TeXLive/TLConfFile.pm': ('33af2b63741c654d815f256a73c24f5cd5d55c052c3852fb55c6e6eb123110f7', 0),
+    'tlpkg/TeXLive/TLConfig.pm': ('78caa835d011939532a4a5faa6b185029b92d49ddb83a154a11ee241baf6144b', 0),
+    'tlpkg/TeXLive/TLCrypto.pm': ('70e66670a9235d4636dca71bf7ed4c764fef866589bed79dbae7972961c21f2c', 0),
+    'tlpkg/TeXLive/TLDownload.pm': ('f1db74b8bd6f2dceb8d2223a682bea02414ef7f806f337f4c92a69dc35efa530', 0),
+    'tlpkg/TeXLive/TLPDB.pm': ('15f7327177356ee9c89e9f1969d6e5ad71dacf6c2f24602b5f95d8f578e9c1fd', 0),
+    'tlpkg/TeXLive/TLPOBJ.pm': ('98848ce976be357eea09b6f5c4921de713e7da11b65de24ee7a76fa7e3955ade', 0),
+    'tlpkg/TeXLive/TLPSRC.pm': ('f38c04fe7e58db79e903e5189132b085b21053ac47c60c47645652338d8a58f3', 0),
+    'tlpkg/TeXLive/TLPaper.pm': ('93c0852780d1ccc5aa32efec993170a3efdda396a9934d15f82b04708e5009e5', 0),
+    'tlpkg/TeXLive/TLTREE.pm': ('3f11218452489790f0a4be5362ef7b45460277e18844ceb5ce58d421e2803383', 0),
+    'tlpkg/TeXLive/TLUtils.pm': ('d91c53bec1bafc5d76ab2bfa3f4799a29037ee0b900df618d2d075ceacd7bae1', 0),
+    'tlpkg/TeXLive/TLWinGoo.pm': ('e4055cc603927f4691d11765f3be3a56e7c77487aa33c7f8c96a62d26a1b5f2a', 0),
+    'tlpkg/TeXLive/TeXCatalogue.pm': ('94190c0fd81b87c0fc0d314135c2c02f1aaf8f2be0088dcb7a3c6130e548dc19', 0),
+    'tlpkg/TeXLive/trans.pl': ('4859d83402c072d597194b5749a6d9f83753977f57b9069f1dd94fe28a9a5612', 0),
+    'tlpkg/gpg/pubring.gpg': ('31ddebabbe5df20fa989b153f7cee3b0a6b003878836b6640b2dcfad96443f62', 0),
+    'tlpkg/gpg/random_seed': ('441e87f0f82078f7f5f2921f8ddb301e30c2e0b7214b8258bfd987b29369056b', 0),
+    'tlpkg/gpg/secring.gpg': ('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 0),
+    'tlpkg/gpg/tl-key-extension.txt': ('1c1d5e3ac3f63246d78c9c3c1be27d3dd1b72f5f1a262bb6c6081a69be2870be', 0),
+    'tlpkg/gpg/trustdb.gpg': ('0186d216b46647ee77b8c835d9cfcf9489662f98b5ee5e51ddf521c866ee8748', 0),
+    'tlpkg/installer/COPYING.MinGW-runtime.txt': ('e4c894a028db28c6ccfde8216d63344e97a5276d85233131f828d1595e04df37', 0),
+    'tlpkg/installer/config.guess': ('ac18bbd7dc3769e1646af49ebba331a391829f4a73579b735dc8d439bd1c7f07', 1),
+    'tlpkg/installer/ctan-mirrors.pl': ('c9dabd9c6f50344581d6befb35ac01d91d8663853e8c47d5ec485568c7119df4', 0),
+    'tlpkg/installer/curl/curl-ca-bundle.crt': ('e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12', 0),
+    'tlpkg/installer/curl/curl.exe': ('a88e83c3544557bf4b5e520f0e52e7a87a735b90fd849964b90a0e3cc66a357c', 1),
+    'tlpkg/installer/install-menu-extl.pl': ('726b7dfe60f9943fabd3258305392378eb5d0876b02b2010a40b4ffabdb67d26', 0),
+    'tlpkg/installer/install-menu-text.pl': ('7100874710bd934bde6d946d319cc55ff70ae8b629096bc84ff92f0ccf8d76c6', 0),
+    'tlpkg/installer/install-tl-gui.tcl': ('4419eec5c7c6127192655da1c4f0f056a1cc06e3935b4e98741aeee1ecca8e37', 1),
+    'tlpkg/installer/installer-options.txt': ('0e4f8760841215d31d5b95a82728e8782ca83b9d7440ede944f5966ec4293364', 0),
+    'tlpkg/installer/texlion.gif': ('e9bab86d2258fca2708100887e21b6dd7b7deb5db88f03a2ebabc579400d7ed7', 0),
+    'tlpkg/installer/tl-cmd.bat': ('fac9d14c0cf11c015dda7166744ebe779ab4d7efb38716283949cf153f2604eb', 1),
+    'tlpkg/installer/tl-tray-menu.ini': ('4afe8a9b50793ec84301a06ccd3007c53718740c0d81409e2924ae36745502f2', 0),
+    'tlpkg/installer/wget/wget.amd64-freebsd': ('234686fe55bc664e5e6ed2bd5409ecf0bf35c305a0c9a0025e017ede2028a5c5', 1),
+    'tlpkg/installer/wget/wget.amd64-netbsd': ('ebc8dce331fd64bc671d81324f9cea1dd9707f0ccc81ee3efead1ec31d227e66', 1),
+    'tlpkg/installer/wget/wget.i386-freebsd': ('d0b510d888301c8c19f499b9117d0a9febc9ea571f6b908a7a48ea2cc2a25d5f', 1),
+    'tlpkg/installer/wget/wget.i386-netbsd': ('ee7e7d38504123bad4ecdf101c4ef6ee881c87b03af156b2a68492cabd31c6e8', 1),
+    'tlpkg/installer/wget/wget.x86_64-darwinlegacy': ('d16bf771311e9c366894ddf8942bc4c94cb86fe84f0ec868044e014d53b4cb79', 1),
+    'tlpkg/installer/wget/wget.x86_64-linuxmusl': ('bad1dd173eb669b64a96aee070d6778f919f7d105a4d62b29aebe4c2701ead46', 1),
+    'tlpkg/installer/wtestopenfiles.exe': ('ebd7ec70c9251c2fd1a75aef44dba0763fb7404cf2d8ff3f913e0985f6bca40f', 1),
+    'tlpkg/installer/xz/xz.aarch64-linux': ('64eee2589a2e58870ab4df0da36ec0a929bdd486005d2e211d144a5c9ec165ab', 1),
+    'tlpkg/installer/xz/xz.amd64-freebsd': ('b644da77b6036fd2a2359ceebd2feb83a7c5d792ef0740329fd378c0790f3c56', 1),
+    'tlpkg/installer/xz/xz.amd64-netbsd': ('77447b1fd6e1d162c640c8b0abc65d2e6398fadef5757d1ac2e79310a65555e5', 1),
+    'tlpkg/installer/xz/xz.armhf-linux': ('fca231127b293561a8938afea000945d8e18290200783671b04e83d4ecf3e93b', 1),
+    'tlpkg/installer/xz/xz.i386-freebsd': ('73652bd2f011a8472e82a1f0c7f8e2a7a22b894565e0a63e99cf28f60bc62784', 1),
+    'tlpkg/installer/xz/xz.i386-linux': ('d4f48c552aec76c1fc7892249c47de6d96fd1a5f7cb07457435c2b5026389429', 1),
+    'tlpkg/installer/xz/xz.i386-netbsd': ('a68b2802ea753f1b62ed5946620898af59fb71020a2614b79059c2c46e7904bb', 1),
+    'tlpkg/installer/xz/xz.universal-darwin': ('bbb77bc265c38bdca4adf2fd69ecefa1735e018b8bf455aa84dd9e5f62bf0fd0', 1),
+    'tlpkg/installer/xz/xz.x86_64-cygwin.exe': ('b116c08c5c7d212697f9fe0b75bf86984aab8b2f9c7bf4719194914f81a18405', 1),
+    'tlpkg/installer/xz/xz.x86_64-darwinlegacy': ('2ed7b9699e495ed61595219a1421fbfa6cb508a1cf851bdd6f80cb30c6f0cbe3', 1),
+    'tlpkg/installer/xz/xz.x86_64-linux': ('dd86e311015d3619b2a216d33a43dafaa195b54cbdcbef302afe330981c28d96', 1),
+    'tlpkg/installer/xz/xz.x86_64-linuxmusl': ('2c14331d62f61c79ab35b9f790539d531a53cb2433e98d77e905f926d4caeb4c', 1),
+    'tlpkg/tltcl/tlmgr.gif': ('a4128023a52ced0228e52fc949685a2f512bef07c2fe967c931ba52daf6de6c1', 0),
+    'tlpkg/tltcl/tltcl.tcl': ('ae3c10b9cb24938ce7d87d2fb4f8d3114db5937ba9627583994d8ac80dc35635', 0),
+    'tlpkg/translations/README': ('e0c6302cff44114ee8440a644edf4818590a12e1bead7bb4dc9fc947b8299496', 0),
+    'tlpkg/translations/cs.po': ('b4fe34fef3b1369403dcb4fa2d6db1f5ab67e9392ea587105e4117debdb712c6', 0),
+    'tlpkg/translations/da.po': ('54ce178cd028ffec0d5585a8f81ba3c3f94bcd64743bacdbff0e9e691113579b', 0),
+    'tlpkg/translations/de.po': ('a3667a14432722c26287dcee94ad5fd65a00b5a88b739c451c2f8512dd0975f0', 0),
+    'tlpkg/translations/es.po': ('bfc422c8f43c8120b70061dadcd3c62ae5be3d1e8aba4dddf4d58f5e33746cf9', 0),
+    'tlpkg/translations/fr.po': ('b82f151a548d2f83b61a0412b8b184e5156b0d027f74f6eeda83895fff6438da', 0),
+    'tlpkg/translations/it.po': ('beda9a9d84d38ed8377bb7d59a00871a27ef8be8709e92aea03933468480bd2a', 0),
+    'tlpkg/translations/ja.po': ('1632df0c70cbd1a2b4bd76d8848ce42ee6b3e509140051839884feaf99adfe42', 0),
+    'tlpkg/translations/messages.pot': ('890c138f30533d7c9ecc7fd9b4a59d48351a5f6acb1d1e9bac709e61dcf233de', 0),
+    'tlpkg/translations/nl.po': ('5ee5a44815c8f81c58bb5b01ccb7acc5c5b80459bcc61770dd68851f4763dd8a', 0),
+    'tlpkg/translations/pl.po': ('005dbd4e8b1e7338598a0a4a4bdda66d4965a49e4a656591bb24a404a38b44b4', 0),
+    'tlpkg/translations/pt_BR.po': ('e857e67827c5b6809981e15f442234dbc5fc8fa25a4d2c7667a84f4aecf48d55', 0),
+    'tlpkg/translations/ru.po': ('21b71dc98ec12948dbee52a0cba95b9e0a1c1d5658f150420ff1fd111e8e8577', 0),
+    'tlpkg/translations/sk.po': ('d412cf691df3cf41869e51cf2ff094fa147b103792d32874b3fabb7e664bb2e1', 0),
+    'tlpkg/translations/sl.po': ('05218f86e4dcfff6face8f48c9587c1cab8b771f3142ea66c1e59d59787c9ed8', 0),
+    'tlpkg/translations/sr.po': ('fb928b7a86ba59e3307c60324be0f0a85bc0241109967020ef612c0784761144', 0),
+    'tlpkg/translations/translators': ('3a3370e4c9d813951a27766eab4db7c0d1c58305a881c0a9f7eee49824850503', 0),
+    'tlpkg/translations/uk.po': ('fbd17881113be8ca8cd0fa19abcd4b9ebb742be308c598cd63b235bf6d5ae87c', 0),
+    'tlpkg/translations/vi.po': ('40107233b828e3e1bf8bc7125b022c93a5c4ee651127afb1ac5e730261825845', 0),
+    'tlpkg/translations/zh_CN.po': ('5e7a69657114bf0c6798946b8fa1c847c4745357199cb79969ebf3cdd407279e', 0),
+    'tlpkg/translations/zh_TW.po': ('3c74b1e007110b834dc81d6cfb5576db2ca6cbb5bcf11056203c797e32c08a25', 0),
 }
 FINAL = {
     'install-tl': 'f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc74',
     'tlpkg/TeXLive/TLCrypto.pm': '0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd',
     'tlpkg/TeXLive/TLConfig.pm': 'ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e',
-    'tlpkg/TeXLive/TLPDB.pm': 'a7a21ca7ea54418539aee0a95671150170aa00093cb2c9c2cf714a1145c42c90',
+    'tlpkg/TeXLive/TLPDB.pm': '076a8999aa83f8ed0a04205951e5ec8474d9af6bef82ed3681fc01f4f3d415b0',
     'tlpkg/TeXLive/TLUtils.pm': '24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a',
+    'tlpkg/TeXLive/TLPOBJ.pm': FULL_PRISTINE['tlpkg/TeXLive/TLPOBJ.pm'][0],
+    'tlpkg/TeXLive/TLDownload.pm': FULL_PRISTINE['tlpkg/TeXLive/TLDownload.pm'][0],
 }
-
 
 
 def run(args, env, data=None, check=True):
@@ -290,16 +377,30 @@ def main():
             for n, expected in PRISTINE.items():
                 if hashlib.sha256(files[n]).hexdigest() != expected:
                     raise RuntimeError('Unexpected pristine source: '+n)
+            if set(files) != set(FULL_PRISTINE):
+                raise RuntimeError('Unexpected complete reference inventory')
+            for name, (digest, execute) in FULL_PRISTINE.items():
+                if (hashlib.sha256(files[name]).hexdigest() != digest or
+                    bool((pristine/name).stat().st_mode & 0o100) != bool(execute)):
+                    raise RuntimeError('Unexpected complete reference source: '+name)
             patchfile = image/'patches'/PATCHES[0][0]
             patchbytes = patchfile.read_bytes()
             crypto = 'tlpkg/TeXLive/TLCrypto.pm'
-            def module_archive(contents):
+            def module_archive(contents, rootname='install-tl-fixture', extra_dir=None, mode_override=None):
                 stream = io.BytesIO()
                 with tarfile.open(fileobj=stream, mode='w:gz') as tar:
                     for name, data in contents.items():
-                        member = tarfile.TarInfo('install-tl-fixture/'+name)
+                        member = tarfile.TarInfo(rootname+'/'+name)
+                        member.mode = (0o755 if FULL_PRISTINE.get(name, (None, 0))[1] else 0o644)
+                        if mode_override and name == mode_override[0]:
+                            member.mode = mode_override[1]
                         member.size = len(data)
                         tar.addfile(member, io.BytesIO(data))
+                    if extra_dir:
+                        member = tarfile.TarInfo(rootname+'/'+extra_dir)
+                        member.type = tarfile.DIRTYPE
+                        member.mode = 0o755
+                        tar.addfile(member)
                 return stream.getvalue()
             dependency = 'tlpkg/TeXLive/TLPOBJ.pm'
             patchcases = [
@@ -308,7 +409,7 @@ def main():
                 ('modified pristine module', {**files, crypto:files[crypto]+b'\n'}, patchbytes, False, r'TLCrypto\.pm: FAILED'),
                 ('inapplicable replacement patch refused by pin', files, patchbytes.replace(b'a/tlpkg/', b'a/nonexistent/').replace(b'b/tlpkg/', b'b/nonexistent/'), False, r'controlled patch.*SHA-256 mismatch'),
                 ('changed patch refused by pin', files, patchbytes.replace(b'--show-error', b'--verbose'), False, r'controlled patch.*SHA-256 mismatch'),
-                ('Perl dependency syntax failure after source checkpoints', {**files, dependency:b'not valid Perl !!!\n'}, patchbytes, False, r'(syntax error|Compilation failed)'),
+                ('modified Perl dependency rejected before patching or syntax execution', {**files, dependency:b'not valid Perl !!!\n'}, patchbytes, False, r'TLPOBJ\.pm: FAILED SHA-256 mismatch'),
             ]
             for j,(name,contents,patchdata,success,diagnostic) in enumerate(patchcases,1):
                 patchfile.write_bytes(patchdata)
@@ -326,7 +427,7 @@ def main():
                     and ('Installer tree:' in out)==pinned
                     and bool(server.requests)==pinned
                     and ('PASS: authenticated installer' in out)==success
-                    and (j!=6 or 'Source integrity checkpoint: patch-6' in out)
+                    and (j!=6 or 'Source integrity checkpoint: patch-1' not in out)
                     and (j!=6 or 'Source integrity checkpoint: final' not in out))
                 print(f'{"ok" if ok else "not ok"} {len(cases)+len(transport)+len(archives)+j} - BS-Q06.{j:02d}: {name}',flush=True)
                 if not ok: print(out); failures+=1
@@ -511,7 +612,7 @@ def main():
                 prepare(data)
                 p=run(['bash',script,'--prepare-only','2026',url],qenv,check=False)
                 out=p.stdout.decode(errors='replace')
-                final_report(number,label,p.returncode==0 and 'PASS: authenticated installer' in out and observed_cleanup(),out)
+                final_report(number,label,p.returncode!=0 and 'Installer tree:' in out and 'unexpected path:' in out and 'PASS: authenticated installer' not in out and observed_cleanup(),out)
             # Delegate real cleanup, then inject failure; do not intentionally leak agents.
             wrapper.write_text('#!/bin/bash\n"$REAL_GPGCONF" "$@" || exit $?\nexit 77\n')
             wrapper.chmod(0o755)
@@ -564,6 +665,19 @@ if not check:
     if fault == 'mutate:'+str(stage):
         with open('tlpkg/TeXLive/TLConfig.pm','ab') as stream:
             stream.write(b'\n# injected source fault\n')
+    if fault == 'adjacent:'+str(stage):
+        with open('tlpkg/TeXLive/TLPOBJ.pm','ab') as stream:
+            stream.write(b'\n# injected adjacent source fault\n')
+    if stage==1 and fault=='extra':
+        pathlib.Path('unqualified-extra').write_bytes(b'not reviewed')
+    if stage==1 and fault=='empty-dir':
+        pathlib.Path('unqualified-empty').mkdir()
+    if stage==1 and fault=='remove':
+        pathlib.Path('tlpkg/TeXLive/TLDownload.pm').unlink()
+    if stage==1 and fault=='link':
+        adjacent=pathlib.Path('tlpkg/TeXLive/TLDownload.pm')
+        adjacent.unlink()
+        adjacent.symlink_to('TLPOBJ.pm')
     if stage==1 and fault=='snapshot':
         with (patch.parent/names[1]).open('ab') as stream:
             stream.write(b'\n# injected snapshot fault\n')
@@ -588,9 +702,12 @@ if fault=='syntax:'+args[3]:
 result = subprocess.run([os.environ['REAL_PERL'],*args])
 if result.returncode:
     raise SystemExit(result.returncode)
-if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
+if fault=='final' and args[3]=='tlpkg/TeXLive/TLDownload.pm':
     with open('install-tl','ab') as stream:
         stream.write(b'\n# injected post-syntax fault\n')
+if fault=='final-adjacent' and args[3]=='tlpkg/TeXLive/TLDownload.pm':
+    with open('tlpkg/TeXLive/TLPOBJ.pm','ab') as stream:
+        stream.write(b'\n# injected post-syntax adjacent fault\n')
 """)
             git_wrapper.chmod(0o755)
             perl_wrapper.chmod(0o755)
@@ -708,7 +825,7 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
                                    and perls==expected_perls[:index] and observed_cleanup()
                                    and not finished(out) and 'Source integrity checkpoint: final' not in out,out)
             p,out,gits,perls=integrate(payload,'final')
-            integration_report('BI-Q06.06: final recheck rejects post-syntax source change',
+            integration_report('BI-Q06.08: final recheck rejects post-syntax source change',
                                p.returncode!=0 and 'install-tl: FAILED' in out
                                and git_pattern(gits)==expected_gits and perls==expected_perls
                                and 'Source integrity checkpoint: final' in out
@@ -723,7 +840,53 @@ if fault=='final' and args[3]=='tlpkg/TeXLive/TLUtils.pm':
             p,out,gits,perls=integrate(payload)
             integration_report('BI-Q07.06: final positive control after all fault injections',
                                positive(p,out,gits,perls),out)
-            if number != 125:
+            # RI-DD-36: additional complete-payload cases, all authenticated
+            # by the same fixture signing key. No source-manifest substitution.
+            for name in ('tlpkg/TeXLive/TLPOBJ.pm', 'tlpkg/TeXLive/TLDownload.pm',
+                         'texmf-dist/scripts/texlive/tlmgr.pl', 'tlpkg/installer/ctan-mirrors.pl',
+                         'tlpkg/installer/xz/xz.x86_64-linux'):
+                for kind in ('missing','modified'):
+                    contents = dict(files)
+                    if kind == 'missing': del contents[name]
+                    else: contents[name] += b'\n'
+                    p,out,gits,perls=integrate(module_archive(contents))
+                    integration_report(f'UB-Q01: {kind} unpatched payload {name}',
+                                       p.returncode!=0 and name+': FAILED' in out
+                                       and no_install_requests() and not gits and not perls
+                                       and observed_cleanup() and not finished(out),out)
+            for label, body, diagnostic in (
+                ('extra file', module_archive({**files, 'unknown-file': b'x'}), 'unexpected path:'),
+                ('extra empty directory', module_archive(files, extra_dir='unknown-dir'), 'unexpected directory:'),
+                ('executable stripped', module_archive(files, mode_override=('install-tl',0o644)), 'install-tl: FAILED executable mode'),
+                ('nonexecutable marked executable', module_archive(files, mode_override=('tlpkg/TeXLive/TLPOBJ.pm',0o755)), 'TLPOBJ.pm: FAILED executable mode'),
+            ):
+                p,out,gits,perls=integrate(body)
+                integration_report('UB-Q02: '+label, p.returncode!=0 and diagnostic in out
+                                   and no_install_requests() and not gits and not perls
+                                   and observed_cleanup() and not finished(out),out)
+            p,out,gits,perls=integrate(module_archive(files, rootname='install-tl-different-date'))
+            integration_report('UB-Q03: same content rewrapped under a different dated root',
+                               positive(p,out,gits,perls),out)
+            for stage in range(1,7):
+                p,out,gits,perls=integrate(payload,'adjacent:'+str(stage))
+                integration_report(f'UB-Q04: unpatched source mutation after patch {stage}',
+                                   p.returncode!=0 and 'TLPOBJ.pm: FAILED' in out
+                                   and git_pattern(gits)==expected_gits[:2*stage]
+                                   and not perls and observed_cleanup() and not finished(out),out)
+            for fault,diagnostic in (('extra','unexpected path:'), ('empty-dir','unexpected directory:'),
+                                     ('remove','TLDownload.pm: FAILED'), ('link','TLDownload.pm: FAILED')):
+                p,out,gits,perls=integrate(payload,fault)
+                integration_report('UB-Q05: after first patch '+fault,
+                                   p.returncode!=0 and diagnostic in out
+                                   and git_pattern(gits)==expected_gits[:2] and not perls
+                                   and observed_cleanup() and not finished(out),out)
+            p,out,gits,perls=integrate(payload,'final-adjacent')
+            integration_report('UB-Q06: unpatched source changed after last syntax check',
+                               p.returncode!=0 and 'TLPOBJ.pm: FAILED' in out
+                               and git_pattern(gits)==expected_gits and perls==expected_perls
+                               and 'Source integrity checkpoint: final' in out
+                               and observed_cleanup() and not finished(out),out)
+            if number != 153:
                 raise RuntimeError(f'Unexpected RI-I07b assertion count: {number}')
             print(f'1..{number}')
             print(f'# {number-failures}/{number} passed; no normal installer invocation; private workspaces only')

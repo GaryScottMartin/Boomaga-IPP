@@ -338,9 +338,98 @@ roots=(extracted/install-tl-*)
 cd "${roots[0]}"
 [[ -f install-tl ]] || fail 'Missing installer entrypoint'
 printf 'Installer tree: %s\n' "$PWD"
-# RI-DD-07: all controlled source files must match the accepted pristine
-# baseline. At every checkpoint check the complete five-file state, not just
-# the files modified by that patch.
+# RI-DD-35/36/37: exact reviewed Dec 19 file inventory, relative to the
+# authenticated installer root (not its date-stamped name). Each record
+# contains SHA-256, owner-executable bit and relative regular-file path.
+# Directory inventory is derived from the file ancestry; no empty directories
+# are qualified. Only the five patched-file digests vary between checkpoints.
+# The manifest is embedded in this trusted script, not supplied by the archive.
+IFS= read -r -d '' source_manifest <<'SOURCE_MANIFEST' || true
+380d83c62ec2ae91617b42739699676f23446039f2f88fa092da47e0c49f1eae 0 LICENSE.CTAN
+8147ff504e6d7d89a7c42d5c3dfbaa8705ad17f72c82a5c1bce5f4f0ee8b2fb7 0 LICENSE.TL
+ef45eadc5938c17c9eb22793a10019fe5c9f83d02e7bdd41eaf1a41b4b1509f0 1 install-tl
+050b3b4866a2e72b927cd7d749998a378956032e899687467e2e7a522455444f 0 release-texlive.txt
+69ad33f540131258c479e2045ba875ca1bdf0f83932c6c5c3d0d99b262966ef3 1 texmf-dist/scripts/texlive/mktexlsr
+1a0fdc2d943e070d8bef825f86e550c4417cd208da1bd86edb28e09d205a069a 0 texmf-dist/scripts/texlive/tl-errmess.ps1
+c697bf9f001dd71d30133a2495bb97fcb7b09bfb0cf842d74669c004bdffa727 1 texmf-dist/scripts/texlive/tlmgr.pl
+318c715466338b2cb3b1f97db5e7a50c783db030846c4f938e4da31940aceb43 1 texmf-dist/scripts/texlive/tlmgrgui.pl
+320956b906aad43c3c01239481f2e372bfcf2fa8d3b50ab98b809104b3a05d0f 1 texmf-dist/scripts/texlive/uninstall-windows.pl
+5c4a041679b5371c0419aa783f03f3e391b3c20177cb83abc044fd388719b66c 0 texmf-dist/scripts/texlive/uninstq.ps1
+06e496be117e8e7ce6a3b5d06ec6b59428122f8081fde94bdd79bff8974ae115 0 texmf-dist/web2c/fmtutil-hdr.cnf
+cf0b8ed0b1659831eb8855645797af7434fb667449b569b6faa2b17b5b75db91 0 texmf-dist/web2c/updmap-hdr.cfg
+33af2b63741c654d815f256a73c24f5cd5d55c052c3852fb55c6e6eb123110f7 0 tlpkg/TeXLive/TLConfFile.pm
+78caa835d011939532a4a5faa6b185029b92d49ddb83a154a11ee241baf6144b 0 tlpkg/TeXLive/TLConfig.pm
+70e66670a9235d4636dca71bf7ed4c764fef866589bed79dbae7972961c21f2c 0 tlpkg/TeXLive/TLCrypto.pm
+f1db74b8bd6f2dceb8d2223a682bea02414ef7f806f337f4c92a69dc35efa530 0 tlpkg/TeXLive/TLDownload.pm
+15f7327177356ee9c89e9f1969d6e5ad71dacf6c2f24602b5f95d8f578e9c1fd 0 tlpkg/TeXLive/TLPDB.pm
+98848ce976be357eea09b6f5c4921de713e7da11b65de24ee7a76fa7e3955ade 0 tlpkg/TeXLive/TLPOBJ.pm
+f38c04fe7e58db79e903e5189132b085b21053ac47c60c47645652338d8a58f3 0 tlpkg/TeXLive/TLPSRC.pm
+93c0852780d1ccc5aa32efec993170a3efdda396a9934d15f82b04708e5009e5 0 tlpkg/TeXLive/TLPaper.pm
+3f11218452489790f0a4be5362ef7b45460277e18844ceb5ce58d421e2803383 0 tlpkg/TeXLive/TLTREE.pm
+d91c53bec1bafc5d76ab2bfa3f4799a29037ee0b900df618d2d075ceacd7bae1 0 tlpkg/TeXLive/TLUtils.pm
+e4055cc603927f4691d11765f3be3a56e7c77487aa33c7f8c96a62d26a1b5f2a 0 tlpkg/TeXLive/TLWinGoo.pm
+94190c0fd81b87c0fc0d314135c2c02f1aaf8f2be0088dcb7a3c6130e548dc19 0 tlpkg/TeXLive/TeXCatalogue.pm
+4859d83402c072d597194b5749a6d9f83753977f57b9069f1dd94fe28a9a5612 0 tlpkg/TeXLive/trans.pl
+31ddebabbe5df20fa989b153f7cee3b0a6b003878836b6640b2dcfad96443f62 0 tlpkg/gpg/pubring.gpg
+441e87f0f82078f7f5f2921f8ddb301e30c2e0b7214b8258bfd987b29369056b 0 tlpkg/gpg/random_seed
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0 tlpkg/gpg/secring.gpg
+1c1d5e3ac3f63246d78c9c3c1be27d3dd1b72f5f1a262bb6c6081a69be2870be 0 tlpkg/gpg/tl-key-extension.txt
+0186d216b46647ee77b8c835d9cfcf9489662f98b5ee5e51ddf521c866ee8748 0 tlpkg/gpg/trustdb.gpg
+e4c894a028db28c6ccfde8216d63344e97a5276d85233131f828d1595e04df37 0 tlpkg/installer/COPYING.MinGW-runtime.txt
+ac18bbd7dc3769e1646af49ebba331a391829f4a73579b735dc8d439bd1c7f07 1 tlpkg/installer/config.guess
+c9dabd9c6f50344581d6befb35ac01d91d8663853e8c47d5ec485568c7119df4 0 tlpkg/installer/ctan-mirrors.pl
+e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12 0 tlpkg/installer/curl/curl-ca-bundle.crt
+a88e83c3544557bf4b5e520f0e52e7a87a735b90fd849964b90a0e3cc66a357c 1 tlpkg/installer/curl/curl.exe
+726b7dfe60f9943fabd3258305392378eb5d0876b02b2010a40b4ffabdb67d26 0 tlpkg/installer/install-menu-extl.pl
+7100874710bd934bde6d946d319cc55ff70ae8b629096bc84ff92f0ccf8d76c6 0 tlpkg/installer/install-menu-text.pl
+4419eec5c7c6127192655da1c4f0f056a1cc06e3935b4e98741aeee1ecca8e37 1 tlpkg/installer/install-tl-gui.tcl
+0e4f8760841215d31d5b95a82728e8782ca83b9d7440ede944f5966ec4293364 0 tlpkg/installer/installer-options.txt
+e9bab86d2258fca2708100887e21b6dd7b7deb5db88f03a2ebabc579400d7ed7 0 tlpkg/installer/texlion.gif
+fac9d14c0cf11c015dda7166744ebe779ab4d7efb38716283949cf153f2604eb 1 tlpkg/installer/tl-cmd.bat
+4afe8a9b50793ec84301a06ccd3007c53718740c0d81409e2924ae36745502f2 0 tlpkg/installer/tl-tray-menu.ini
+234686fe55bc664e5e6ed2bd5409ecf0bf35c305a0c9a0025e017ede2028a5c5 1 tlpkg/installer/wget/wget.amd64-freebsd
+ebc8dce331fd64bc671d81324f9cea1dd9707f0ccc81ee3efead1ec31d227e66 1 tlpkg/installer/wget/wget.amd64-netbsd
+d0b510d888301c8c19f499b9117d0a9febc9ea571f6b908a7a48ea2cc2a25d5f 1 tlpkg/installer/wget/wget.i386-freebsd
+ee7e7d38504123bad4ecdf101c4ef6ee881c87b03af156b2a68492cabd31c6e8 1 tlpkg/installer/wget/wget.i386-netbsd
+d16bf771311e9c366894ddf8942bc4c94cb86fe84f0ec868044e014d53b4cb79 1 tlpkg/installer/wget/wget.x86_64-darwinlegacy
+bad1dd173eb669b64a96aee070d6778f919f7d105a4d62b29aebe4c2701ead46 1 tlpkg/installer/wget/wget.x86_64-linuxmusl
+ebd7ec70c9251c2fd1a75aef44dba0763fb7404cf2d8ff3f913e0985f6bca40f 1 tlpkg/installer/wtestopenfiles.exe
+64eee2589a2e58870ab4df0da36ec0a929bdd486005d2e211d144a5c9ec165ab 1 tlpkg/installer/xz/xz.aarch64-linux
+b644da77b6036fd2a2359ceebd2feb83a7c5d792ef0740329fd378c0790f3c56 1 tlpkg/installer/xz/xz.amd64-freebsd
+77447b1fd6e1d162c640c8b0abc65d2e6398fadef5757d1ac2e79310a65555e5 1 tlpkg/installer/xz/xz.amd64-netbsd
+fca231127b293561a8938afea000945d8e18290200783671b04e83d4ecf3e93b 1 tlpkg/installer/xz/xz.armhf-linux
+73652bd2f011a8472e82a1f0c7f8e2a7a22b894565e0a63e99cf28f60bc62784 1 tlpkg/installer/xz/xz.i386-freebsd
+d4f48c552aec76c1fc7892249c47de6d96fd1a5f7cb07457435c2b5026389429 1 tlpkg/installer/xz/xz.i386-linux
+a68b2802ea753f1b62ed5946620898af59fb71020a2614b79059c2c46e7904bb 1 tlpkg/installer/xz/xz.i386-netbsd
+bbb77bc265c38bdca4adf2fd69ecefa1735e018b8bf455aa84dd9e5f62bf0fd0 1 tlpkg/installer/xz/xz.universal-darwin
+b116c08c5c7d212697f9fe0b75bf86984aab8b2f9c7bf4719194914f81a18405 1 tlpkg/installer/xz/xz.x86_64-cygwin.exe
+2ed7b9699e495ed61595219a1421fbfa6cb508a1cf851bdd6f80cb30c6f0cbe3 1 tlpkg/installer/xz/xz.x86_64-darwinlegacy
+dd86e311015d3619b2a216d33a43dafaa195b54cbdcbef302afe330981c28d96 1 tlpkg/installer/xz/xz.x86_64-linux
+2c14331d62f61c79ab35b9f790539d531a53cb2433e98d77e905f926d4caeb4c 1 tlpkg/installer/xz/xz.x86_64-linuxmusl
+a4128023a52ced0228e52fc949685a2f512bef07c2fe967c931ba52daf6de6c1 0 tlpkg/tltcl/tlmgr.gif
+ae3c10b9cb24938ce7d87d2fb4f8d3114db5937ba9627583994d8ac80dc35635 0 tlpkg/tltcl/tltcl.tcl
+e0c6302cff44114ee8440a644edf4818590a12e1bead7bb4dc9fc947b8299496 0 tlpkg/translations/README
+b4fe34fef3b1369403dcb4fa2d6db1f5ab67e9392ea587105e4117debdb712c6 0 tlpkg/translations/cs.po
+54ce178cd028ffec0d5585a8f81ba3c3f94bcd64743bacdbff0e9e691113579b 0 tlpkg/translations/da.po
+a3667a14432722c26287dcee94ad5fd65a00b5a88b739c451c2f8512dd0975f0 0 tlpkg/translations/de.po
+bfc422c8f43c8120b70061dadcd3c62ae5be3d1e8aba4dddf4d58f5e33746cf9 0 tlpkg/translations/es.po
+b82f151a548d2f83b61a0412b8b184e5156b0d027f74f6eeda83895fff6438da 0 tlpkg/translations/fr.po
+beda9a9d84d38ed8377bb7d59a00871a27ef8be8709e92aea03933468480bd2a 0 tlpkg/translations/it.po
+1632df0c70cbd1a2b4bd76d8848ce42ee6b3e509140051839884feaf99adfe42 0 tlpkg/translations/ja.po
+890c138f30533d7c9ecc7fd9b4a59d48351a5f6acb1d1e9bac709e61dcf233de 0 tlpkg/translations/messages.pot
+5ee5a44815c8f81c58bb5b01ccb7acc5c5b80459bcc61770dd68851f4763dd8a 0 tlpkg/translations/nl.po
+005dbd4e8b1e7338598a0a4a4bdda66d4965a49e4a656591bb24a404a38b44b4 0 tlpkg/translations/pl.po
+e857e67827c5b6809981e15f442234dbc5fc8fa25a4d2c7667a84f4aecf48d55 0 tlpkg/translations/pt_BR.po
+21b71dc98ec12948dbee52a0cba95b9e0a1c1d5658f150420ff1fd111e8e8577 0 tlpkg/translations/ru.po
+d412cf691df3cf41869e51cf2ff094fa147b103792d32874b3fabb7e664bb2e1 0 tlpkg/translations/sk.po
+05218f86e4dcfff6face8f48c9587c1cab8b771f3142ea66c1e59d59787c9ed8 0 tlpkg/translations/sl.po
+fb928b7a86ba59e3307c60324be0f0a85bc0241109967020ef612c0784761144 0 tlpkg/translations/sr.po
+3a3370e4c9d813951a27766eab4db7c0d1c58305a881c0a9f7eee49824850503 0 tlpkg/translations/translators
+fbd17881113be8ca8cd0fa19abcd4b9ebb742be308c598cd63b235bf6d5ae87c 0 tlpkg/translations/uk.po
+40107233b828e3e1bf8bc7125b022c93a5c4ee651127afb1ac5e730261825845 0 tlpkg/translations/vi.po
+5e7a69657114bf0c6798946b8fa1c847c4745357199cb79969ebf3cdd407279e 0 tlpkg/translations/zh_CN.po
+3c74b1e007110b834dc81d6cfb5576db2ca6cbb5bcf11056203c797e32c08a25 0 tlpkg/translations/zh_TW.po
+SOURCE_MANIFEST
 source_files=(
     install-tl
     tlpkg/TeXLive/TLCrypto.pm
@@ -352,15 +441,91 @@ source_hashes=(
     ef45eadc5938c17c9eb22793a10019fe5c9f83d02e7bdd41eaf1a41b4b1509f0
     70e66670a9235d4636dca71bf7ed4c764fef866589bed79dbae7972961c21f2c
     78caa835d011939532a4a5faa6b185029b92d49ddb83a154a11ee241baf6144b
-    e5d6174ef65d0d5416cc1fbfd5e573ee4cb360c10c167bb802a94d1e65c9854e
+    15f7327177356ee9c89e9f1969d6e5ad71dacf6c2f24602b5f95d8f578e9c1fd
     d91c53bec1bafc5d76ab2bfa3f4799a29037ee0b900df618d2d075ceacd7bae1
 )
 verify_sources() {
-    local stage=$1 i
+    local stage=$1
     printf 'Source integrity checkpoint: %s\n' "$stage"
-    for i in "${!source_files[@]}"; do
-        printf '%s  %s\n' "${source_hashes[i]}" "${source_files[i]}"
-    done | sha256sum --check --strict
+    python3 -I - "$stage" "$source_manifest" "$validator_hash" \
+        "${source_files[@]}" "${source_hashes[@]}" <<'PYCODE'
+import hashlib, os, pathlib, re, stat, sys
+
+stage, manifest, validator, *state = sys.argv[1:]
+def fail(message):
+    raise SystemExit("ERROR: complete source integrity: " + message)
+
+expected = {}
+dirs = set()
+for line in manifest.splitlines():
+    match = re.fullmatch(r"([0-9a-f]{64}) ([01]) ([A-Za-z0-9._/-]+)", line)
+    if not match:
+        fail("malformed controlled source manifest")
+    digest, execute, name = match.groups()
+    path = pathlib.PurePosixPath(name)
+    if (path.is_absolute() or str(path) != name or ".." in path.parts
+            or name in expected):
+        fail("invalid controlled source path")
+    expected[name] = (digest, int(execute))
+    dirs.update(str(parent) for parent in path.parents if str(parent) != ".")
+if len(expected) != 84 or len(state) != 10 or len(set(state[:5])) != 5:
+    fail("invalid controlled source inventory or patch state")
+for name, digest in zip(state[:5], state[5:]):
+    if name not in expected or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        fail("invalid controlled checkpoint state")
+    expected[name] = (digest, expected[name][1])
+# The one controlled, freshly provisioned helper is permitted only at the
+# runtime-ready checkpoint, with its exact digest and nonexecutable mode.
+if stage == "runtime-ready":
+    dirs.add("bipp")
+    expected["bipp/validate-texlive-destination.py"] = (validator, 0)
+seen = set()
+seen_dirs = set()
+def inspect(directory, prefix=""):
+    with os.scandir(directory) as entries:
+        for entry in sorted(entries, key=lambda e: e.name):
+            name = prefix + entry.name
+            st = entry.stat(follow_symlinks=False)
+            if stat.S_ISDIR(st.st_mode):
+                if name not in dirs:
+                    fail("unexpected directory: " + repr(name))
+                if st.st_uid != os.geteuid() or st.st_mode & 0o7022:
+                    fail(name + ": FAILED directory metadata")
+                seen_dirs.add(name)
+                inspect(entry.path, name + "/")
+                continue
+            if name not in expected:
+                fail("unexpected path: " + repr(name))
+            if (not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid()
+                    or st.st_nlink != 1 or st.st_mode & 0o7022
+                    or st.st_size > 16777216):
+                fail(name + ": FAILED file metadata")
+            digest, execute = expected[name]
+            if bool(st.st_mode & 0o100) != bool(execute):
+                fail(name + ": FAILED executable mode")
+            # The ancestor is the private bootstrap workspace; do not
+            # follow leaves or block on special files.
+            with os.fdopen(os.open(entry.path, os.O_RDONLY | os.O_NOFOLLOW |
+                                   os.O_NONBLOCK | os.O_CLOEXEC), "rb") as stream:
+                opened = os.fstat(stream.fileno())
+                if (opened.st_dev, opened.st_ino, opened.st_mode, opened.st_nlink,
+                        opened.st_size) != (st.st_dev, st.st_ino, st.st_mode,
+                                             st.st_nlink, st.st_size):
+                    fail(name + ": FAILED file identity")
+                actual = hashlib.sha256(stream.read(16777217)).hexdigest()
+            if actual != digest:
+                fail(name + ": FAILED SHA-256 mismatch")
+            seen.add(name)
+try:
+    inspect(".")
+    if set(expected) - seen:
+        fail(sorted(set(expected) - seen)[0] + ": FAILED open or read")
+    if dirs - seen_dirs:
+        fail("missing directory: " + repr(sorted(dirs - seen_dirs)[0]))
+except OSError as exc:
+    fail(str(exc))
+print(f"PASS: complete source inventory {stage}; {len(seen)} files; {len(seen_dirs)} directories")
+PYCODE
 }
 apply_patch() {
     local i=$1 patch=$work/patches/${patch_names[$1]}
@@ -379,17 +544,17 @@ verify_sources patch-1
 
 apply_patch 1
 source_hashes[0]=00c8646c39398e30b23914c9f5ee4636954c62b6a0920e711c1f21222dcb2a8f
-source_hashes[3]=ff3c281b44c5e258d49414f353d35688e06aac5d2769f7b1ace256026b79c286
+source_hashes[3]=fe90766d3428f2f57f2c64e8aa8763aa43e5ef6a31501de60f58181ba87e48f9
 verify_sources patch-2
 
 apply_patch 2
-source_hashes[3]=7b1cde8d890e0436d3f0adbd017b0e63ffbcb9f920c1891349be60b40bdf51c0
+source_hashes[3]=17e72e9f9b3d76775b7a1a58203213ca516d53a1e61f80ac829989cf44fdd278
 source_hashes[4]=9036d0c9cf4ce66c3324cc151e30ae0c90c605b37c2948af0238a474da96fa23
 verify_sources patch-3
 
 apply_patch 3
 source_hashes[0]=6509075f527c92b3b17d66e6e65021af2052b08c79fa5e98f51823f1def06403
-source_hashes[3]=a7a21ca7ea54418539aee0a95671150170aa00093cb2c9c2cf714a1145c42c90
+source_hashes[3]=076a8999aa83f8ed0a04205951e5ec8474d9af6bef82ed3681fc01f4f3d415b0
 verify_sources patch-4
 
 apply_patch 4
@@ -403,7 +568,7 @@ verify_sources patch-6
 
 # RI-DD-08: syntax checking only. Perl may evaluate compile-time code;
 # no normal installer invocation or repository/package processing is allowed.
-for file in "${source_files[@]}"; do
+for file in "${source_files[@]}" tlpkg/TeXLive/TLPOBJ.pm tlpkg/TeXLive/TLDownload.pm; do
     perl -I tlpkg -c "$file"
 done
 verify_sources final
@@ -503,7 +668,11 @@ try:
             raise SystemExit(128 + requested)
         process = subprocess.Popen(argv, env=env, cwd=installer,
                                    stdin=subprocess.DEVNULL, stdout=stream,
-                                   stderr=subprocess.STDOUT, start_new_session=True)
+                                   stderr=subprocess.STDOUT, start_new_session=True,
+                                   # Private bootstrap state retains umask 077.
+                                   # A real installation needs readable, searchable
+                                   # root-owned files and directories for normal users.
+                                   umask=0o022 if actual else 0o077)
         deadline = None
         while True:
             if requested is not None and deadline is None:
