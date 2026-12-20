@@ -124,8 +124,19 @@ if name == "kpsewhich":
         answer = values[key]
         if fault == "bad-root" and key == "TEXMFROOT": answer = "/usr/share/texlive"
     elif args[-1] == "lualatex.fmt":
+        # Model observed engine-specific Kpathsea behavior. Never let a fake
+        # success mask the original missing-engine defect.
+        if args != ["-engine=luahbtex", "-progname=lualatex", "-format=fmt", "lualatex.fmt"]:
+            sys.exit(1)
         answer = root / "texmf-var/web2c/luahbtex/lualatex.fmt"
         if fault == "bad-format": answer = root / "texmf-dist/lualatex.fmt"
+        if fault == "format-query-fail": sys.exit(1)
+        if fault == "format-wrong-engine": answer = root / "texmf-var/web2c/luatex/other.fmt"
+        if fault == "format-alias": answer = root / "texmf-var/web2c/format-alias"
+        if fault == "format-foreign": answer = "/usr/share/texlive/lualatex.fmt"
+        if fault == "format-noncanonical": answer = str(answer.parent) + "/./lualatex.fmt"
+        if fault == "format-no-result": sys.exit(0)
+        if fault == "format-multiple": print(answer)
     elif args[-1] == "pdftex.map":
         answer = root / "texmf-var/fonts/map/pdftex/updmap/pdftex.map"
         if fault == "bad-map": answer = root / "texmf-dist/fontspec.sty"
@@ -306,7 +317,7 @@ def check(condition, message):
     if not condition:
         raise AssertionError(message)
 
-def test(label, mutate=None, *, fault="", error=None, functional=False, positive=False, markers=()):
+def test(label, mutate=None, *, fault="", error=None, functional=False, positive=False, markers=(), result_check=None):
     global count, failures
     count += 1
     with tempfile.TemporaryDirectory(prefix="bipp-iv-case.", dir=workspace) as name:
@@ -333,6 +344,8 @@ def test(label, mutate=None, *, fault="", error=None, functional=False, positive
                 check(v.PASS not in out.getvalue(), "false success marker")
                 if not functional:
                     check(not (f.case / "calls").exists(), "functional executable ran before structural pass")
+            if result_check is not None:
+                result_check(f, result)
             check(not list(f.scratch.iterdir()), "private functional directory leaked")
             check(f.prefix.is_dir(), "installed destination removed")
             print(f"ok {count} - {label}", flush=True)
@@ -822,6 +835,143 @@ def supplemental_cases():
          lambda f:f.replace("alpha"," texmf-dist/zero-size"," RELOC/zero-size"),
          error="unsafe installed relative path")
 
+
+# DD42 and DD43: actual observed argument tuple, exact result and bounded,
+# escaped diagnostics. Direct test commands below invoke only Python substitutes.
+FORMAT_ARGS = ["-engine=luahbtex", "-progname=lualatex", "-format=fmt", "lualatex.fmt"]
+
+
+def format_call(f, result):
+    calls = (f.case / "calls").read_text().splitlines()
+    formats = [line for line in calls if line.startswith("kpsewhich ") and "lualatex.fmt" in line]
+    check(formats == ["kpsewhich " + repr(FORMAT_ARGS)], "unexpected format query or retry")
+
+
+def query_failure(f, result):
+    format_call(f, result)
+    expected = [str(f.root / "bin/x86_64-linux/kpsewhich"), *FORMAT_ARGS]
+    check("; argv=" + json.dumps(expected, ensure_ascii=True) in result, "missing exact argument vector")
+    check(result.endswith('; output_tail=""'), "missing empty captured output record")
+
+
+def alternate_format(f):
+    path = f.file("texmf-var/web2c/luatex/other.fmt")
+    path.parent.mkdir()
+    path.write_text("fixture alternative engine format")
+
+
+def alternate_alias(f):
+    f.file("texmf-var/web2c/format-alias").symlink_to("luahbtex/lualatex.fmt")
+
+
+def diagnostic_case(label, argv, expected, *, output=None, timeout=5, extra=None, env=None, mock=None):
+    global count, failures
+    count += 1
+    try:
+        with tempfile.TemporaryDirectory(prefix="bipp-iv-diagnostic.", dir=workspace) as name:
+            actual_env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
+            actual_env.update(env or {})
+            result = None
+            try:
+                with mock if mock is not None else contextlib.nullcontext():
+                    v.command(argv, Path(name), actual_env, timeout)
+            except v.Invalid as exc:
+                result = str(exc)
+            check(result is not None and expected in result, "wrong diagnostic: " + repr(result))
+            _, body = result.rsplit("; argv=", 1)
+            vector, tail = body.split("; output_tail=", 1)
+            check(json.loads(vector) == [os.fspath(a) for a in argv], "wrong argument vector")
+            value = json.loads(tail)
+            check(len(value) <= 4000, "diagnostic exceeds output tail")
+            check("\n" not in result and "\x1b" not in result, "raw control character in diagnostic")
+            if output is not None:
+                check(value == output, "wrong output tail: " + repr(value))
+            if extra:
+                extra(result, value)
+        print(f"ok {count} - {label}", flush=True)
+    except Exception as exc:
+        failures += 1
+        print(f"not ok {count} - {label}\n# {exc}", flush=True)
+
+
+def functional_correction_cases():
+    test("DD42: exact LuaHBTeX query and full functional fixture", positive=True, result_check=format_call)
+    test("DD42: silent format query failure is fail-closed with exact invocation",
+         fault="format-query-fail", error="functional command failed (1)", functional=True, result_check=query_failure)
+    test("DD42: reject existing alternative engine format",
+         alternate_format, fault="format-wrong-engine", error="format resolved outside exact generated LuaHBTeX", functional=True)
+    test("DD42: reject alternative alias even if it resolves to correct format",
+         alternate_alias, fault="format-alias", error="format resolved outside exact generated LuaHBTeX", functional=True)
+    for fault, reason in (
+        ("format-foreign", "host package/format resolution"),
+        ("format-noncanonical", "noncanonical absolute path"),
+        ("format-no-result", "noncanonical absolute path"),
+        ("format-multiple", "noncanonical absolute path"),
+    ):
+        test("DD42: reject " + fault, fault=fault, error=reason, functional=True)
+    # Exercise the stand-in directly, independently of the corrected verifier.
+    # The original defective query and explicit wrong engine must fail.
+    global count, failures
+    for label, query, expected in (
+        ("original missing-engine query", FORMAT_ARGS[1:], 1),
+        ("wrong engine", ["-engine=luatex", *FORMAT_ARGS[1:]], 1),
+        ("missing program", [FORMAT_ARGS[0], *FORMAT_ARGS[2:]], 1),
+        ("missing format selector", [*FORMAT_ARGS[:2], FORMAT_ARGS[-1]], 1),
+        ("exact engine-specific query", FORMAT_ARGS, 0),
+    ):
+        count += 1
+        try:
+            with tempfile.TemporaryDirectory(prefix="bipp-iv-engine.", dir=workspace) as name:
+                f = Fixture(Path(name))
+                work = f.scratch / "probe"
+                home = work / "home"
+                home.mkdir(parents=True)
+                tool = f.root / "bin/x86_64-linux/kpsewhich"
+                env = {"PATH": str(tool.parent)+":/usr/bin:/bin", "HOME": str(home),
+                       "MKTEXFMT": "0", "LC_ALL": "C"}
+                proc = subprocess.run([str(tool), *query], cwd=work, env=env,
+                                      capture_output=True, timeout=10)
+                check(proc.returncode == expected, "incorrect synthetic engine behavior")
+                if expected == 0:
+                    check(proc.stdout == os.fsencode(f.file("texmf-var/web2c/luahbtex/lualatex.fmt"))+b"\n",
+                          "wrong synthetic format location")
+                else:
+                    check(proc.stdout == b"", "unexpected synthetic format result")
+            print(f"ok {count} - DD42: fixture models {label}", flush=True)
+        except Exception as exc:
+            failures += 1
+            print(f"not ok {count} - DD42: fixture models {label}\n# {exc}", flush=True)
+    py = [sys.executable, "-I", "-B", "-c"]
+    diagnostic_case("DD43: nonzero status and complete argument vector",
+                    py+["import sys; print('failure'); sys.exit(7)", "argument with spaces", "line\nbreak"],
+                    "functional command failed (7)", output="failure\n")
+    diagnostic_case("DD43: empty output recorded on failure",
+                    py+["raise SystemExit(1)"], "functional command failed (1)", output="")
+    diagnostic_case("DD43: combined stdout and stderr retained",
+                    py+["import sys; print('out',flush=True); print('err',file=sys.stderr); sys.exit(2)"],
+                    "functional command failed (2)", output="out\nerr\n")
+    diagnostic_case("DD43: hostile output control bytes escaped",
+                    py+["import os; os.write(1,b'\\x1b\\x00\\n\\xff'); raise SystemExit(3)"],
+                    "functional command failed (3)", output="\x1b\x00\n\ufffd")
+    diagnostic_case("DD43: output tail retains only last 4000 bytes",
+                    py+["import os; os.write(1,b'prefix'+b'x'*4000); raise SystemExit(4)"],
+                    "functional command failed (4)", output="x"*4000)
+    diagnostic_case("DD43: missing executable includes exact vector",
+                    [str(workspace/"nonexistent-command"), "arg"], "functional launch failed", output="")
+    diagnostic_case("DD43: timeout includes complete vector and captured output",
+                    py+["import time; print('before timeout',flush=True); time.sleep(10)","arg"],
+                    "functional timeout", output="before timeout\n", timeout=1.5)
+    diagnostic_case("DD43: output limit retains bounded tail",
+                    py+["import os; os.write(1,b'x'*(5*1024**2));"],
+                    "functional output limit exceeded", output="x"*4000)
+    diagnostic_case("DD43: residual process group failure includes complete vector",
+                    py+["import os,time; pid=os.fork(); (os.close(1),os.close(2),time.sleep(10),os._exit(0)) if pid==0 else None"],
+                    "functional command left a process group", output="")
+    diagnostic_case("DD43: diagnostic does not disclose environment",
+                    py+["raise SystemExit(1)"], "functional command failed (1)", output="",
+                    env={"BIPP_SENSITIVE_TEST": "DO_NOT_LOG_PRIVATE_TEST_VALUE"},
+                    extra=lambda result,value:check("DO_NOT_LOG_PRIVATE_TEST_VALUE" not in result,"environment disclosure"))
+
 with tempfile.TemporaryDirectory(prefix="bipp-texlive-IV.") as dirname:
     workspace = Path(dirname)
     os.environ["BIPP_UNTRUSTED_ENV"] = "caller contamination"
@@ -861,6 +1011,7 @@ with tempfile.TemporaryDirectory(prefix="bipp-texlive-IV.") as dirname:
             failures += 1
             print(f"not ok {count} - IV-10: unexpected CLI result {r.returncode}")
     supplemental_cases()
+    functional_correction_cases()
 print("1.." + str(count), flush=True)
 print(f"# {count-failures}/{count} passed; synthetic installed trees and executable substitutes; no actual installation or privileged execution", flush=True)
 sys.exit(1 if failures else 0)

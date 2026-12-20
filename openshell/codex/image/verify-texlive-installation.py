@@ -738,12 +738,24 @@ def group_exists(pid):
     except ProcessLookupError:
         return False
 
+def command_diagnostic(reason, argv, output):
+    # JSON escapes control characters; don't print the inherited environment.
+    # Only the bounded tail of combined stdout/stderr is included on failure.
+    return Invalid(reason + "; argv=" + json.dumps(argv, ensure_ascii=True) +
+                   "; output_tail=" + json.dumps(bytes(output[-4000:]).decode(
+                       "utf-8", errors="replace"), ensure_ascii=True))
+
+
 def command(argv, cwd, env, timeout):
-    check_interrupt()
-    proc = subprocess.Popen([os.fspath(a) for a in argv], cwd=cwd, env=env,
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, start_new_session=True)
+    argv = [os.fspath(a) for a in argv]
     out = bytearray()
+    try:
+        check_interrupt()
+        proc = subprocess.Popen(argv, cwd=cwd, env=env,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, start_new_session=True)
+    except (Invalid, OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise command_diagnostic("functional launch failed: " + str(exc), argv, out) from exc
     deadline = time.monotonic() + timeout
     success = False
     try:
@@ -768,14 +780,20 @@ def command(argv, cwd, env, timeout):
         status = proc.returncode
         check_interrupt()
         need(status == 0, "functional command failed (" + str(status) + "): " +
-             str(argv[0]) + "\n" + out[-4000:].decode("utf-8", errors="replace"))
+             str(argv[0]))
         need(not group_exists(proc.pid), "functional command left a process group")
         success = True
         return bytes(out)
+    except (Invalid, OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise command_diagnostic(str(exc), argv, out) from exc
     finally:
         try:
             if not success:
-                kill_group(proc)
+                try:
+                    kill_group(proc)
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    raise command_diagnostic("functional process-group cleanup failed: " +
+                                             str(exc), argv, out) from exc
         finally:
             proc.stdout.close()
 
@@ -805,14 +823,15 @@ def functional(policy, work):
         need(answer == os.fsencode(path), "effective TeX path mismatch: " + key)
     for item in ("fontspec.sty", "biblatex.sty", "glossaries.sty",
                  "lmroman10-regular.otf", "lualatex.fmt", "pdftex.map"):
-        args = ("-progname=lualatex", "-format=fmt", item) if item.endswith(".fmt") else (item,)
+        args = ("-engine=luahbtex", "-progname=lualatex", "-format=fmt", item) if item == "lualatex.fmt" else (item,)
         path = clean_absolute(os.fsdecode(run("kpsewhich", *args).rstrip(b"\n")))
         need(path.is_relative_to(policy.root), "host package/format resolution: " + item)
         target = required_file(path, policy, allow_link=True)
         need(target.is_relative_to(policy.root), "package resolves outside installed release: " + item)
-        if item.endswith(".fmt"):
-            need(target.is_relative_to(policy.root / "texmf-var/web2c"),
-                 "format resolved outside generated system formats")
+        if item == "lualatex.fmt":
+            expected_format = policy.root / "texmf-var/web2c/luahbtex/lualatex.fmt"
+            need(path == expected_format and target == expected_format,
+                 "format resolved outside exact generated LuaHBTeX system format")
         if item == "pdftex.map":
             need(target.is_relative_to(policy.root / "texmf-var/fonts/map"),
                  "font map resolved outside generated system maps")
