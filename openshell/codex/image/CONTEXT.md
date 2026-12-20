@@ -1,5 +1,20 @@
 # OpenShell Codex environment notes
 
+## Current production integration direction (RI-I08a)
+
+The qualified standalone version is 0.1.11; the current normal sandbox is
+`bipp-codex-011`. The earlier environment notes below are historical, not
+instructions to build or activate an image. The current procedures and
+qualification boundaries are defined in README.md.
+
+RI-I08a pins the qualified local base, preserves the existing rollback lock,
+separates the restricted authenticated installation from Docker foundation
+construction, and independently verifies a uniquely tagged candidate.
+No build or sandbox recreation is implied by source qualification. A
+separate actual OpenShell acceptance and explicit activation are required.
+
+## Historical context
+
 ## Current environment
 
 - Target OpenShell version: 0.0.116.

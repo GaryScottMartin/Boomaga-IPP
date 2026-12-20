@@ -1,104 +1,71 @@
 # Boomaga-IPP Codex sandbox image
 
-This directory defines the custom container image and OpenShell policy used by
-the persistent Boomaga-IPP Codex sandbox.
-
-## Directory layout
-
-```text
-openshell/
-└── codex/
-    ├── bipp-codex-start.sh
-    ├── create-bipp-sandbox.sh
-    ├── README.md
-    └── image/
-        ├── build-image.sh
-        ├── Dockerfile
-        ├── bipp-project-policy.yaml
-        ├── CONTEXT.md
-        └── README.md
-```
+This directory defines the custom image and OpenShell policy for the
+persistent Boomaga-IPP Codex sandbox. RI-I08a introduces a controlled
+production-candidate construction path. Acceptance of the source does not
+activate a new image.
 
 ## Requirements
 
-- NVIDIA OpenShell 0.0.116 CLI and gateway
-- A local Docker-backed gateway
-- Gateway-minted sandbox JWT authentication
-- A gateway callback endpoint reachable from sandbox containers
-- A configured GitHub provider named `github-BIPP`
-- Docker access from the host account
-- Access to `https://github.com/GaryScottMartin/Boomaga-IPP.git`
-
-## Image contents
-
-The Dockerfile installs:
-
-- the current Codex CLI supplied through npm;
-- the stable Rust toolchain;
-- Cargo, rustfmt, and Clippy;
-- native compilation tools;
-- pkg-config;
-- GLib and Cairo development files;
-- Poppler GLib development files;
-- QPDF development files; and
-- libclang for bindgen.
-
-Rust is installed outside `/sandbox`, while per-user Cargo data may be stored
-under `/sandbox/.cargo`. Wrapper commands set `RUSTUP_HOME`, `CARGO_HOME`, and
-`LIBCLANG_PATH` consistently for the sandbox user.
-
-The Boomaga-IPP repository is deliberately not copied into the image. A new
-sandbox clones the current online repository into `/sandbox/BIPP`.
+- Qualified standalone OpenShell CLI 0.1.11 and local Docker gateway.
+- Existing GitHub provider named `github-BIPP` and working gateway callbacks.
+- Clean accepted `main` matching `origin/main` on Denali; local Docker access.
+- The exact locally qualified base image and existing rollback image.
+- At least 30 GiB available on the Docker storage filesystem, plus the
+  authenticated installer’s selected-package capacity gate.
 
 ## Image construction
 
-`build-image.sh` builds the local image tag:
+The Dockerfile builds a foundation from the exact qualified base digest,
+installs explicitly selected Codex and Rust versions and native development
+libraries, and provisions the unchanged qualified TeX Live installation
+controls. No TeX Live installation takes place in a Dockerfile RUN.
 
-```text
-openshell/bipp-codex:latest
-```
-
-It invokes:
-
-```text
-docker build --pull --no-cache
-```
-
-`--pull` checks for a newer base image. `--no-cache` ensures that commands such
-as `npm install --global @openai/codex@latest`, Rust installation, and package
-installation actually run during a fresh build.
-
-Ordinary sandbox resume does not rebuild the image. A build occurs when the
-normal sandbox is absent, when `--fresh` or `--force-fresh` is requested, and
-when verification mode is used.
-
-The helper can also be invoked directly:
+After separate approval of the source qualification, RI-I08b uses:
 
 ```bash
-./openshell/codex/image/build-image.sh
+./openshell/codex/image/build-image.sh --codex-version VERSION --rust-version VERSION
 ```
 
-An alternative image tag may be supplied as its sole argument.
+Replace both VERSION values with explicitly approved numeric releases.
+There is no default version, tag or build-on-launch behavior.
+
+The production controller exports committed source bytes into a private
+context, checks the exact base and rollback identities, builds a uniquely
+named foundation, runs the authenticated unattended installer in a dedicated
+restricted container, and validates the original installation evidence.
+A stopped-container snapshot is normalized by metadata only; a distinct
+candidate tag is produced, with exactly the snapshot's filesystem layers.
+
+An isolated ordinary-user container verifies the installed tree offline using
+the accepted RI-I07c verifier and RI-DD-44–45 execution guard. The additional
+production verifier checks all ten specification font identities, resolved
+font paths, public TeX commands and the development toolchain. Its writable
+workspace is private temporary storage; no persistent filesystem changes are
+accepted.
+
+The controller records sealed evidence under
+`Qualification/TeX-Live/2026/RI-I08/run.*`, outside Git. On either success or
+failure the dedicated Docker resources are retained for explicitly scoped
+review and subsequent disposition. No candidate is promoted by this command;
+the existing qualified tag, `latest`, host installation and normal sandbox
+are not changed. The pinned base and TeX controls are exact; APT repository
+content, signed live TeX package inventory and external build inputs remain
+time-dependent. Actual build and runtime evidence are required.
 
 ## Sandbox creation and reuse
 
-Normally launch the environment through:
+Normally launch through `bipp-codex-start.sh`. The launcher uses the
+qualified standalone CLI and normal sandbox `bipp-codex-011`.
+It resumes an existing sandbox, or creates one from the exact local image
+identity recorded in `production/approved-image.lock`. The lock initially
+retains the existing qualified September 2026 rollback image. It does not
+refer to a mutable candidate or `latest`.
 
-```bash
-bipp-codex-start.sh
-```
-
-The launcher invokes `create-bipp-sandbox.sh`, which:
-
-1. creates `bipp-codex` if absent;
-2. starts it if stopped;
-3. reuses it if already running;
-4. clones the repository if `/sandbox/BIPP/.git` is absent;
-5. safely fast-forwards a clean checkout to `origin/main`; and
-6. runs Codex interactively in `/sandbox/BIPP`.
-
-The sandbox's persistent main process is `sleep infinity`. Exiting Codex leaves
-the sandbox available for a later launch.
+Explicit fresh recreation uses that same lock, checks the existing checkout
+before deleting, and does not build an image. The sandbox's persistent main
+process remains `sleep infinity`; exiting Codex leaves the sandbox available.
+The repository is cloned into `/sandbox/BIPP`, not copied into the image.
 
 ## Repository safety
 
@@ -134,32 +101,22 @@ Changing the stored YAML file does not automatically change a running
 sandbox's effective policy. Apply the revised policy through the host-side
 OpenShell policy commands or perform a safe fresh rebuild.
 
-## Verification
+## Verification and activation
 
-Run:
+`BIPP_VERIFY=1 ./openshell/codex/create-bipp-sandbox.sh` exercises the currently
+approved image in the reserved verification sandbox. It performs the
+existing Git, Codex, Rust, native-library and cargo check smoke tests, retains
+the sandbox for review, and refuses to replace an existing verification
+sandbox. It does not build or promote a candidate.
 
-```bash
-BIPP_VERIFY=1 ./openshell/codex/create-bipp-sandbox.sh
-```
-
-Verification performs a fresh uncached build and creates a temporary
-`bipp-codex-verify` sandbox. It then:
-
-1. clones the current online repository;
-2. reports the Codex version;
-3. reports the Rust tool versions;
-4. verifies the native pkg-config dependencies; and
-5. runs `cargo check`.
-
-A successful run ends with:
-
-```text
-CARGO_CHECK_OK
-Deleting verification sandbox bipp-codex-verify.
-```
-
-Compiler warnings do not constitute a verification failure when `cargo check`
-finishes successfully.
+RI-I08b requires actual authenticated installation and independent offline
+verification of the new production candidate. RI-I08c separately requires
+actual OpenShell-policy acceptance, including the real specification build
+workflow (SRS and UIS), and explicitly authorized activation and rollback
+handling. The current lock and normal sandbox are preserved throughout
+source qualification and candidate verification. Passing a synthetic
+regression, a Docker image build, or the legacy smoke test alone cannot
+authorize activation.
 
 ## Troubleshooting
 
@@ -177,7 +134,7 @@ gateway-address binding.
 
 ### Sandbox fails after a gateway or container restart
 
-OpenShell 0.0.116 provides `sandbox stop` and `sandbox start`. The local gateway
+OpenShell provides `sandbox stop` and `sandbox start`. The local gateway
 uses non-expiring gateway-minted sandbox JWTs so a restarted supervisor can
 authenticate again.
 
@@ -186,12 +143,9 @@ using `--force-fresh`.
 
 ### Dockerfile changes do not appear
 
-A normal launch resumes the existing sandbox. Apply image changes with:
-
-```bash
-create-bipp-sandbox.sh --fresh
-```
-
+A normal launch resumes the existing sandbox. Candidate construction,
+qualification, acceptance and activation are distinct operations. Only after
+explicit activation may a fresh recreation use the newly accepted lock.
 The image helper deliberately disables Docker's build cache.
 
 ### Git update is skipped

@@ -23,11 +23,11 @@ unset OPENSHELL_GATEWAY_ENDPOINT OPENSHELL_GATEWAY_INSECURE
 #   BIPP_VERIFY=1 create-bipp-sandbox.sh
 #
 # --fresh:
-#   Delete and rebuild only after confirming that the sandbox repository is
+#   Delete and recreate from the accepted image only after confirming that the sandbox repository is
 #   clean and that its HEAD is contained in origin/main.
 #
 # --force-fresh:
-#   Delete and rebuild even when the existing sandbox cannot be inspected.
+#   Delete and recreate even when the existing sandbox cannot be inspected.
 #   Use only after independently confirming that its work is recoverable.
 
 set -euo pipefail
@@ -47,8 +47,9 @@ readonly SCRIPT_DIR
 
 readonly IMAGE_DIR="$SCRIPT_DIR/image"
 readonly POLICY_FILE="$IMAGE_DIR/bipp-project-policy.yaml"
-readonly IMAGE_BUILD_SCRIPT="$IMAGE_DIR/build-image.sh"
-readonly SANDBOX_IMAGE="openshell/bipp-codex:latest"
+readonly APPROVED_IMAGE_LOCK="$IMAGE_DIR/production/approved-image.lock"
+SANDBOX_IMAGE=
+SANDBOX_IMAGE_ID=
 
 readonly GITHUB_PROVIDER="github-BIPP"
 readonly REPOSITORY_URL="https://github.com/GaryScottMartin/Boomaga-IPP.git"
@@ -68,8 +69,14 @@ die() {
 }
 
 usage() {
-    sed -n '3,19p' "${BASH_SOURCE[0]}" |
-        sed 's/^# \{0,1\}//'
+    cat <<'USAGE'
+Usage: create-bipp-sandbox.sh [--fresh|--force-fresh] [sandbox-name]
+Create or reuse a sandbox using the locally accepted image lock.
+--fresh checks repository preservation before explicit recreation.
+--force-fresh bypasses that check; preserve the sandbox independently first.
+BIPP_VERIFY=1 tests the accepted image in a reserved verification sandbox.
+No mode builds or promotes an image. Verification resources are retained.
+USAGE
 }
 
 while (( $# > 0 )); do
@@ -179,15 +186,41 @@ ensure_sandbox_running() {
     wait_for_sandbox
 }
 
-create_sandbox() {
-    if [[ $fresh == true || -n ${BIPP_VERIFY:-} ]]; then
-        printf 'Building a fresh sandbox image.\n'
-        "$IMAGE_BUILD_SCRIPT" "$SANDBOX_IMAGE"
-    else
-        docker image inspect "$SANDBOX_IMAGE" >/dev/null 2>&1 ||
-            die "local BIPP image is missing; build it explicitly before creating a sandbox"
-        printf 'Reusing existing local image: %s\n' "$SANDBOX_IMAGE"
+read_approved_image() {
+    local -a lines
+    local actual
+
+    [[ -f "$APPROVED_IMAGE_LOCK" && ! -L "$APPROVED_IMAGE_LOCK" ]] ||
+        die "approved-image lock missing or not a regular file"
+
+    mapfile -t lines < "$APPROVED_IMAGE_LOCK"
+
+    (( ${#lines[@]} == 2 )) || die "invalid approved-image lock"
+    [[ ${lines[0]} =~ ^openshell/bipp-codex:qualified-[a-z0-9][a-z0-9.-]{0,75}$ ]] ||
+        die "invalid approved image tag"
+    [[ ${lines[1]} =~ ^sha256:[0-9a-f]{64}$ ]] ||
+        die "invalid approved image identity"
+
+    cmp -s "$APPROVED_IMAGE_LOCK" <(printf '%s\n' "${lines[@]}") ||
+        die "invalid approved-image lock byte representation"
+
+    actual=$(docker --host unix:///var/run/docker.sock image inspect "${lines[0]}" --format '{{.Id}}') ||
+        die "accepted local image unavailable"
+
+    [[ $actual == "${lines[1]}" ]] ||
+        die "accepted image tag no longer identifies the approved image"
+
+    if [[ -n $SANDBOX_IMAGE_ID ]]; then
+        [[ $SANDBOX_IMAGE == "${lines[0]}" && $SANDBOX_IMAGE_ID == "${lines[1]}" ]] ||
+            die "accepted image lock changed during this invocation"
     fi
+
+    SANDBOX_IMAGE=${lines[0]}
+    SANDBOX_IMAGE_ID=${lines[1]}
+}
+
+create_sandbox() {
+    read_approved_image
 
     printf 'Creating sandbox %s from %s.\n' \
         "$sandbox_name" \
@@ -203,6 +236,7 @@ create_sandbox() {
         --no-tty \
         -- sleep infinity
 
+    read_approved_image
     wait_for_sandbox
 }
 
@@ -266,9 +300,9 @@ sandbox_is_safe_to_delete() {
         project_dir=%q
 
         if [[ ! -d $project_dir/.git ]]; then
-            printf "No Git checkout exists in %%s; rebuild is safe.\\n" \
-                "$project_dir"
-            exit
+            printf "No Git checkout exists in %%s; refusing automatic deletion.\\n" \
+                "$project_dir" >&2
+            exit 22
         fi
 
         cd "$project_dir"
@@ -340,14 +374,9 @@ run_verification() {
         printf "CARGO_CHECK_OK\\n"
     ' "$REPOSITORY_URL" "$SANDBOX_PROJECT_DIR")
 
-    openshell sandbox delete "$sandbox_name" >/dev/null 2>&1 || true
-
-    cleanup_verification() {
-        printf 'Deleting verification sandbox %s.\n' "$sandbox_name"
-        openshell sandbox delete "$sandbox_name" >/dev/null 2>&1 || true
-    }
-
-    trap cleanup_verification EXIT INT TERM
+    if sandbox_exists; then
+        die "verification sandbox already exists; preserve or explicitly remove it first"
+    fi
 
     create_sandbox
 
@@ -359,8 +388,8 @@ run_verification() {
     status=$?
     set -e
 
-    cleanup_verification
-    trap - EXIT INT TERM
+    printf 'Verification sandbox %s retained for explicit review; status %d.\n' \
+        "$sandbox_name" "$status"
 
     return "$status"
 }
@@ -385,9 +414,6 @@ launch_codex() {
         '
 }
 
-[[ -x $IMAGE_BUILD_SCRIPT ]] ||
-    die "image build script is missing or not executable: $IMAGE_BUILD_SCRIPT"
-
 if [[ -n ${BIPP_VERIFY:-} ]]; then
     run_verification
     exit
@@ -395,6 +421,7 @@ fi
 
 if sandbox_exists; then
     if [[ $fresh == true ]]; then
+        read_approved_image
         if [[ $force_fresh == false ]]; then
             ensure_sandbox_running
 
@@ -404,7 +431,8 @@ if sandbox_exists; then
             printf 'WARNING: forcing deletion without repository-safety verification.\n' >&2
         fi
 
-        printf 'Deleting sandbox %s for a fresh rebuild.\n' "$sandbox_name"
+        read_approved_image
+        printf 'Deleting sandbox %s for explicit recreation.\n' "$sandbox_name"
         openshell sandbox delete "$sandbox_name"
         create_sandbox
     else
