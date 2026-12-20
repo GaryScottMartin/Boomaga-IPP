@@ -25,6 +25,10 @@ from dataclasses import dataclass
 
 YEAR = "2026"
 ARCH = "x86_64-linux"
+MAN_ALIAS = "bin/" + ARCH + "/man"
+MAN_TARGET = "texmf-dist/doc/man"
+MAN_LINK = "../../" + MAN_TARGET
+MAN_OWNER = "texlive-scripts." + ARCH
 PREFIX = Path("/usr/local/texlive")
 BASELINE = "462642dec38ef7b98e7fe0c9595a3154132be5f9"
 BOOTSTRAP_SHA = "d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a"
@@ -321,7 +325,7 @@ class Record:
     def paths(self):
         return {p for paths in self.files.values() for p in paths}
 
-def parse_record(data):
+def parse_record(data, *, database_scheme_metadata=False):
     need(0 < len(data) <= MAX_RECORD and data.endswith(b"\n") and
          b"\r" not in data and b"\0" not in data, "invalid database record bytes")
     # Descriptive text is opaque (upstream metadata may contain non-ASCII).
@@ -377,7 +381,13 @@ def parse_record(data):
     name = fields.get("name")
     need(name and re.fullmatch(NAME, name) and fields.get("category") in CATEGORIES,
          "invalid package identity/category")
-    need(fields.get("relocated", "0") == "0", "unresolved installed relocation")
+    reloc = fields.get("relocated", "0")
+    # Fileless schemes copied directly from the source database may still
+    # carry its relocation flag. Preserve the flag; never rewrite records.
+    # Only the database parser may defer this case to reconciliation.
+    need(reloc == "0" or (reloc == "1" and database_scheme_metadata and
+         fields["category"] == "Scheme" and name.startswith("scheme-") and
+         not files and not actions), "unresolved installed relocation")
     need(all(files.values()), "empty file-list descriptor")
     if name in ADMIN:
         need("revision" not in fields and not files and not actions and
@@ -392,7 +402,7 @@ def parse_db(raw):
     records = {}
     for part in raw[:-2].split(b"\n\n"):
         check_interrupt()
-        r = parse_record(part + b"\n")
+        r = parse_record(part + b"\n", database_scheme_metadata=True)
         n = r.fields["name"]
         need(n not in records, "duplicate installed package: " + n)
         records[n] = r
@@ -431,6 +441,12 @@ def reconcile(records, ev):
              k[4:] in REQUIRED_OPTIONS.keys() | EXTRA_OPTIONS for k in opts),
          "unknown installed administrative setting")
     schemes = set(records) - set(ev.packages) - ADMIN
+    for name, record in records.items():
+        if record.fields.get("relocated", "0") != "0":
+            need(record.fields["relocated"] == "1" and name in schemes and
+                 name.startswith("scheme-") and record.category == "Scheme" and
+                 not record.files and not record.actions,
+                 "unresolved installed relocation: " + name)
     # The source records fully covered schemes in source-list order. Verify a
     # dependency closure, not arbitrary unrelated or mutually dependent schemes.
     for name in schemes | {n for n in ev.packages if records[n].category == "Scheme"}:
@@ -528,16 +544,38 @@ def resolve_inside(path, prefix):
                 need(stat.S_ISDIR(st.st_mode), "non-directory path component")
     return resolved
 
-def scan(policy):
+def pending_manual_alias(path, policy, error):
+    """Recognize only the observed physical alias; policy is checked later."""
+    if path != policy.root / MAN_ALIAS or error.filename != str(policy.root / MAN_TARGET):
+        return False
+    trusted_dir(path.parent, policy)
+    st = path.lstat()
+    trusted(st, policy, path)
+    if not stat.S_ISLNK(st.st_mode) or os.readlink(path) != MAN_LINK:
+        return False
+    target = policy.root / MAN_TARGET
+    # The target must be absent, not inaccessible, a dangling symlink,
+    # or reached through any symlink/non-directory ancestor.
+    trusted_dir(target.parent, policy)
+    try:
+        target.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def scan(policy, *, pending=None):
+    # Unless a caller explicitly collects the single provisional exception,
+    # this inventory operation remains strict about every symlink.
     trusted_dir(policy.prefix, policy)
     inventory = {}
     links = []
     counts = Counter()
     regular = {}
-    pending = [policy.prefix]
-    while pending:
+    todo = [policy.prefix]
+    while todo:
         check_interrupt()
-        p = pending.pop()
+        p = todo.pop()
         st = p.lstat()
         trusted(st, policy, p)
         link = ""
@@ -545,8 +583,8 @@ def scan(policy):
             with os.scandir(p) as ds:
                 for entry in ds:
                     relative(entry.name)
-                    pending.append(Path(entry.path))
-                    need(len(inventory) + len(pending) <= MAX_ENTRIES,
+                    todo.append(Path(entry.path))
+                    need(len(inventory) + len(todo) <= MAX_ENTRIES,
                          "installed filesystem inventory exceeds limit")
         elif stat.S_ISLNK(st.st_mode):
             link = os.readlink(p)
@@ -561,7 +599,13 @@ def scan(policy):
     need(all(counts[k] == n for k, n in regular.items()),
          "installed regular file has hard links outside prefix")
     for p in links:
-        target = resolve_inside(p, policy.prefix)
+        try:
+            target = resolve_inside(p, policy.prefix)
+        except FileNotFoundError as exc:
+            if pending is not None and pending_manual_alias(p, policy, exc):
+                pending.add(MAN_ALIAS)
+                continue
+            raise
         need(stat.S_ISREG(target.lstat().st_mode) or stat.S_ISDIR(target.lstat().st_mode),
              "invalid installed symlink target: " + str(p))
     return inventory
@@ -577,7 +621,34 @@ def required_file(path, policy, executable=False, allow_link=False):
         need(os.access(target, os.X_OK), "nonexecutable required tool: " + str(path))
     return target
 
-def structure(policy, ev, inventory):
+def authorize_manual_alias(policy, ev, records, opts, profile, pending):
+    if not pending:
+        return frozenset()
+    need(pending == {MAN_ALIAS}, "unexpected pending symbolic link")
+    need(opts.get("opt_install_docfiles") == "0" and
+         profile.get("tlpdbopt_install_docfiles") == "0",
+         "manual alias requires documentation exclusion")
+    owners = [(name, section) for name, record in records.items()
+              for section, paths in record.files.items() if MAN_ALIAS in paths]
+    need(owners == [(MAN_OWNER, "binfiles")] and MAN_OWNER in ev.packages,
+         "manual alias has incorrect recorded package ownership")
+    for record in records.values():
+        need(not any(p == MAN_TARGET or p.startswith(MAN_TARGET + "/") or
+                     p.startswith(MAN_ALIAS + "/") for p in record.paths),
+             "manual alias has required target or descendant payload")
+    # Revalidate the exact physical condition after package/object checks.
+    path = policy.root / MAN_ALIAS
+    try:
+        resolve_inside(path, policy.prefix)
+    except FileNotFoundError as exc:
+        need(pending_manual_alias(path, policy, exc),
+             "manual alias physical observation changed")
+    else:
+        raise Invalid("manual alias target no longer absent")
+    return frozenset(pending)
+
+
+def structure(policy, ev, inventory, pending):
     for d in (policy.root, policy.prefix / "texmf-local",
               *(policy.root / d for d in DIRS)):
         trusted_dir(d, policy)
@@ -591,7 +662,7 @@ def structure(policy, ev, inventory):
     records = parse_db(raw)
     schemes, opts = reconcile(records, ev)
     profile = read_regular(policy.root / "tlpkg/texlive.profile", 65536, policy)
-    verify_profile(profile, opts, policy)
+    profile_values = verify_profile(profile, opts, policy)
     # The pinned Unix installer stores its generated profile under tlpkg.
     for path in REQUIRED_FILES:
         required_file(policy.root / path, policy)
@@ -611,14 +682,19 @@ def structure(policy, ev, inventory):
     for p in objects.iterdir():
         need(p.suffix == ".tlpobj" and p.stem in records and p.stem not in seen,
              "unexpected package record file: " + str(p))
-        obj = parse_record(read_regular(p, MAX_RECORD, policy))
         ref = records[p.stem]
+        need(ref.fields.get("relocated", "0") == "0",
+             "supplemental scheme relocation metadata has installed package object: " + p.stem)
+        obj = parse_record(read_regular(p, MAX_RECORD, policy))
         need(obj == ref, "package record/database mismatch: " + p.stem)
         seen.add(p.stem)
     need(set(ev.packages) <= seen, "missing selected package record files")
+    accepted = authorize_manual_alias(policy, ev, records, opts, profile_values, pending)
     files = {path for record in records.values() for path in record.paths}
     for item in sorted(files):
         check_interrupt()
+        if item in accepted:
+            continue  # Only the exact, fully reconciled optional alias.
         p = policy.root / item
         target = resolve_inside(p, policy.prefix)
         need(stat.S_ISREG(target.lstat().st_mode) and os.access(target, os.R_OK),
@@ -636,6 +712,13 @@ def structure(policy, ev, inventory):
         print("Supplemental scheme: " + n + "\t" + records[n].revision, flush=True)
     print("Supplemental scheme records: " + str(len(schemes)) +
           "; structural SHA-256 " + sha(scheme_data.encode("ascii")), flush=True)
+    for n in sorted(schemes):
+        if records[n].fields.get("relocated", "0") == "1":
+            print("Accepted supplemental scheme relocation metadata: " + n, flush=True)
+    if accepted:
+        print("Accepted optional manual-page alias: " + MAN_ALIAS + " -> " + MAN_LINK +
+              "; recorded owner " + MAN_OWNER + "; documentation excluded; target absent",
+              flush=True)
     print("Recorded payload paths: " + str(len(files)), flush=True)
     print("Persisted database SHA-256: " + sha(raw), flush=True)
     print("Persisted profile SHA-256: " + sha(profile), flush=True)
@@ -852,8 +935,13 @@ def verify(policy, evidence_dir):
         runtime_isolation()
     ev = evidence(clean_absolute(evidence_dir), policy)
     print("Installation transcript SHA-256: " + ev.log_digest, flush=True)
-    first = scan(policy)
-    structure(policy, ev, first)
+    pending = set()
+    first = scan(policy, pending=pending)
+    structure(policy, ev, first, pending)
+
+    def unchanged():
+        observed = set()
+        return scan(policy, pending=observed) == first and observed == pending
     print("Installed inventory entries: " + str(len(first)) + "; metadata SHA-256 " +
           sha(json.dumps(first, sort_keys=True, separators=(",", ":")).encode("ascii")), flush=True)
     # No writable installed commands or writable source ancestors in production.
@@ -872,10 +960,10 @@ def verify(policy, evidence_dir):
         need(not os.path.lexists(name), "private functional workspace remains")
     except Exception:
         if _INTERRUPTED is None:
-            need(scan(policy) == first, "installed tree changed during failed verification")
+            need(unchanged(), "installed tree changed during failed verification")
         raise
     check_interrupt()
-    need(scan(policy) == first, "installed tree changed during verification")
+    need(unchanged(), "installed tree changed during verification")
     # Recheck exact evidence files were not changed during functional execution.
     need(evidence(evidence_dir, policy) == ev, "installation evidence changed during verification")
     print("PASS: functional workspace removed; installed inventory unchanged", flush=True)

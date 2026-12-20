@@ -306,7 +306,7 @@ def check(condition, message):
     if not condition:
         raise AssertionError(message)
 
-def test(label, mutate=None, *, fault="", error=None, functional=False, positive=False):
+def test(label, mutate=None, *, fault="", error=None, functional=False, positive=False, markers=()):
     global count, failures
     count += 1
     with tempfile.TemporaryDirectory(prefix="bipp-iv-case.", dir=workspace) as name:
@@ -323,6 +323,8 @@ def test(label, mutate=None, *, fault="", error=None, functional=False, positive
         try:
             if positive:
                 check(result is None and v.PASS in out.getvalue(), "positive control failed: " + repr(result))
+                for marker in markers:
+                    check(marker in out.getvalue().splitlines(), "missing exception evidence: " + marker)
                 calls = (f.case / "calls").read_text()
                 for tool in ("kpsewhich", "lualatex", "tlmgr", "latexmk", "biber", "makeindex", "makeglossaries", "pdftotext"):
                     check(tool + " " in calls, "functional coverage missing: " + tool)
@@ -612,6 +614,214 @@ def run_cases():
         v._INTERRUPTED = None
     test("IV-10: final complete fixture; exact private cleanup",positive=True)
 
+# The following independent fixture additions model the two exact upstream
+# observations. Constants are deliberately independent of the verifier.
+ALIAS = "bin/x86_64-linux/man"
+TARGET = "texmf-dist/doc/man"
+LINK = "../../texmf-dist/doc/man"
+OWNER = "texlive-scripts.x86_64-linux"
+ALIAS_MARKER = ("Accepted optional manual-page alias: " + ALIAS + " -> " + LINK +
+                "; recorded owner " + OWNER + "; documentation excluded; target absent")
+RELOC_MARKER = "Accepted supplemental scheme relocation metadata: "
+OBSERVED_SCHEMES = ("scheme-basic", "scheme-context", "scheme-full", "scheme-gust",
+                    "scheme-infraonly", "scheme-medium", "scheme-minimal",
+                    "scheme-small", "scheme-tetex")
+
+
+def select_extra(f, name):
+    # Synthetic transcript reconciles the original test packages plus name.
+    expected = dict(EXPECTED, **{name: "45" if name == "scheme-full" else "1"})
+    old_manifest = "".join("BIPP expected package: " + n + "\t" + r + "\n"
+                           for n, r in EXPECTED.items())
+    new_manifest = "".join("BIPP expected package: " + n + "\t" + r + "\n"
+                           for n, r in sorted(expected.items()))
+    digest = hashlib.sha256("".join(n + "\t" + r + "\n"
+                                    for n, r in sorted(expected.items())).encode()).hexdigest()
+    log = f.log.read_text()
+    assert log.count(old_manifest) == 1
+    log = log.replace(old_manifest, new_manifest).replace("3 packages", "4 packages").replace(DIGEST, digest)
+    f.log.write_text(log)
+    f.sync_log()
+
+
+def link_only(f):
+    f.file("texmf-dist/doc").mkdir()
+    f.file(ALIAS).symlink_to(LINK)
+
+
+def manual(f, selected=True):
+    link_only(f)
+    f.raw_records[OWNER] = ("name " + OWNER + "\ncategory TLCore\nrevision 1\n"
+                            "binfiles arch=x86_64-linux size=0\n " + ALIAS + "\n")
+    f.write_db()
+    f.obj(OWNER).write_text(f.raw_records[OWNER])
+    if selected:
+        select_extra(f, OWNER)
+
+
+def marked_scheme(f, name="scheme-small"):
+    f.replace(name, "category Scheme\n", "category Scheme\nrelocated 1\n")
+
+
+def all_marked(f):
+    for name in OBSERVED_SCHEMES:
+        if name not in f.raw_records:
+            add_record(f, name, "Scheme", "depend alpha\n")
+        marked_scheme(f, name)
+
+
+def with_manual(f, fn):
+    manual(f)
+    fn(f)
+
+
+def with_scheme(f, fn):
+    marked_scheme(f)
+    fn(f)
+
+
+def add_path(f, name, item):
+    old = f.raw_records[name]
+    f.replace(name, old, old + " " + item + "\n")
+
+
+def wrong_owner(f):
+    link_only(f)
+    add_path(f, "texlive.infra.x86_64-linux", ALIAS)
+
+
+def owner_wrong_section(f):
+    manual(f)
+    f.replace(OWNER, "binfiles arch=x86_64-linux size=0", "runfiles size=0")
+
+
+def alias_target_parent_link(f):
+    manual(f)
+    f.file("texmf-dist/doc").rename(f.file("texmf-dist/alternate-doc"))
+    f.file("texmf-dist/doc").symlink_to("alternate-doc")
+
+
+def alias_target_link(f):
+    manual(f)
+    f.file(TARGET).symlink_to("not-present")
+
+
+def marker_selected(f):
+    marked_scheme(f, "scheme-full")
+    f.obj("scheme-full").write_text(f.raw_records["scheme-full"])
+    select_extra(f, "scheme-full")
+
+
+def supplemental_cases():
+    test("DD40: exact optional manual alias and selected owner",
+         manual, positive=True, markers=(ALIAS_MARKER,))
+    test("DD40+41: exact manual alias and all nine observed supplemental schemes",
+         lambda f: (manual(f), all_marked(f)), positive=True,
+         markers=(ALIAS_MARKER, *(RELOC_MARKER+n for n in OBSERVED_SCHEMES)))
+    test("DD40: unrecorded alias refused", link_only, error="manual alias has incorrect recorded package ownership")
+    test("DD40: wrong selected owner", wrong_owner, error="manual alias has incorrect recorded package ownership")
+    test("DD40: owner must be selected", lambda f:manual(f, False), error="unexpected payload or invalid scheme")
+    test("DD40: owner must record binary payload", owner_wrong_section, error="manual alias has incorrect recorded package ownership")
+    test("DD40: duplicate owner in another record", lambda f:with_manual(f, lambda f:add_path(f,"alpha",ALIAS)),
+         error="manual alias has incorrect recorded package ownership")
+    test("DD40: duplicate alias in another section of same record",
+         lambda f:with_manual(f, lambda f:add_path(f,OWNER,ALIAS)), error="invalid/duplicate file-list entry")
+    test("DD40: duplicate alias across run and binary sections",
+         lambda f:with_manual(f,lambda f:f.replace(OWNER,f.raw_records[OWNER],f.raw_records[OWNER]+"runfiles size=0\n "+ALIAS+"\n")),
+         error="manual alias has incorrect recorded package ownership")
+    test("DD40: missing owner object",lambda f:with_manual(f,lambda f:f.obj(OWNER).unlink()),
+         error="missing selected package record files")
+    test("DD40: owner object differs",lambda f:with_manual(f,lambda f:f.obj(OWNER).write_text(f.raw_records[OWNER].replace(ALIAS,"bin/x86_64-linux/other"))),
+         error="package record/database mismatch")
+    test("DD40: documented target recorded as payload",
+         lambda f:with_manual(f,lambda f:add_path(f,"alpha",TARGET)), error="required target or descendant payload")
+    test("DD40: target descendant required",
+         lambda f:with_manual(f,lambda f:add_path(f,"alpha",TARGET+"/man1/example.1")), error="required target or descendant payload")
+    test("DD40: alias descendant required",
+         lambda f:with_manual(f,lambda f:add_path(f,"alpha",ALIAS+"/man1/example.1")), error="required target or descendant payload")
+    test("DD40: database enables documentation",lambda f:with_manual(f,lambda f:f.replace("00texlive.installation","opt_install_docfiles:0","opt_install_docfiles:1")),
+         error="wrong database option")
+    test("DD40: profile enables documentation",lambda f:with_manual(f,lambda f:f.profile_replace("tlpdbopt_install_docfiles 0","tlpdbopt_install_docfiles 1")),
+         error="persisted profile mismatch")
+    for label, target, err in (
+        ("wrong target", "../../texmf-dist/doc/info", "No such file"),
+        ("different spelling same target", "../../texmf-dist/doc/./man", "No such file"),
+        ("absolute escaping target", "/etc/not-present", "absolute symlink escapes"),
+        ("cycle", "man", "cyclic/excessive"),
+    ):
+        test("DD40: "+label, lambda f,t=target:with_manual(f,lambda f:symlink(f.file(ALIAS),t)),error=err)
+    test("DD40: absolute in-prefix target is not the exact relative alias",
+         lambda f:with_manual(f,lambda f:symlink(f.file(ALIAS),str(f.file(TARGET)))),error="No such file")
+    test("DD40: unrelated dangling link remains prohibited",
+         lambda f:with_manual(f,lambda f:f.file("texmf-dist/extra-link").symlink_to("missing")),error="No such file")
+    test("DD40: another link through missing manual alias remains prohibited",
+         lambda f:with_manual(f,lambda f:f.file("bin/x86_64-linux/other").symlink_to("man")),error="No such file")
+    test("DD40: missing alias remains a missing payload",
+         lambda f:with_manual(f,lambda f:f.file(ALIAS).unlink()),error="No such file")
+    test("DD40: target parent missing",
+         lambda f:with_manual(f,lambda f:f.file("texmf-dist/doc").rmdir()),error="No such file")
+    test("DD40: target parent symlink",alias_target_parent_link,error="No such file")
+    test("DD40: dangling target is not absent",alias_target_link,error="No such file")
+    test("DD40: target parent unsafe permissions",
+         lambda f:with_manual(f,lambda f:f.file("texmf-dist/doc").chmod(0o777)),error="group/other writable")
+    test("DD40: existing directory is not the missing-target exception",
+         lambda f:with_manual(f,lambda f:f.file(TARGET).mkdir()),error="missing or invalid recorded payload file")
+    test("DD40: fixture mutation still detected with allowed alias",manual,fault="mutate-tree",
+         error="installed tree changed",functional=True)
+    test("DD41: fileless supplemental scheme with retained flag",marked_scheme,positive=True,
+         markers=(RELOC_MARKER+"scheme-small",))
+    test("DD41: all nine observed schemes",all_marked,positive=True,
+         markers=tuple(RELOC_MARKER+n for n in OBSERVED_SCHEMES))
+    test("DD41: selected scheme cannot retain relocation",marker_selected,error="unresolved installed relocation")
+    test("DD41: fileless non-Scheme may not retain relocation",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","category Scheme","category Collection")),
+         error="unresolved installed relocation")
+    test("DD41: flag must be exact 1 or 0",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","relocated 1","relocated 01")),
+         error="unresolved installed relocation")
+    test("DD41: duplicate relocation flag",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","relocated 1","relocated 1\nrelocated 1")),
+         error="duplicate database directive")
+    test("DD41: flag does not permit payload files",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha","depend alpha\nrunfiles size=1\n texmf-dist/zero-size")),
+         error="unresolved installed relocation")
+    test("DD41: flag does not permit empty file section",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha","depend alpha\nrunfiles size=0")),
+         error="unresolved installed relocation")
+    test("DD41: flag does not permit execute",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha","depend alpha\nexecute foo")),
+         error="unresolved installed relocation")
+    test("DD41: flag does not permit postaction",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha","depend alpha\npostaction foo")),
+         error="unresolved installed relocation")
+    test("DD41: flag does not permit uncovered dependency",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha","depend missing")),
+         error="uncovered or cyclic")
+    test("DD41: flag does not permit self-dependency",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha","depend scheme-small")),
+         error="uncovered or cyclic")
+    test("DD41: flag does not permit duplicate dependency",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha","depend alpha\ndepend alpha")),
+         error="unexpected payload or invalid scheme")
+    test("DD41: flag does not permit empty dependency closure",
+         lambda f:with_scheme(f,lambda f:f.replace("scheme-small","depend alpha\n","")),
+         error="unexpected payload or invalid scheme")
+    test("DD41: flag not permitted on non-scheme name",
+         lambda f:add_record(f,"other","Scheme","relocated 1\ndepend alpha\n"),
+         error="unresolved installed relocation")
+    test("DD41: flagged supplemental scheme cannot have an installed object",
+         lambda f:with_scheme(f,lambda f:f.obj("scheme-small").write_text(f.raw_records["scheme-small"])),
+         error="supplemental scheme relocation metadata has installed package object")
+    test("DD41: matching object without flag still prohibited",
+         lambda f:with_scheme(f,lambda f:f.obj("scheme-small").write_text(f.raw_records["scheme-small"].replace("relocated 1\n",""))),
+         error="supplemental scheme relocation metadata has installed package object")
+    test("DD41: real selected payload with relocated flag remains prohibited",
+         lambda f:f.replace("alpha","revision 12","revision 12\nrelocated 1"),
+         error="unresolved installed relocation")
+    test("DD41: flag cannot conceal actual payload relocation prefix",
+         lambda f:f.replace("alpha"," texmf-dist/zero-size"," RELOC/zero-size"),
+         error="unsafe installed relative path")
+
 with tempfile.TemporaryDirectory(prefix="bipp-texlive-IV.") as dirname:
     workspace = Path(dirname)
     os.environ["BIPP_UNTRUSTED_ENV"] = "caller contamination"
@@ -650,6 +860,7 @@ with tempfile.TemporaryDirectory(prefix="bipp-texlive-IV.") as dirname:
         else:
             failures += 1
             print(f"not ok {count} - IV-10: unexpected CLI result {r.returncode}")
+    supplemental_cases()
 print("1.." + str(count), flush=True)
 print(f"# {count-failures}/{count} passed; synthetic installed trees and executable substitutes; no actual installation or privileged execution", flush=True)
 sys.exit(1 if failures else 0)
