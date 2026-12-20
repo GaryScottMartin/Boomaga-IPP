@@ -26,8 +26,8 @@ from dataclasses import dataclass
 YEAR = "2026"
 ARCH = "x86_64-linux"
 PREFIX = Path("/usr/local/texlive")
-BASELINE = "9d40d066e061140616375c3a8a4b21ea9a17bc4e"
-BOOTSTRAP_SHA = "61aaa43515f129702bbe6bded9f633a5e2ecce2d2e25aea0d025d58ad95d62a8"
+BASELINE = "462642dec38ef7b98e7fe0c9595a3154132be5f9"
+BOOTSTRAP_SHA = "d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a"
 PASS = "PASS: independent TeX Live 2026 installed-tree verification completed"
 INSTALL_PASS = "PASS: authenticated installation completed for release 2026; independent installed-tree verification pending"
 GATE = "BIPP installation gate: approved profile and destination validated"

@@ -266,8 +266,8 @@ class Fixture:
             COMPLETE + "\nVerified installation completion evidence: 3 packages; SHA-256 " +
             DIGEST + "\n" + INSTALL_PASS + "\n")
         self.meta = {"schema": "bipp-texlive-installation-evidence-v1",
-                     "bootstrap_baseline": "9d40d066e061140616375c3a8a4b21ea9a17bc4e",
-                     "bootstrap_sha256": "61aaa43515f129702bbe6bded9f633a5e2ecce2d2e25aea0d025d58ad95d62a8",
+                     "bootstrap_baseline": "462642dec38ef7b98e7fe0c9595a3154132be5f9",
+                     "bootstrap_sha256": "d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a",
                      "mode": "--install", "year": "2026", "exit_status": 0,
                      "repository": REPO}
         self.sync_log()
@@ -364,6 +364,20 @@ def run_cases():
                      ("schema", "wrong")):
         test("IV-01: reject status " + key + "=" + str(val), lambda f,k=key,x=val: f.meta_change(k,x),
              error="invalid evidence status")
+    # RI-DD-39: the old pair and either mixed pair must be refused.
+    # Keep independent literal identities rather than deriving them from v.
+    for diagnostic, prior_baseline, prior_sha, error in (
+        ("historical pair", True, True, "bootstrap_baseline"),
+        ("historical baseline/current digest", True, False, "bootstrap_baseline"),
+        ("current baseline/historical digest", False, True, "bootstrap_sha256"),
+    ):
+        def prior_identity(f, pb=prior_baseline, ps=prior_sha):
+            if pb:
+                f.meta_change("bootstrap_baseline", "9d40d066e061140616375c3a8a4b21ea9a17bc4e")
+            if ps:
+                f.meta_change("bootstrap_sha256", "61aaa43515f129702bbe6bded9f633a5e2ecce2d2e25aea0d025d58ad95d62a8")
+        test("IV-01 RI-DD-39: reject " + diagnostic, prior_identity,
+             error="invalid evidence status: " + error)
     test("IV-01: reject incoherent log digest", lambda f:f.meta_change("log_sha256", "0"*64), error="digest mismatch")
     test("IV-01: reject extra status field", lambda f:f.meta_change("success", True), error="unexpected evidence status fields")
     test("IV-01: reject duplicate JSON key", lambda f:f.status.write_text(f.status.read_text().replace(
