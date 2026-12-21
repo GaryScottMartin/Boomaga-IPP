@@ -1,0 +1,206 @@
+--- a/install-tl
++++ b/install-tl
+@@ -578,6 +578,10 @@
+     unless $opt_verify_downloads && $opt_location =~ m!\Ahttps://!;
+   tldie("$0: BIPP release policy: interactive and in-place installation not supported\n")
+     if $opt_interaction || $opt_in_place || $::opt_select_repository;
++  tldie("BIPP repository policy: require no persistent downloads and no prefetch\n")
++    if $opt_persistent_downloads || !defined($opt_no_prefetch)
++      || !defined($ENV{'TEXLIVE_PREFETCH'}) || $ENV{'TEXLIVE_PREFETCH'} ne '0';
++  TeXLive::TLUtils::bipp_repository_action("authorize", $opt_location);
+   %bipp_repository_policy = (bipp_expected_year => $year);
+ }
+ # This observational mode uses the same gate as installation, without writes.
+@@ -914,7 +918,11 @@
+   $location = $opt_location;
+   $location = $selected_location if defined($selected_location);
+   $location || ($location = "$::installerdir");
+-  if ($location =~ m!^(ctan$|(https?|ftp)://)!i) {
++  if ($bipp_strict) {
++    TeXLive::TLUtils::bipp_repository_action("authorize", $location);
++    $TeXLiveURL = $location;
++    $media = 'NET';
++  } elsif ($location =~ m!^(ctan$|(https?|ftp)://)!i) {
+     # remove any trailing tlpkg[/texlive.tlpdb] or /
+     $location =~ s,/(tlpkg(/texlive\.tlpdb)?|archive)?/*$,,;
+     if ($location =~ m/^ctan$/i) {
+@@ -2164,6 +2172,7 @@
+ 
+ sub bipp_validate_installation {
+   bipp_gate_die("installation gate not configured") unless $bipp_installation_gate;
++  TeXLive::TLUtils::bipp_repository_action("recheck", $location);
+   $tlpdb->bipp_require_repository_release();
+   bipp_check_effective_profile();
+   my $bytes = bipp_selected_bytes();
+@@ -2531,7 +2540,7 @@
+     # - the location string does not contain "tlnet"
+     # then we simply add "/systems/texlive/tlnet" in case someone just
+     # gave an arbitrary CTAN mirror address without the full path
+-    if ($media eq "NET" && $location !~ m/tlnet/) {
++    if (!$bipp_strict && $media eq "NET" && $location !~ m/tlnet/) {
+       tlwarn("First attempt for net installation failed;\n");
+       tlwarn("  repository url does not contain \"tlnet\",\n");
+       tlwarn("  retrying with \"/systems/texlive/tlnet\" appended.\n");
+--- a/tlpkg/TeXLive/TLPDB.pm
++++ b/tlpkg/TeXLive/TLPDB.pm
+@@ -444,8 +444,14 @@
+   $self->{'verified'} = $is_verified;
+ 
+   close($retfh);
+-  $self->bipp_require_repository_release()
+-    if exists($self->{'bipp_expected_year'});
++  if (exists($self->{'bipp_expected_year'})) {
++    $self->bipp_require_repository_release();
++    # Existing GnuPG and checksum authentication has already succeeded.
++    # Independently match the exact host-approved bytes and database revision
++    # before returning a usable source database to the installer.
++    TeXLive::TLUtils::bipp_repository_action("verify-db", $rootpath,
++      $tlpdbfile, $self->config_revision());
++  }
+   return($found);
+ }
+ 
+--- a/tlpkg/TeXLive/TLUtils.pm
++++ b/tlpkg/TeXLive/TLUtils.pm
+@@ -2416,6 +2416,7 @@
+   return undef if $::tl_prefetch_off;   # failed too often, see above
+   my ($jobs, $budget) = _prefetch_settings();
+   return undef if ($jobs < 1);
++  bipp_no_alternate_transport();
+   my @work = _prefetch_worklist($fromtlpdb, $what, $opt_src, $opt_doc, $tags);
+   return undef if !@work;
+   # Everything is fetched by running a downloader, so there has to be one
+@@ -3866,8 +3867,36 @@
+ 
+ =cut
+ 
++# BIPP RI-DD-57/58: the strict path never enters upstream fallback or
++# shell-string downloader code. The bootstrap provisions these immutable
++# helpers and a private root-owned host observation before invocation.
++sub bipp_repository_strict {
++  return (($ENV{'BIPP_TEXLIVE_REQUIRE_VERIFICATION'} || '') eq '1');
++}
++sub bipp_repository_action {
++  my ($action, @args) = @_;
++  my $context = $ENV{'BIPP_TEXLIVE_REPOSITORY_CONTEXT'} || '';
++  tldie("BIPP repository policy: missing controlled runtime context\n")
++    unless $context =~ m!\A/[^\s]+\z! && $::installerdir =~ m!\A/!;
++  my $status = system { "/usr/bin/python3" } "/usr/bin/python3",
++    "-I", "-B", "$::installerdir/bipp/repository-runtime.py",
++    $action, $context, @args;
++  tldie("BIPP repository policy: $action failed (process status $status)\n")
++    unless $status == 0;
++  return 1;
++}
++sub bipp_no_alternate_transport {
++  tldie("BIPP repository policy: alternate transport prohibited\n")
++    if bipp_repository_strict();
++}
++
+ sub download_file {
+   my ($relpath, $dest) = @_;
++  if (bipp_repository_strict()) {
++    tldie("BIPP repository policy: explicit HTTPS URL and private file destination required\n")
++      unless $relpath =~ m!\Ahttps://! && $dest =~ m!\A/! && $dest ne "|";
++    return bipp_repository_action("fetch", $relpath, $dest);
++  }
+   # create output dir if necessary
+   my $par;
+   if ($dest ne "|") {
+@@ -3968,6 +3997,7 @@
+ 
+ 
+ sub _download_file_lwp {
++  bipp_no_alternate_transport();
+   my ($url, $dest) = @_;
+   if (!defined($::tldownload_server)) {
+     # install-tl loads the remote tlpdb before it calls
+@@ -4015,6 +4045,7 @@
+ 
+ 
+ sub _download_file_program {
++  bipp_no_alternate_transport();
+   my ($url, $dest, $type) = @_;
+   # aria2c takes --out relative to --dir, so split $dest; before the
+   # separator conversion below.
+@@ -4079,6 +4110,7 @@
+ }
+ 
+ sub _batch_downloader {
++  bipp_no_alternate_transport();
+   # Which downloader can fetch a whole list of urls in one invocation?
+   # Follows the same preference as download_file, and gives up on a custom
+   # TEXLIVE_DOWNLOAD_PROGRAM, whose command line we know nothing about.
+@@ -4093,6 +4125,7 @@
+ }
+ 
+ sub _download_files_command {
++  bipp_no_alternate_transport();
+   # The command that fetches these files into $dir in one invocation, with
+   # the list of urls written where the downloader expects to find it.
+   my ($work, $dir, $type) = @_;
+@@ -5143,6 +5176,7 @@
+ =cut
+ 
+ sub setup_persistent_downloads {
++  bipp_no_alternate_transport();
+   my $certs = shift;
+   if ($TeXLive::TLDownload::net_lib_avail) {
+     ddebug("setup_persistent_downloads has net_lib_avail set\n");
+@@ -5184,6 +5218,7 @@
+ =cut
+ 
+ sub query_ctan_mirror {
++  bipp_no_alternate_transport();
+   my @working_downloaders = @{$::progs{'working_downloaders'}};
+   ddebug("query_ctan_mirror: working_downloaders: @working_downloaders\n");
+   if (TeXLive::TLUtils::member("curl", @working_downloaders)) {
+@@ -5213,6 +5248,7 @@
+ # curl will follow the redirect chain for us.
+ # 
+ sub query_ctan_mirror_curl {
++  bipp_no_alternate_transport();
+   my $max_trial = 3;
+   my $warg = (wndws() ? '-w "%{url_effective}" ' : "-w '%{url_effective}' ");
+   for (my $i = 1; $i <= $max_trial; $i++) {
+@@ -5239,6 +5275,7 @@
+ }
+ 
+ sub query_ctan_mirror_wget {
++  bipp_no_alternate_transport();
+   my $wget = $::progs{'wget'};
+   if (!defined ($wget)) {
+     tlwarn("query_ctan_mirror_wget: Programs not set up, trying wget\n");
+@@ -5295,6 +5332,7 @@
+ =cut
+ 
+ sub check_on_working_mirror {
++  bipp_no_alternate_transport();
+   my $mirror = shift;
+ 
+   my $wget = $::progs{'wget'};
+@@ -5332,6 +5370,7 @@
+ =cut
+ 
+ sub give_ctan_mirror_base {
++  bipp_no_alternate_transport();
+   # only one backbone has existed for a while (2018).
+   my @backbone = qw!https://www.ctan.org/tex-archive!;
+ 
+@@ -5375,6 +5414,7 @@
+ 
+ 
+ sub give_ctan_mirror {
++  bipp_no_alternate_transport();
+   return (give_ctan_mirror_base(@_) . "/$TeXLiveServerPath");
+ }
+ 
+@@ -5463,6 +5503,8 @@
+ 
+ sub download_to_temp_or_file {
+   my $url = shift;
++  tldie("BIPP repository policy: explicit HTTPS metadata URL required\n")
++    if bipp_repository_strict() && $url !~ m!\Ahttps://!;
+   my $ret;
+   my ($url_fh, $url_file);
+   if ($url =~ m,^(https?|ftp|file)://, || $url =~ m!$SshURIRegex!) {

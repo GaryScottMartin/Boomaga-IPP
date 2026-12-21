@@ -30,7 +30,7 @@ spec.loader.exec_module(v)
 if os.getuid() == 0 or os.geteuid() == 0:
     raise SystemExit("Never run qualification as root")
 
-REPO = "https://fixture.invalid/CTAN/systems/texlive/tlnet"
+REPO = "https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet"
 APPROVED_OPTIONS = {
     "install_docfiles": "0", "install_srcfiles": "0", "autobackup": "0",
     "create_formats": "1", "desktop_integration": "0", "file_assocs": "0",
@@ -267,9 +267,11 @@ class Fixture:
         (self.root / "bin/x86_64-linux/tlmgr").symlink_to("../../texmf-dist/tlmgr-real")
         # Keep the stub dispatch tied to argv[0] (the symlink name).
         os.link(self.root / "texmf-dist/zero-size", self.root / "texmf-dist/hardlink")
+        self.observation = case / "repository-observation.json"
+        self.observation.write_text('{"checksum_sha256":"1111111111111111111111111111111111111111111111111111111111111111","expiration":0,"identity":{"database_sha512":"a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c","release":2026,"revision":81647,"signature_epoch":1797727783},"observed_epoch":1797727783,"repository":"https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet","schema":"bipp-texlive-repository-observation-v1","signature_age_seconds":0,"signature_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}\n')
         self.log = self.evidence / "installation.log"
         self.status = self.evidence / "installation-status.json"
-        self.log.write_text("Authenticating fixture\n" + RELEASE + "\n" +
+        self.log.write_text("Authenticating fixture\nUsing qualified frozen installer source\n536307abe6b1b858b466a563f44bfea72efa49aadd4e0a5d124f44bab55fdf30e61c782ac13ebdd772102b3240f7f3ada8b72e3ab83cab623955eb692b416a74  install-tl-unx.tar.gz\n" + 'BIPP host repository observation: {"checksum_sha256":"1111111111111111111111111111111111111111111111111111111111111111","expiration":0,"identity":{"database_sha512":"a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c","release":2026,"revision":81647,"signature_epoch":1797727783},"observed_epoch":1797727783,"repository":"https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet","schema":"bipp-texlive-repository-observation-v1","signature_age_seconds":0,"signature_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}\nBIPP repository policy: authorized authenticated 2026 database; revision 81647; SHA-512 a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c; signature epoch 1797727783\n' + RELEASE + "\n" +
             "".join("BIPP expected package: " + n + "\t" + r + "\n" for n, r in EXPECTED.items()) +
             "BIPP installation completion: selected 3 packages; SHA-256 " + DIGEST + "\n" +
             "\n".join(GATE_RECORDS) + "\nOrdinary installer output\n" +
@@ -277,8 +279,8 @@ class Fixture:
             COMPLETE + "\nVerified installation completion evidence: 3 packages; SHA-256 " +
             DIGEST + "\n" + INSTALL_PASS + "\n")
         self.meta = {"schema": "bipp-texlive-installation-evidence-v1",
-                     "bootstrap_baseline": "462642dec38ef7b98e7fe0c9595a3154132be5f9",
-                     "bootstrap_sha256": "d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a",
+                     "bootstrap_baseline": "0f96617bf398b1d16a62b5c0b467354946a7db66",
+                     "bootstrap_sha256": "1dc81f417baf970d037cbdcc80321433b8cc341cb2e48bf8cf91802406ce130e",
                      "mode": "--install", "year": "2026", "exit_status": 0,
                      "repository": REPO}
         self.sync_log()
@@ -1012,6 +1014,40 @@ with tempfile.TemporaryDirectory(prefix="bipp-texlive-IV.") as dirname:
             print(f"not ok {count} - IV-10: unexpected CLI result {r.returncode}")
     supplemental_cases()
     functional_correction_cases()
+    frozen_marker='Using qualified frozen installer source'
+    frozen_record='536307abe6b1b858b466a563f44bfea72efa49aadd4e0a5d124f44bab55fdf30e61c782ac13ebdd772102b3240f7f3ada8b72e3ab83cab623955eb692b416a74  install-tl-unx.tar.gz'
+    for label, old, new in (
+        ("missing marker",frozen_marker,""),
+        ("duplicate marker",frozen_marker,frozen_marker+"\n"+frozen_marker),
+        ("missing archive identity",frozen_record,""),
+        ("duplicate archive identity",frozen_record,frozen_record+"\n"+frozen_record),
+        ("wrong archive identity",frozen_record,"0"*128+"  install-tl-unx.tar.gz"),
+        ("reversed archive and marker",frozen_marker+"\n"+frozen_record,frozen_record+"\n"+frozen_marker),
+    ):
+        test("DD54: reject "+label,lambda f,o=old,n=new:f.log_replace(o,n),
+             error="invalid frozen installer source evidence")
+    test("DD54: reject preceding qualified bootstrap pair",
+         lambda f:(f.meta_change("bootstrap_baseline","462642dec38ef7b98e7fe0c9595a3154132be5f9"),
+                   f.meta_change("bootstrap_sha256","d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a")),
+         error="invalid evidence status: bootstrap_baseline")
+    host_record = "BIPP host repository observation: " + '{"checksum_sha256":"1111111111111111111111111111111111111111111111111111111111111111","expiration":0,"identity":{"database_sha512":"a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c","release":2026,"revision":81647,"signature_epoch":1797727783},"observed_epoch":1797727783,"repository":"https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet","schema":"bipp-texlive-repository-observation-v1","signature_age_seconds":0,"signature_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}'
+    db_marker = 'BIPP repository policy: authorized authenticated 2026 database; revision 81647; SHA-512 a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c; signature epoch 1797727783'
+    for label, old, new in (
+        ("missing host observation", host_record, ""),
+        ("duplicate host observation", host_record, host_record+"\n"+host_record),
+        ("missing authenticated database", db_marker, ""),
+        ("duplicate authenticated database", db_marker, db_marker+"\n"+db_marker),
+        ("conflicting database revision", db_marker, db_marker.replace("81647","81648")),
+        ("withdrawn repository", host_record,host_record.replace("mirror.math.princeton.edu","mirror.invalid")),
+        ("stale observation",host_record,host_record.replace('"signature_age_seconds":0','"signature_age_seconds":259201')),
+        ("duplicate JSON member",host_record,host_record.replace('"expiration":0','"expiration":0,"expiration":0')),
+    ):
+        test("DD57/58: reject "+label,lambda f,o=old,n=new:f.log_replace(o,n),
+             error="invalid repository observation evidence")
+    test("DD57/58: reject changed persisted host observation",
+         lambda f:f.observation.write_text("{}\n"),error="persisted repository observation differs")
+    test("DD57/58: reject missing persisted host observation",lambda f:f.observation.unlink(),
+         error="repository-observation.json")
 print("1.." + str(count), flush=True)
 print(f"# {count-failures}/{count} passed; synthetic installed trees and executable substitutes; no actual installation or privileged execution", flush=True)
 sys.exit(1 if failures else 0)

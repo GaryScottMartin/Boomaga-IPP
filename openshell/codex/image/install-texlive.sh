@@ -51,6 +51,7 @@ patch_names=(
     texlive-enforce-package-preflight.patch
     texlive-enforce-installation-gate.patch
     texlive-enforce-installation-completion.patch
+    texlive-enforce-repository-policy.patch
 )
 patch_hashes=(
     ec184e66189474e17c506b94658dd61fd428765dcaf0c59617bb012e0c6c1b2f
@@ -59,6 +60,7 @@ patch_hashes=(
     975d102b2f9978ac794d643701768de589c326db9ae81a2274f67f5c467431ec
     7185d77716e28e0e67059003918703552884099f1d15afc5bece0eb0a230c8fd
     a2f318c82b6d2868e6c5f84339e73b4b088ecc7a76fffd54c723777c4095dcc7
+    e0a0a984dc796aa38459553bdc592394456a3c1187f92310904db4a843dbd32d
 )
 key_hash=2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877
 manifest_hash=0bdf2fac04e2f9b60d4434c1a7f589d45fc7a52ca1470d1f650a8dc5a26bc3fa
@@ -165,7 +167,7 @@ def open_source(parts):
     except BaseException:
         os.close(fd)
         raise
-def snapshot(parent, source, target, expected):
+def snapshot(parent, source, target, expected, limit=1048576):
     parts = source.split("/")
     fd = os.dup(parent)
     try:
@@ -176,8 +178,8 @@ def snapshot(parent, source, target, expected):
             check_directory(fd, part)
         with os.fdopen(os.open(parts[-1], file_flags, dir_fd=fd), "rb") as stream:
             check_file(stream.fileno(), source)
-            data = stream.read(1048577)
-        if len(data) > 1048576 or hashlib.sha256(data).hexdigest() != expected:
+            data = stream.read(limit + 1)
+        if len(data) > limit or (expected is not None and hashlib.sha256(data).hexdigest() != expected):
             raise ValueError("controlled input SHA-256 mismatch or size limit exceeded: " + source)
         with (pathlib.Path(work) / target).open("xb") as stream:
             stream.write(data)
@@ -206,12 +208,24 @@ try:
             ("render-texlive-profile.py", "inputs/render-texlive-profile.py", renderer),
             ("validate-texlive-destination.py", "inputs/validate-texlive-destination.py", validator),
         ]
-        if len(patches) != 12:
+        if len(patches) != 14:
             raise ValueError("invalid controlled patch inventory")
         entries.extend(("patches/" + name, "patches/" + name, digest)
-                       for name, digest in zip(patches[:6], patches[6:]))
+                       for name, digest in zip(patches[:7], patches[7:]))
         for source, target, digest in entries:
             snapshot(parent, source, target, digest)
+        snapshot(parent, "repository-authorization.json", "inputs/repository-authorization.json", "cb865bdc8b0ef969c742bb533708133773c0625d17116e50a5cacd8f9fcdc0db")
+        snapshot(parent, "repository-runtime.py", "inputs/repository-runtime.py", "47d2692b285fd3479567590f950004593312219f36e82b7ca6253c1ea330cc22")
+        snapshot(parent, "repository-policy.py", "inputs/repository-policy.py", "58981b4705c0ba944661795eef9006d6fd7d747c1bd92ac30eecc9c6173f669b")
+        snapshot(parent, "inspect-repository-metadata.py", "inputs/inspect-repository-metadata.py", "9bb93625c7ff610143d8120ee83b8b6002900069ee2c9c48c842c619ed92a393")
+        snapshot(parent, "repository-observation.json", "inputs/repository-observation.json", None, 65536)
+        # RI-DD-53/54: immutable, authenticated installer source; no network fallback.
+        snapshot(parent, "installer-source/install-tl-unx.tar.gz", "install-tl-unx.tar.gz",
+                 "95be48c4f30ec0dc3e522f780c18aa75ce467ae5b49c9ff7cf29b9f83b11e9c4", 33554432)
+        snapshot(parent, "installer-source/install-tl-unx.tar.gz.sha512", "install-tl-unx.tar.gz.sha512",
+                 "f8d02eb615b6b8fc4ab4dd9b50facf81d24d85ae92c84ea14b10ebe5d09282a3", 65536)
+        snapshot(parent, "installer-source/install-tl-unx.tar.gz.sha512.asc", "install-tl-unx.tar.gz.sha512.asc",
+                 "164eae56b9129fa93b6d26382ae496833983243d1a408847e32472c805221fd8", 65536)
     finally:
         os.close(parent)
 except (OSError, ValueError) as exc:
@@ -253,12 +267,16 @@ fi
 unset GPG_AGENT_INFO TL_GNUPG TL_GNUPGHOME TL_GNUPGARGS TEXLIVE_DOWNLOAD_PROGRAM TEXLIVE_DOWNLOAD_ARGS
 cd "$work"
 archive=install-tl-unx.tar.gz
+if (( runtime )); then
+    printf '%s\n' "Using qualified frozen installer source"
+else
 for file in "$archive" "$archive.sha512" "$archive.sha512.asc"; do
     limit=65536
     [[ $file != "$archive" ]] || limit=33554432
     curl --disable --max-filesize "$limit" --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --retry 3 --connect-timeout 30 --max-time 300 --output "$file" "$repository/$file"
     python3 -c 'import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1]) <= int(sys.argv[2]) else "ERROR: download size limit exceeded")' "$file" "$limit"
 done
+fi
 gpg --no-options --batch --no-auto-key-retrieve --no-auto-key-import --import "$key"
 gpg --no-options --batch --no-auto-key-retrieve --no-auto-key-import --status-fd 1 --verify "$archive.sha512.asc" "$archive.sha512" > signature.status
 python3 - "$manifest" signature.status "$archive.sha512" "$archive" <<'PY'
@@ -298,6 +316,9 @@ if not match:
 pathlib.Path('archive.check').write_text(match[1] + '  ' + archive + '\n')
 PY
 sha512sum --check --strict archive.check
+if (( runtime )); then
+    printf '%s  %s\n' "536307abe6b1b858b466a563f44bfea72efa49aadd4e0a5d124f44bab55fdf30e61c782ac13ebdd772102b3240f7f3ada8b72e3ab83cab623955eb692b416a74" "$archive" | sha512sum --check --strict
+fi
 sha512sum "$archive"
 # Python 3.12+ data filter; reject links and special files for this baseline.
 python3 - "$archive" <<'PY'
@@ -377,7 +398,7 @@ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0 tlpkg/gpg/sec
 0186d216b46647ee77b8c835d9cfcf9489662f98b5ee5e51ddf521c866ee8748 0 tlpkg/gpg/trustdb.gpg
 e4c894a028db28c6ccfde8216d63344e97a5276d85233131f828d1595e04df37 0 tlpkg/installer/COPYING.MinGW-runtime.txt
 ac18bbd7dc3769e1646af49ebba331a391829f4a73579b735dc8d439bd1c7f07 1 tlpkg/installer/config.guess
-c9dabd9c6f50344581d6befb35ac01d91d8663853e8c47d5ec485568c7119df4 0 tlpkg/installer/ctan-mirrors.pl
+36bfb36a6c4ae416d7fa236398699edce9949b9076a51eec885f8124eec0d54a 0 tlpkg/installer/ctan-mirrors.pl
 e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12 0 tlpkg/installer/curl/curl-ca-bundle.crt
 a88e83c3544557bf4b5e520f0e52e7a87a735b90fd849964b90a0e3cc66a357c 1 tlpkg/installer/curl/curl.exe
 726b7dfe60f9943fabd3258305392378eb5d0876b02b2010a40b4ffabdb67d26 0 tlpkg/installer/install-menu-extl.pl
@@ -479,6 +500,9 @@ for name, digest in zip(state[:5], state[5:]):
 if stage == "runtime-ready":
     dirs.add("bipp")
     expected["bipp/validate-texlive-destination.py"] = (validator, 0)
+    expected["bipp/repository-runtime.py"] = ("47d2692b285fd3479567590f950004593312219f36e82b7ca6253c1ea330cc22", 0)
+    expected["bipp/repository-policy.py"] = ("58981b4705c0ba944661795eef9006d6fd7d747c1bd92ac30eecc9c6173f669b", 0)
+    expected["bipp/inspect-repository-metadata.py"] = ("9bb93625c7ff610143d8120ee83b8b6002900069ee2c9c48c842c619ed92a393", 0)
 seen = set()
 seen_dirs = set()
 def inspect(directory, prefix=""):
@@ -529,7 +553,7 @@ PYCODE
 }
 apply_patch() {
     local i=$1 patch=$work/patches/${patch_names[$1]}
-    printf 'Applying controlled patch %d/6: %s\n' "$((i+1))" "${patch_names[i]}"
+    printf 'Applying controlled patch %d/7: %s\n' "$((i+1))" "${patch_names[i]}"
     # Recheck the exact private snapshot immediately before use.
     printf '%s  %s\n' "${patch_hashes[i]}" "$patch" | sha256sum --check --strict
     git apply --check "$patch"
@@ -566,6 +590,12 @@ source_hashes[0]=f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc7
 source_hashes[4]=24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a
 verify_sources patch-6
 
+apply_patch 6
+source_hashes[0]=691f0da78aa93430b09028795378ad7210ec51156916de0473aa8437fb151587
+source_hashes[3]=b100232483c2954271b5cd7c93a3a36d11427c020e69f9e358a74d94e798a8d2
+source_hashes[4]=524d3e8ab1080ef120d9715c5fa7bbdeaf6f86122d9176246a8e64f7d682b422
+verify_sources patch-7
+
 # RI-DD-08: syntax checking only. Perl may evaluate compile-time code;
 # no normal installer invocation or repository/package processing is allowed.
 for file in "${source_files[@]}" tlpkg/TeXLive/TLPOBJ.pm tlpkg/TeXLive/TLDownload.pm; do
@@ -573,7 +603,7 @@ for file in "${source_files[@]}" tlpkg/TeXLive/TLPOBJ.pm tlpkg/TeXLive/TLDownloa
 done
 verify_sources final
 if (( ! runtime )); then
-    printf 'PASS: authenticated installer prepared for requested release %s; six patches verified; repository year not yet verified; no normal installation invocation\n' "$year"
+    printf 'PASS: authenticated installer prepared for requested release %s; seven patches verified; repository year not yet verified; no normal installation invocation\n' "$year"
     exit 0
 fi
 
@@ -612,6 +642,12 @@ try:
     with helper.open("xb") as stream:
         stream.write(data)
     checked(helper, validator_hash, 10056)
+    for name, pin in {'repository-runtime.py': '47d2692b285fd3479567590f950004593312219f36e82b7ca6253c1ea330cc22', 'repository-policy.py': '58981b4705c0ba944661795eef9006d6fd7d747c1bd92ac30eecc9c6173f669b', 'inspect-repository-metadata.py': '9bb93625c7ff610143d8120ee83b8b6002900069ee2c9c48c842c619ed92a393'}.items():
+        source = pathlib.Path(work) / "inputs" / name
+        data = checked(source, pin, source.stat().st_size, 0o600)
+        with (directory / name).open("xb") as stream:
+            stream.write(data)
+        checked(directory / name, pin, len(data), 0o600)
     print("Verified rendered profile and provisioned destination validator")
 except (OSError, ValueError) as exc:
     raise SystemExit("ERROR: runtime profile or validator: " + str(exc))
@@ -622,6 +658,15 @@ verify_sources runtime-ready
 # RI-DD-12/RI-I07b: invoke the explicit controlled mode only. Supervise the
 # installer as a separate process group; never release the private workspace
 # while the child is running. No generic passthrough arguments or environment.
+/usr/bin/python3 -I - "$work/inputs/repository-observation.json" <<'PYCODE'
+import json, pathlib, sys
+raw = pathlib.Path(sys.argv[1]).read_bytes()
+record = json.loads(raw)
+canonical = (json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii")
+if raw != canonical or not isinstance(record, dict):
+    raise SystemExit("ERROR: noncanonical repository observation")
+print("BIPP host repository observation: " + canonical.decode("ascii").rstrip("\n"))
+PYCODE
 printf '\n--- Controlled installer invocation: %s ---\n' "$mode"
 runtime_previous_pid=${!:-}
 runtime_launching=1
@@ -638,6 +683,8 @@ env = {
     "BIPP_TEXLIVE_REQUIRE_VERIFICATION": "1", "BIPP_TEXLIVE_EXPECTED_YEAR": "2026",
     "BIPP_TEXLIVE_AUTHORIZED_SIGNERS": work + "/inputs/texlive-authorized-signers.conf",
     "TEXLIVE_DOWNLOADER": "curl", "TEXLIVE_INSTALL_NO_RESUME": "1",
+    "TEXLIVE_PREFETCH": "0",
+    "BIPP_TEXLIVE_REPOSITORY_CONTEXT": work + "/inputs",
 }
 argv = [
     "/usr/bin/perl", installer + "/install-tl",
@@ -706,6 +753,12 @@ gate = b"BIPP installation gate: approved profile and destination validated"
 stop = b"Not doing installation due to --no-installation, terminating here."
 required = {gate, stop}
 observed = set()
+import json
+identity = json.loads((pathlib.Path(work) / "inputs/repository-observation.json").read_bytes())["identity"]
+repository_marker = ("BIPP repository policy: authorized authenticated 2026 database; revision "
+                     + str(identity["revision"]) + "; SHA-512 " + identity["database_sha512"]
+                     + "; signature epoch " + str(identity["signature_epoch"])).encode("ascii")
+repository_records = 0
 # Parse the source-produced exact, sorted selection, not a second selection
 # or a list synthesized from installed state. Keep only a streaming digest.
 phase = "manifest"
@@ -755,6 +808,13 @@ with log.open("rb") as stream:
     for line in stream:
         sys.stdout.buffer.write(line)
         record = line.removesuffix(b"\n")
+        if record.startswith(b"BIPP repository policy: authorized authenticated"):
+            if record != repository_marker or not line.endswith(b"\n"):
+                problem = "repository observation mismatch"
+            repository_records += 1
+        if record.startswith(b"BIPP expected package:") or record == gate:
+            if repository_records != 1:
+                problem = "missing or duplicate authenticated repository identity"
         if actual and problem is None:
             try:
                 if (record.startswith((b"BIPP expected package:", b"BIPP installation completion:"))
@@ -770,6 +830,8 @@ if requested is not None:
     raise SystemExit(128 + requested)
 if status != 0:
     raise SystemExit(status if status > 0 else 128 - status)
+if repository_records != 1 or problem is not None and not actual:
+    raise SystemExit("ERROR: installer repository evidence invalid: " + (problem or "missing or duplicate identity"))
 if actual:
     if problem is not None or phase != "complete":
         raise SystemExit("ERROR: installer completion evidence invalid: " +

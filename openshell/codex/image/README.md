@@ -21,14 +21,53 @@ installs explicitly selected Codex and Rust versions and native development
 libraries, and provisions the unchanged qualified TeX Live installation
 controls. No TeX Live installation takes place in a Dockerfile RUN.
 
-After separate approval of the source qualification, RI-I08b uses:
+The full-build entry point below is for a **future explicitly authorized**
+production construction; it must not be run during RI-I08b source qualification
+or as a substitute for the separately reviewed retained-foundation continuation:
 
 ```bash
-./openshell/codex/image/build-image.sh --codex-version VERSION --rust-version VERSION
+./openshell/codex/image/build-image.sh --codex-version VERSION --rust-version VERSION \
+    --installer-source-dir /absolute/path/to/qualified/capture \
+    --repository-checkpoint-dir /absolute/path/to/private/checkpoint
 ```
 
 Replace both VERSION values with explicitly approved numeric releases.
 There is no default version, tag or build-on-launch behavior.
+
+RI-DD-53–55: the three authenticated installer-source files are preserved
+outside Git. The production control manifest identifies their exact SHA-256
+digests under `installer-source/` in the private build context, not paths
+to create in the repository. Supply the sealed capture directory explicitly.
+The controller verifies and privately snapshots those files; the bootstrap
+independently verifies the snapshots, authorized signature, SHA-512 archive
+identity and every source integrity checkpoint. Neither controlled runtime
+mode fetches installer-source files from the live repository. Ordinary-user
+`--prepare-only` remains a distinct source-maintenance diagnostic only; its
+network fetch never invokes normal installation and never grants repository
+authorization.
+
+RI-DD-57–58: `repository-authorization.json` is an independent release-specific
+authorization inventory. Frozen source or a valid signature alone never
+authorizes mirror use. The seventh qualified patch routes strict repository
+transfers through the bounded direct-HTTPS policy helper (no redirects,
+fallback, proxies, persistent downloads or prefetch). The host approves a single
+authenticated metadata observation using a synchronized clock and a persistent
+monotonic revision/signature checkpoint. That floor is outside Git and Docker,
+explicitly initialized from sealed accepted historical evidence with
+`production/repository-checkpoint.py initialize-accepted-floor`. Initialization
+must be separately authorized; it never replaces an existing state.
+
+The controller durably advances the checkpoint before publishing a per-run
+observation. The exact canonical observation is hashed into the **runtime**
+control manifest, not the static Git manifest. The bootstrap privately snapshots
+the authorization and observation; the policy helper rechecks freshness,
+signed-object identities and authenticated database identity before package
+selection and at the installation gate. The host and independent offline
+verifier reconcile the recorded identity with the provisioned observation.
+No ordinary installation is allowed when the checkpoint is absent, the
+endpoint is withdrawn, freshness is not established, or authenticated
+metadata differs from the approved run observation. Repo rollover requires
+a fresh controlled observation, never fallback or state rollback.
 
 The production controller exports committed source bytes into a private
 context, checks the exact base and rollback identities, builds a uniquely

@@ -12,7 +12,7 @@ import tempfile
 
 SIZE = 2147483648
 VERIFIER = "/opt/bipp-qualification/verify-texlive-installation.py"
-VERIFIER_SHA = "6715825a80b5b0cd736e23a2800b8def504a721b0140109833de91397239b694"
+VERIFIER_SHA = "fb0f38675076f6c262eb3ae46635ba2e31d3b3305568e31e97148b82c9a0c318"
 EVIDENCE = "/opt/bipp-qualification/evidence"
 MOUNT = "RI-DD-45 effective /tmp mount: "
 POLICY = "PASS: RI-DD-45 effective private tmpfs rw,exec,nosuid,nodev; 2147483648 bytes; mode 1777"

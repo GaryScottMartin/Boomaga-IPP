@@ -15,8 +15,8 @@ ROOT = Path("/opt/bipp-texlive")
 QUAL = Path("/opt/bipp-qualification")
 PREFIX = Path("/usr/local/texlive")
 REPOSITORY = "https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet"
-BASELINE = "462642dec38ef7b98e7fe0c9595a3154132be5f9"
-BOOTSTRAP_SHA = "d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a"
+BASELINE = "0f96617bf398b1d16a62b5c0b467354946a7db66"
+BOOTSTRAP_SHA = "1dc81f417baf970d037cbdcc80321433b8cc341cb2e48bf8cf91802406ce130e"
 MAX_LOG = 64 * 1024**2
 ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 ARGV = ["/bin/bash", "--noprofile", "--norc", str(ROOT / "install-texlive.sh"),
@@ -62,7 +62,7 @@ def verify_inputs():
              m[2] not in records, "invalid control manifest")
         records[m[2]] = m[1]
     need(records.get("install-texlive.sh") == BOOTSTRAP_SHA and
-         len(records) == 13, "unexpected controlled inventory")
+         len(records) == 22, "unexpected controlled inventory")
     seen = set()
     for path in ROOT.rglob("*"):
         if path.is_dir() and not path.is_symlink():

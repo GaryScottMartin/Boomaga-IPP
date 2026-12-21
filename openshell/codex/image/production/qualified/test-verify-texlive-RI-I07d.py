@@ -116,12 +116,13 @@ capacity=2*1048576
 install_lines=[
     *["Verified runtime input: "+x for x in v.INPUTS],
     "Authorized signer: C78B82D8C79512F79CC0D7C80D5E5D9106BAB6BC D8F2F86057A857E42A88106A4CE1877E19438C70",
-    "a"*128+"  install-tl-unx.tar.gz",
-    "Installer tree: /tmp/bipp-texlive-bootstrap.12345678/extracted/install-tl-20261218",
+    v.FROZEN_MARKER,
+    v.FROZEN_SHA512+"  install-tl-unx.tar.gz",
+    "Installer tree: /tmp/bipp-texlive-bootstrap.12345678/extracted/install-tl-20261220",
     "Source integrity checkpoint: pristine",
     "PASS: complete source inventory pristine; 84 files; 13 directories",
     *[x for i,p in enumerate(v.PATCHES,1) for x in
-      (f"Applying controlled patch {i}/6: {p}",f"Source integrity checkpoint: patch-{i}",
+      (f"Applying controlled patch {i}/7: {p}",f"Source integrity checkpoint: patch-{i}",
        f"PASS: complete source inventory patch-{i}; 84 files; 13 directories")],
     *[x+" syntax OK" for x in ("install-tl","tlpkg/TeXLive/TLCrypto.pm","tlpkg/TeXLive/TLConfig.pm",
                               "tlpkg/TeXLive/TLPDB.pm","tlpkg/TeXLive/TLUtils.pm",
@@ -130,8 +131,10 @@ install_lines=[
     "PASS: complete source inventory final; 84 files; 13 directories",
     "Verified rendered profile and provisioned destination validator",
     "Source integrity checkpoint: runtime-ready",
-    "PASS: complete source inventory runtime-ready; 85 files; 14 directories",
+    "PASS: complete source inventory runtime-ready; 88 files; 14 directories",
+    'BIPP host repository observation: {"checksum_sha256":"1111111111111111111111111111111111111111111111111111111111111111","expiration":0,"identity":{"database_sha512":"a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c","release":2026,"revision":81647,"signature_epoch":1797727783},"observed_epoch":1797727783,"repository":"https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet","schema":"bipp-texlive-repository-observation-v1","signature_age_seconds":0,"signature_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}',
     "--- Controlled installer invocation: --install ---", release,
+    'BIPP repository policy: authorized authenticated 2026 database; revision 81647; SHA-512 a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c; signature epoch 1797727783',
     "Installing TeX Live 2026 from: "+v.REPOSITORY+" (verified)",
     "BIPP package preflight: validated 2 packages; 2 main, 0 source, 0 doc containers",
     *["BIPP expected package: "+a+"\t"+b for a,b in entries],
@@ -185,6 +188,7 @@ case("reject observer capability",lambda:v.validate_observer(raw([s.replace("Cap
 case("reject mismatching observer capture digest",lambda:v.validate_observer(raw(observer_lines),{**result,"log_sha256":"0"*64},"1"*64,"2"*64),True)
 
 verification=["Installation transcript SHA-256: "+result["log_sha256"],
+    "Verified host repository observation SHA-256: 7488cae7dc2173aee0018649604a2e20560ef4518b393feff9595ea5dc584339",
               "Verified persisted package identity: "+pair,
               "Supplemental scheme records: 0; structural SHA-256 "+"3"*64,
               "Recorded payload paths: 10","Persisted database SHA-256: "+"4"*64,
@@ -301,7 +305,7 @@ for substring in ("PASS: complete source inventory pristine;",
     case("reject missing renewed evidence "+substring,
          lambda:validate_install([x for x in install_lines if substring not in x]),True)
 case("reject wrong runtime-ready inventory counts",
-     lambda:validate_install([x.replace("85 files; 14 directories","84 files; 13 directories") for x in install_lines]),True)
+     lambda:validate_install([x.replace("88 files; 14 directories","84 files; 13 directories") for x in install_lines]),True)
 q=install_lines.copy();i=q.index("Source integrity checkpoint: patch-1");q[i],q[i+1]=q[i+1],q[i]
 case("reject reordered source inventory marker",lambda:validate_install(q),True)
 case("reject missing ordinary-user prefix readability observation",
@@ -358,5 +362,24 @@ with tempfile.TemporaryDirectory() as tmp:
     h["Id"]=prior
     case("historical resource guard accepts restored synthetic record",lambda:v.historical_resources(stub,recorded))
 
+for label, lines in (
+    ("missing marker", [x for x in install_lines if x != v.FROZEN_MARKER]),
+    ("duplicate marker", install_lines+[v.FROZEN_MARKER]),
+    ("wrong archive", [x.replace(v.FROZEN_SHA512,"0"*128) for x in install_lines]),
+    ("missing archive", [x for x in install_lines if v.FROZEN_SHA512 not in x]),
+):
+    case("DD54: reject "+label,lambda lines=lines:validate_install(lines),True)
+host_record = 'BIPP host repository observation: {"checksum_sha256":"1111111111111111111111111111111111111111111111111111111111111111","expiration":0,"identity":{"database_sha512":"a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c","release":2026,"revision":81647,"signature_epoch":1797727783},"observed_epoch":1797727783,"repository":"https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet","schema":"bipp-texlive-repository-observation-v1","signature_age_seconds":0,"signature_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}'
+db_marker = 'BIPP repository policy: authorized authenticated 2026 database; revision 81647; SHA-512 a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c; signature epoch 1797727783'
+for label, old, new in (
+    ("missing host observation",host_record,""),
+    ("duplicate host observation",host_record,host_record+"\n"+host_record),
+    ("missing runtime database",db_marker,""),
+    ("duplicate runtime database",db_marker,db_marker+"\n"+db_marker),
+    ("wrong revision",db_marker,db_marker.replace("81647","81648")),
+    ("unauthorized endpoint",host_record,host_record.replace("mirror.math.princeton.edu","mirror.invalid")),
+):
+    case("DD57/58: reject "+label,lambda o=old,n=new:validate_install(
+         [line.replace(o,n) for line in install_lines]),True)
 print(f"1..{count}")
 print(f"PASS: {count} RI-I07d qualification-control assertions; synthetic Docker evidence and local subprocess substitutes only")

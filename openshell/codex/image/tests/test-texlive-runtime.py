@@ -4,7 +4,7 @@
 Production CLI rejection is tested without changes; the runtime path is tested
 in private copies with an explicit fixture UID, trust anchor, destination,
 signing key and TLS trust, and an argv/environment observer replacing only the
-normal installer process. The six real patches and syntax checks still run.
+normal installer process. The seven real patches and syntax checks still run.
 --local-structural-only substitutes transport and GPG as well, and is NOT
 qualification evidence.
 """
@@ -29,7 +29,7 @@ KEY_PIN = "2934667d7200f98d9fc5cd9555df639298ef86207b5225e2e842c90edc00e877"
 MANIFEST_PIN = "0bdf2fac04e2f9b60d4434c1a7f589d45fc7a52ca1470d1f650a8dc5a26bc3fa"
 PROFILE_PIN = "a38a9d578dbd232b0e986dc200abeaef9fe5ab3668286a2a533d4d1cc6c289dd"
 VALIDATOR_PIN = "3ce757a6a68b0375c80338b7dfbd11c1196309c64051c9af436fd52a74a8f647"
-ARCHIVE_SHA = "bc7b26d7f0e713bd306c9d6903e0b406039a217a757d5cc8aeb001c4206873186205f1a4aa61571d4b732d1ec62e997820fb643cf2ecc2d1960a0ce2a3671374"
+ARCHIVE_SHA = "536307abe6b1b858b466a563f44bfea72efa49aadd4e0a5d124f44bab55fdf30e61c782ac13ebdd772102b3240f7f3ada8b72e3ab83cab623955eb692b416a74"
 NAME = "install-tl-unx.tar.gz"
 PASS = "PASS: authenticated installation preflight completed"
 GATE = "BIPP installation gate: approved profile and destination validated"
@@ -41,11 +41,11 @@ FLAGS = COMMON_FLAGS + ["--no-installation", "--bipp-installation-preflight-only
 INSTALL_FLAGS = COMMON_FLAGS + ["--installation", "--strict"]
 INSTALL_PASS = "PASS: authenticated installation completed for release 2026; independent installed-tree verification pending"
 FINAL = {
-    "install-tl": "f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc74",
+    "install-tl": "691f0da78aa93430b09028795378ad7210ec51156916de0473aa8437fb151587",
     "tlpkg/TeXLive/TLCrypto.pm": "0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd",
     "tlpkg/TeXLive/TLConfig.pm": "ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e",
-    "tlpkg/TeXLive/TLPDB.pm": "076a8999aa83f8ed0a04205951e5ec8474d9af6bef82ed3681fc01f4f3d415b0",
-    "tlpkg/TeXLive/TLUtils.pm": "24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a",
+    "tlpkg/TeXLive/TLPDB.pm": "b100232483c2954271b5cd7c93a3a36d11427c020e69f9e358a74d94e798a8d2",
+    "tlpkg/TeXLive/TLUtils.pm": "524d3e8ab1080ef120d9715c5fa7bbdeaf6f86122d9176246a8e64f7d682b422",
 }
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -115,6 +115,11 @@ data = dict(argv=argv, env=dict(os.environ), cwd=str(cwd), pid=os.getpid(),
             manifest=info(work/"inputs/texlive-authorized-signers.conf"))
 with pathlib.Path(record).open("x") as f:
     f.write(json.dumps(data))
+repo_marker = 'BIPP repository policy: authorized authenticated 2026 database; revision 81647; SHA-512 a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c; signature epoch 1797727783'
+if behavior != "repository-missing":
+    print(repo_marker.replace("81647", "81648") if behavior=="repository-mismatch" else repo_marker, flush=True)
+    if behavior == "repository-duplicate":
+        print(repo_marker, flush=True)
 actual = "--installation" in argv
 if actual:
     # Only this observer is launched. Never execute any real installation.
@@ -300,7 +305,8 @@ def main():
                     "texlive.profile.in","render-texlive-profile.py",
                     "validate-texlive-destination.py"] + [
                     "patches/"+p.name for p in sorted((image/"patches").glob("texlive-enforce-*.patch"))]
-            if len(inputs)!=11: raise RuntimeError("unexpected patch inventory")
+            if len(inputs)!=12: raise RuntimeError("unexpected patch inventory")
+            inputs += ['repository-authorization.json', 'repository-runtime.py', 'repository-policy.py', 'inspect-repository-metadata.py']
             def testcase(label, *, behavior="ok", mutate=None, fault=None,
                          extra=None, direct=False, sig=None, expected=0, diagnostic=None,
                          invocation_mode=mode, retry=False, caller_umask=0o077):
@@ -312,6 +318,13 @@ def main():
                     elif path==inputs[1]: dst.write_bytes(manifest)
                     else: shutil.copyfile(image/path,dst)
                     dst.chmod(0o600)
+                (dest/"repository-observation.json").write_text('{"checksum_sha256":"1111111111111111111111111111111111111111111111111111111111111111","expiration":0,"identity":{"database_sha512":"a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c","release":2026,"revision":81647,"signature_epoch":1797727783},"observed_epoch":1797727783,"repository":"https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet","schema":"bipp-texlive-repository-observation-v1","signature_age_seconds":0,"signature_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}\n')
+                (dest/"repository-observation.json").chmod(0o600)
+                frozen = dest/"installer-source"
+                frozen.mkdir(mode=0o700)
+                for name in (NAME, NAME+".sha512", NAME+".sha512.asc"):
+                    shutil.copyfile(repo/name, frozen/name)
+                    (frozen/name).chmod(0o600)
                 script=dest/"install-texlive.sh"; prefix=case/"forbidden-prefix"
                 record=case/"record.json"
                 s=once(original,"(( EUID == 0 ))",f"(( EUID == {os.getuid()} ))")
@@ -325,6 +338,9 @@ def main():
                 s=once(s,"prefix=/usr/local/texlive","prefix="+shlex.quote(str(prefix)))
                 s=once(s,KEY_PIN,hashlib.sha256(pub).hexdigest())
                 s=once(s,MANIFEST_PIN,mhash)
+                s=once(s,"164eae56b9129fa93b6d26382ae496833983243d1a408847e32472c805221fd8",hashlib.sha256((frozen/'install-tl-unx.tar.gz.sha512.asc').read_bytes()).hexdigest())
+                s=once(s,"f8d02eb615b6b8fc4ab4dd9b50facf81d24d85ae92c84ea14b10ebe5d09282a3",hashlib.sha256((frozen/'install-tl-unx.tar.gz.sha512').read_bytes()).hexdigest())
+                s=once(s,"95be48c4f30ec0dc3e522f780c18aa75ce467ae5b49c9ff7cf29b9f83b11e9c4",hashlib.sha256((frozen/'install-tl-unx.tar.gz').read_bytes()).hexdigest())
                 if a.local_structural_only:
                     start=next(l for l in s.splitlines() if l.startswith("    curl --disable"))
                     s=once(s,start,"    cp -- "+shlex.quote(str(repo))+'/"$file" "$file"')
@@ -360,7 +376,8 @@ def main():
                           TL_GNUPGARGS="--no-options --batch --no-tty --no-auto-key-retrieve --no-auto-key-import --lock-never",
                           BIPP_TEXLIVE_REQUIRE_VERIFICATION="1", BIPP_TEXLIVE_EXPECTED_YEAR="2026",
                           BIPP_TEXLIVE_AUTHORIZED_SIGNERS=str(work/"inputs/texlive-authorized-signers.conf"),
-                          TEXLIVE_DOWNLOADER="curl", TEXLIVE_INSTALL_NO_RESUME="1")
+                          TEXLIVE_DOWNLOADER="curl", TEXLIVE_INSTALL_NO_RESUME="1", TEXLIVE_PREFETCH="0",
+                          BIPP_TEXLIVE_REPOSITORY_CONTEXT=str(work/"inputs"))
                     cwd=Path(data["cwd"])
                     expect_argv=["/usr/bin/perl",str(cwd/"install-tl"),*(INSTALL_FLAGS if actual else FLAGS),"--repository",url,
                                  "--profile",str(work/"profile/texlive.profile")]
@@ -381,7 +398,7 @@ def main():
                     try: os.kill(data["pid"],0)
                     except ProcessLookupError: pass
                     else: good=False
-                    if server: good=good and req==["/"+NAME,"/"+NAME+".sha512","/"+NAME+".sha512.asc"]
+                    good=good and not req and "Using qualified frozen installer source" in out
                     if actual:
                         exists = behavior not in ("actual-no-prefix", "actual-before-write")
                         good=good and prefix.exists()==exists
@@ -404,7 +421,7 @@ def main():
                     else:
                         good=good and (prefix.exists()==(behavior=="prefix"))
                         if behavior=="prefix": prefix.rmdir()
-                    good=good and out.count("Source integrity checkpoint:")==9
+                    good=good and out.count("Source integrity checkpoint:")==10
                 else:
                     good=good and not success and behavior=="ok"
                     if fault is None: good=good and not req
@@ -475,6 +492,17 @@ def main():
                             '"$image_dir"/texlive.profile.in "$image_dir"/render-texlive-profile.py '
                             '"$image_dir"/validate-texlive-destination.py; do printf x >> "$input"; done'))
             testcase("CI-Q06: exact argv, environment, profile, validator and source hashes")
+            for behavior in ("repository-missing","repository-mismatch","repository-duplicate"):
+                testcase("DD57/58: reject "+behavior,behavior=behavior,expected=1,
+                         diagnostic="installer repository evidence invalid")
+            testcase("DD57/58: missing host observation",mutate=lambda d,p,s:(d/"repository-observation.json").unlink(),
+                     expected=None,diagnostic="repository-observation.json")
+            testcase("DD57/58: unsafe host observation",mutate=lambda d,p,s:(d/"repository-observation.json").chmod(0o622),
+                     expected=None,diagnostic="untrusted file type, owner, link count or permissions")
+            testcase("DD57/58: changed private repository helper",
+                     fault=("verify_sources runtime-ready",'printf x >> "$installer/bipp/repository-policy.py"'),
+                     expected=None,diagnostic="repository-policy.py: FAILED")
+
             for behavior,rc,diagnostic in [
                 ("exit",42,None),("child-term",143,None),("child-int",130,None),
                 ("missing-gate",1,"did not report completed"),
@@ -486,7 +514,7 @@ def main():
                          behavior="wait",sig=sig,expected=128+sig)
             testcase("CI-Q09: final positive control and workspace cleanup")
             actual = "--install"
-            testcase("IC-Q01: exact controlled actual argv, environment, six patches and completion evidence",
+            testcase("IC-Q01: exact controlled actual argv, environment, seven patches and completion evidence",
                      invocation_mode=actual, behavior="actual-ok")
             testcase("IC-Q02: actual installation existing prefix refused",
                      invocation_mode=actual, mutate=lambda d,p,s:p.mkdir(),
@@ -540,16 +568,35 @@ def main():
                 testcase(f"UM-Q02: actual with caller umask {caller:03o}; child 022; private parent 077",
                          invocation_mode=actual, behavior="actual-ok", caller_umask=caller)
             report("CI-Q09/IC-Q06: no bootstrap workspaces remain",inventory()==initial)
+            for name in (NAME, NAME+".sha512", NAME+".sha512.asc"):
+                testcase("DD54: missing frozen "+name,
+                         mutate=lambda d,p,s,n=name:(d/"installer-source"/n).unlink(),
+                         expected=None,diagnostic="runtime input policy")
+                testcase("DD54: altered frozen "+name,
+                         mutate=lambda d,p,s,n=name:(d/"installer-source"/n).write_bytes(b"changed"),
+                         expected=None,diagnostic="SHA-256 mismatch")
+            for kind in ("symlink","hardlink","fifo","writable","writable-dir"):
+                def change(d,p,s,k=kind):
+                    f=d/"installer-source"/NAME
+                    if k=="writable": f.chmod(0o622); return
+                    if k=="writable-dir": f.parent.chmod(0o770); return
+                    target=f.with_name("copy"); f.rename(target)
+                    if k=="symlink": f.symlink_to(target)
+                    elif k=="hardlink": os.link(target,f)
+                    else: os.mkfifo(f)
+                testcase("DD54: frozen source "+kind,mutate=change,
+                         expected=None,diagnostic="runtime input policy")
+            report("DD54: all private source workspaces removed",inventory()==initial)
         finally:
             if server:
                 server.shutdown(); server.server_close()
             if not a.local_structural_only:
                 cmd(["gpgconf","--homedir",signer,"--kill","all"],signenv)
-    if n != 116:
+    if n != 144:
         raise RuntimeError(f"unexpected corrected RI-I07b assertion count: {n}")
     print(f"1..{n}")
     print(f"# {n}/{n} passed; "+("LOCAL STRUCTURAL ONLY; NOT qualification" if a.local_structural_only else
-          "signed HTTPS fixture; no normal installer invocation; no privileged execution"))
+          "signed frozen-source fixture; zero installer HTTPS requests; no normal installer invocation; no privileged execution"))
 
 if __name__=="__main__":
     main()

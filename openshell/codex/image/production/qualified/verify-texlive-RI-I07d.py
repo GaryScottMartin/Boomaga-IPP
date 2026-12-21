@@ -14,9 +14,9 @@ import tempfile
 import time
 
 BASELINE = "8e53a0a2288d012d9915a679261324fb27ec9b09"
-BOOTSTRAP_BASELINE = "462642dec38ef7b98e7fe0c9595a3154132be5f9"
-BOOTSTRAP_SHA = "d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a"
-VERIFIER_SHA = "9cdcd0d572ea0f95ad2632aff8a719ca210d1f4c5e60bde5b4b0c97204b1721c"
+BOOTSTRAP_BASELINE = "0f96617bf398b1d16a62b5c0b467354946a7db66"
+BOOTSTRAP_SHA = "1dc81f417baf970d037cbdcc80321433b8cc341cb2e48bf8cf91802406ce130e"
+VERIFIER_SHA = "7180283405cc0fd59a3ac1f518d3952b75ff443509371c459102fdba510cdd1d"
 HARNESS_SHA = "e9a76a302aeadfcee8a24325e792f804770df4b93b58cf509b444535077b547c"
 BASE_IMAGE = "ghcr.io/nvidia/openshell-community/sandboxes/base@sha256:aeef1c63f00e2913ea002ccb3aaf925f338b5c5d70e63576f0d95c16a138044e"
 BASE_ID = "sha256:65fa5d3d598a07d385ddbea41bf593be15af306337b76255b40705287cebcbbf"
@@ -39,9 +39,15 @@ INSTALL_TIMEOUT = 4 * 60 * 60
 VERIFY_TIMEOUT = 45 * 60
 PATCHES = ["texlive-enforce-installation-security.patch", "texlive-enforce-repository-release.patch",
            "texlive-enforce-package-checksums.patch", "texlive-enforce-package-preflight.patch",
-           "texlive-enforce-installation-gate.patch", "texlive-enforce-installation-completion.patch"]
+           "texlive-enforce-installation-gate.patch", "texlive-enforce-installation-completion.patch",
+           "texlive-enforce-repository-policy.patch"]
 INPUTS = ["keys/texlive.gpg", "keys/texlive-authorized-signers.conf", "texlive.profile.in",
           "render-texlive-profile.py", "validate-texlive-destination.py"] + ["patches/" + p for p in PATCHES]
+FROZEN_SHA512 = "536307abe6b1b858b466a563f44bfea72efa49aadd4e0a5d124f44bab55fdf30e61c782ac13ebdd772102b3240f7f3ada8b72e3ab83cab623955eb692b416a74"
+FROZEN_MARKER = "Using qualified frozen installer source"
+FROZEN = {'installer-source/install-tl-unx.tar.gz': '95be48c4f30ec0dc3e522f780c18aa75ce467ae5b49c9ff7cf29b9f83b11e9c4', 'installer-source/install-tl-unx.tar.gz.sha512': 'f8d02eb615b6b8fc4ab4dd9b50facf81d24d85ae92c84ea14b10ebe5d09282a3', 'installer-source/install-tl-unx.tar.gz.sha512.asc': '164eae56b9129fa93b6d26382ae496833983243d1a408847e32472c805221fd8'}
+POLICY_INPUTS = ['repository-authorization.json', 'repository-runtime.py', 'repository-policy.py', 'inspect-repository-metadata.py']
+INPUTS += POLICY_INPUTS + ["repository-observation.json"] + list(FROZEN)
 INSTALL_PASS = "PASS: authenticated installation completed for release 2026; independent installed-tree verification pending"
 VERIFY_PASS = "PASS: independent TeX Live 2026 installed-tree verification completed"
 OBSERVER_PASS = "PASS: RI-I07d captured actual successful bootstrap; controlled inputs unchanged; private resources absent"
@@ -323,6 +329,48 @@ class Transcript:
         return i
 
 
+def repository_evidence(raw, repository):
+    def check(ok):
+        if not ok:
+            raise ValueError("invalid repository observation evidence")
+    lines = raw.split(b"\n")
+    host = b"BIPP host repository observation: "
+    actual = b"BIPP repository policy: authorized authenticated "
+    records = [(i, line[len(host):]) for i, line in enumerate(lines) if line.startswith(host)]
+    verified = [(i, line) for i, line in enumerate(lines) if line.startswith(actual)]
+    check(len(records) == len(verified) == 1)
+    i, data = records[0]
+    j, observed = verified[0]
+    check(len(data) <= 65535)
+    obj = json.loads(data)
+    check(isinstance(obj, dict) and data == json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii"))
+    check(set(obj) == {"schema", "repository", "identity", "expiration", "observed_epoch", "checksum_sha256", "signature_sha256", "signature_age_seconds"})
+    check(obj["schema"] == "bipp-texlive-repository-observation-v1" and obj["repository"] == repository ==
+          "https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet")
+    identity = obj["identity"]
+    check(isinstance(identity, dict) and set(identity) == {"release", "revision", "signature_epoch", "database_sha512"})
+    check(type(identity["release"]) is int and identity["release"] == 2026)
+    for value in (identity["revision"], identity["signature_epoch"], obj["observed_epoch"], obj["expiration"]):
+        check(type(value) is int and 0 <= value < 2**63)
+    check(identity["revision"] >= 81647 and identity["signature_epoch"] >= 1797727783)
+    original = "a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c"
+    digest = identity["database_sha512"]
+    check(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{128}", digest))
+    if identity["revision"] == 81647:
+        check(digest == original)
+    else:
+        check(digest != original and identity["signature_epoch"] > 1797727783)
+    age = obj["observed_epoch"] - identity["signature_epoch"]
+    check(type(obj["signature_age_seconds"]) is int and obj["signature_age_seconds"] == age and -300 <= age <= 259200)
+    check(obj["expiration"] == 0 or obj["expiration"] > max(obj["observed_epoch"], identity["signature_epoch"]))
+    for name in ("checksum_sha256", "signature_sha256"):
+        check(isinstance(obj[name], str) and re.fullmatch(r"[0-9a-f]{64}", obj[name]))
+    expected = (f"BIPP repository policy: authorized authenticated 2026 database; revision {identity['revision']}; "
+                f"SHA-512 {digest}; signature epoch {identity['signature_epoch']}").encode("ascii")
+    package = [k for k, line in enumerate(lines) if line.startswith(b"BIPP expected package:")]
+    check(observed == expected and package and i < j < min(package))
+    return obj
+
 def validate_installation(raw, meta):
     expected = {"schema": "bipp-texlive-installation-evidence-v1",
                 "bootstrap_baseline": BOOTSTRAP_BASELINE, "bootstrap_sha256": BOOTSTRAP_SHA,
@@ -334,18 +382,19 @@ def validate_installation(raw, meta):
     t = Transcript(raw)
     t.seq("Verified runtime input: ", INPUTS)
     t.one("Authorized signer: C78B82D8C79512F79CC0D7C80D5E5D9106BAB6BC D8F2F86057A857E42A88106A4CE1877E19438C70")
-    _, (archive,) = t.match(r"([0-9a-f]{128})  install-tl-unx\.tar\.gz")
+    archive_index, (archive,) = t.match(r"([0-9a-f]{128})  install-tl-unx\.tar\.gz")
+    require(archive == FROZEN_SHA512 and t.one(FROZEN_MARKER) < archive_index < t.one("Source integrity checkpoint: pristine"), "invalid frozen installer source evidence")
     t.match(r"Installer tree: (/tmp/bipp-texlive-bootstrap\.[A-Za-z0-9]+/extracted/install-tl-[0-9]{8})")
-    t.seq("Applying controlled patch ", [f"{n}/6: {p}" for n, p in enumerate(PATCHES, 1)])
-    stages = ["pristine"] + [f"patch-{n}" for n in range(1, 7)] + ["final", "runtime-ready"]
+    t.seq("Applying controlled patch ", [f"{n}/7: {p}" for n, p in enumerate(PATCHES, 1)])
+    stages = ["pristine"] + [f"patch-{n}" for n in range(1, 8)] + ["final", "runtime-ready"]
     t.seq("Source integrity checkpoint: ", stages)
-    inventory = [f"{stage}; {85 if stage == 'runtime-ready' else 84} files; "
+    inventory = [f"{stage}; {88 if stage == 'runtime-ready' else 84} files; "
                  f"{14 if stage == 'runtime-ready' else 13} directories" for stage in stages]
     t.seq("PASS: complete source inventory ", inventory)
     sequence = []
     for j, stage in enumerate(stages):
-        if 1 <= j <= 6:
-            sequence.append(t.one(f"Applying controlled patch {j}/6: {PATCHES[j-1]}"))
+        if 1 <= j <= 7:
+            sequence.append(t.one(f"Applying controlled patch {j}/7: {PATCHES[j-1]}"))
         sequence += [t.one("Source integrity checkpoint: " + stage),
                      t.one("PASS: complete source inventory " + inventory[j])]
     require(sequence == sorted(sequence), "out-of-order complete source checkpoints")
@@ -353,7 +402,7 @@ def validate_installation(raw, meta):
         "install-tl", "tlpkg/TeXLive/TLCrypto.pm", "tlpkg/TeXLive/TLConfig.pm",
         "tlpkg/TeXLive/TLPDB.pm", "tlpkg/TeXLive/TLUtils.pm",
         "tlpkg/TeXLive/TLPOBJ.pm", "tlpkg/TeXLive/TLDownload.pm")]
-    require(all(t.one("PASS: complete source inventory "+inventory[6]) < x <
+    require(all(t.one("PASS: complete source inventory "+inventory[7]) < x <
                 t.one("Source integrity checkpoint: final") for x in syntax),
             "out-of-order syntax validation")
     profile = t.one("Verified rendered profile and provisioned destination validator")
@@ -402,7 +451,9 @@ def validate_installation(raw, meta):
                           ("PASS: authenticated installation", 1), ("BIPP installation gate:", 2),
                           ("BIPP package preflight:", 1)):
         require(sum(s.startswith(prefix) for s in t.lines) == count, "unexpected record: " + prefix)
+    observation = repository_evidence(raw, REPOSITORY)
     return {"packages": n, "manifest_sha256": digest, "log_sha256": expected["log_sha256"],
+            "repository_observation": observation,
             "installer_sha512": archive, "selected_bytes": int(size), "available_bytes": int(available)}
 
 
@@ -427,6 +478,9 @@ def validate_verification(raw, installed):
     n = installed["packages"]
     d = installed["manifest_sha256"]
     log = t.one("Installation transcript SHA-256: " + installed["log_sha256"])
+    observation_sha = hashlib.sha256((json.dumps(installed["repository_observation"],sort_keys=True,
+                           separators=(",", ":"),ensure_ascii=True)+"\n").encode("ascii")).hexdigest()
+    obs = t.one("Verified host repository observation SHA-256: " + observation_sha)
     _, (entries, invsha) = t.match(r"Installed inventory entries: ([1-9][0-9]*); metadata SHA-256 (" + HEX + ")")
     p = t.one(f"Verified persisted package identity: {n} packages; SHA-256 {d}")
     t.match(r"Supplemental scheme records: ([0-9]+); structural SHA-256 (" + HEX + ")")
@@ -438,12 +492,12 @@ def validate_verification(raw, installed):
                "PASS: LuaLaTeX, fontspec, latexmk and PDF content",
                "PASS: functional workspace removed; installed inventory unchanged"]
     # The verifier prints structural observations before the metadata inventory.
-    order = [log, p, db_i, prof_i] + [t.one(x) for x in markers] + [t.terminal(VERIFY_PASS)]
+    order = [log, obs, p, db_i, prof_i] + [t.one(x) for x in markers] + [t.terminal(VERIFY_PASS)]
     require(order == sorted(order), "verification markers out of order")
-    for prefix in ("Installation transcript SHA-256:", "Verified persisted package identity:"):
+    for prefix in ("Installation transcript SHA-256:", "Verified host repository observation SHA-256:", "Verified persisted package identity:"):
         require(sum(x.startswith(prefix) for x in t.lines) == 1, "ambiguous verification identity")
     return {"inventory_entries": int(entries), "inventory_sha256": invsha, "database_sha256": dbsha,
-            "profile_sha256": profile}
+            "profile_sha256": profile, "repository_observation_sha256": observation_sha}
 
 
 def changes(raw, role):
@@ -474,7 +528,7 @@ def changes(raw, role):
 CANDIDATE = ("README.md", "Dockerfile.RI-I07d", "CONTROLLED.sha256",
              "observe-texlive-RI-I07d.py", "verify-texlive-RI-I07d.py",
              "test-verify-texlive-RI-I07d.py", "qualify-texlive-RI-I07d.sh")
-CONTROLS = ("install-texlive.sh", *INPUTS, "verify-texlive-installation.py")
+CONTROLS = ("install-texlive.sh", *(n for n in INPUTS if n != "repository-observation.json"), "verify-texlive-installation.py")
 
 
 def proc(argv, env=None, timeout=120, stdin=None):

@@ -95,10 +95,12 @@ for value in (manifest+b"0"*64+b"  other.otf\n",manifest+manifest.splitlines()[0
 for name in p.WRAPPERS:
     case("stable TeX wrapper "+name,lambda:need(p.wrapper(name).endswith(("/"+name+' "$@"\n').encode())))
 
-installed={"packages":5339,"manifest_sha256":"1"*64,"log_sha256":"2"*64}
+installed={"packages":5339,"manifest_sha256":"1"*64,"log_sha256":"2"*64,
+           "repository_observation":json.loads('{"checksum_sha256":"1111111111111111111111111111111111111111111111111111111111111111","expiration":0,"identity":{"database_sha512":"a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c","release":2026,"revision":81647,"signature_epoch":1797727783},"observed_epoch":1797727783,"repository":"https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet","schema":"bipp-texlive-repository-observation-v1","signature_age_seconds":0,"signature_sha256":"2222222222222222222222222222222222222222222222222222222222222222"}\n')}
 mount="1665 1655 0:319 / /tmp rw,nosuid,nodev,relatime - tmpfs tmpfs rw,size=2097152k,inode64"
 first=[m.guard.MOUNT+mount,m.guard.POLICY,m.guard.PROBE,m.guard.LAUNCH,
        "Installation transcript SHA-256: "+installed["log_sha256"],
+       "Verified host repository observation SHA-256: 7488cae7dc2173aee0018649604a2e20560ef4518b393feff9595ea5dc584339",
        "Verified persisted package identity: 5339 packages; SHA-256 "+installed["manifest_sha256"],
        "Supplemental scheme records: 9; structural SHA-256 "+"3"*64,"Recorded payload paths: 188361",
        "Persisted database SHA-256: "+"4"*64,"Persisted profile SHA-256: "+"5"*64,

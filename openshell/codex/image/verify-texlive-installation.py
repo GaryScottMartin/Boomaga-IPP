@@ -30,8 +30,8 @@ MAN_TARGET = "texmf-dist/doc/man"
 MAN_LINK = "../../" + MAN_TARGET
 MAN_OWNER = "texlive-scripts." + ARCH
 PREFIX = Path("/usr/local/texlive")
-BASELINE = "462642dec38ef7b98e7fe0c9595a3154132be5f9"
-BOOTSTRAP_SHA = "d0ca1dceb7e94d40872ccd9dcad07811ef36ad0a6ecdd81b4daae38b7797516a"
+BASELINE = "0f96617bf398b1d16a62b5c0b467354946a7db66"
+BOOTSTRAP_SHA = "1dc81f417baf970d037cbdcc80321433b8cc341cb2e48bf8cf91802406ce130e"
 PASS = "PASS: independent TeX Live 2026 installed-tree verification completed"
 INSTALL_PASS = "PASS: authenticated installation completed for release 2026; independent installed-tree verification pending"
 GATE = "BIPP installation gate: approved profile and destination validated"
@@ -187,6 +187,7 @@ class Evidence:
     selected_bytes: int
     required_bytes: int
     available_bytes: int
+    repository_observation_sha256: str
 
 def capacity_record(line, prefix, suffix="", maximum=MAX_FILESYSTEM_BYTES):
     # Match the canonical decimal grammar and bound before int conversion.
@@ -196,6 +197,48 @@ def capacity_record(line, prefix, suffix="", maximum=MAX_FILESYSTEM_BYTES):
     value = int(match[1])
     need(value <= maximum, "installation capacity exceeds supported range: " + prefix)
     return value
+
+def repository_evidence(raw, repository):
+    def check(ok):
+        if not ok:
+            raise ValueError("invalid repository observation evidence")
+    lines = raw.split(b"\n")
+    host = b"BIPP host repository observation: "
+    actual = b"BIPP repository policy: authorized authenticated "
+    records = [(i, line[len(host):]) for i, line in enumerate(lines) if line.startswith(host)]
+    verified = [(i, line) for i, line in enumerate(lines) if line.startswith(actual)]
+    check(len(records) == len(verified) == 1)
+    i, data = records[0]
+    j, observed = verified[0]
+    check(len(data) <= 65535)
+    obj = json.loads(data)
+    check(isinstance(obj, dict) and data == json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii"))
+    check(set(obj) == {"schema", "repository", "identity", "expiration", "observed_epoch", "checksum_sha256", "signature_sha256", "signature_age_seconds"})
+    check(obj["schema"] == "bipp-texlive-repository-observation-v1" and obj["repository"] == repository ==
+          "https://mirror.math.princeton.edu/pub/CTAN/systems/texlive/tlnet")
+    identity = obj["identity"]
+    check(isinstance(identity, dict) and set(identity) == {"release", "revision", "signature_epoch", "database_sha512"})
+    check(type(identity["release"]) is int and identity["release"] == 2026)
+    for value in (identity["revision"], identity["signature_epoch"], obj["observed_epoch"], obj["expiration"]):
+        check(type(value) is int and 0 <= value < 2**63)
+    check(identity["revision"] >= 81647 and identity["signature_epoch"] >= 1797727783)
+    original = "a120837d393900ed66538c200b14dd5a17e75e99d6896bd4fcc5b0964970b1a04d26b40d7b7015765afd49c7a203f709ae4a0e8e19c8fdd4063d956aad3eae8c"
+    digest = identity["database_sha512"]
+    check(isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{128}", digest))
+    if identity["revision"] == 81647:
+        check(digest == original)
+    else:
+        check(digest != original and identity["signature_epoch"] > 1797727783)
+    age = obj["observed_epoch"] - identity["signature_epoch"]
+    check(type(obj["signature_age_seconds"]) is int and obj["signature_age_seconds"] == age and -300 <= age <= 259200)
+    check(obj["expiration"] == 0 or obj["expiration"] > max(obj["observed_epoch"], identity["signature_epoch"]))
+    for name in ("checksum_sha256", "signature_sha256"):
+        check(isinstance(obj[name], str) and re.fullmatch(r"[0-9a-f]{64}", obj[name]))
+    expected = (f"BIPP repository policy: authorized authenticated 2026 database; revision {identity['revision']}; "
+                f"SHA-512 {digest}; signature epoch {identity['signature_epoch']}").encode("ascii")
+    package = [k for k, line in enumerate(lines) if line.startswith(b"BIPP expected package:")]
+    check(observed == expected and package and i < j < min(package))
+    return obj
 
 def evidence(directory, policy):
     trusted_dir(directory, policy)
@@ -218,6 +261,15 @@ def evidence(directory, policy):
     raw = read_regular(directory / "installation.log", MAX_LOG, policy)
     need(meta["log_sha256"] == sha(raw), "installation log digest mismatch")
     need(raw.endswith(b"\n"), "unterminated installation transcript")
+    # RI-DD-53/54: independently bind evidence to the authenticated frozen installer.
+    frozen_marker = b"Using qualified frozen installer source"
+    frozen_sha = b"536307abe6b1b858b466a563f44bfea72efa49aadd4e0a5d124f44bab55fdf30e61c782ac13ebdd772102b3240f7f3ada8b72e3ab83cab623955eb692b416a74  install-tl-unx.tar.gz"
+    lines = raw.split(b"\n")
+    archive_records = [x for x in lines if re.fullmatch(rb"[0-9a-f]{128}  install-tl-unx\.tar\.gz", x)]
+    need(lines.count(frozen_marker) == 1 and archive_records == [frozen_sha]
+         and lines.index(frozen_marker) < lines.index(frozen_sha)
+         and not any(x.startswith(b"BIPP release policy:") for x in lines[:lines.index(frozen_sha)]),
+         "invalid frozen installer source evidence")
     packages = {}
     previous = ""
     phase = "release"
@@ -303,8 +355,17 @@ def evidence(directory, policy):
         elif phase == "done":
             need(not line, "unexpected output after bootstrap completion")
     need(phase == "done", "incomplete installation evidence")
+    try:
+        observation = repository_evidence(raw, repository)
+    except (ValueError, TypeError, KeyError) as exc:
+        raise Invalid("invalid repository observation evidence") from exc
+    expected_observation = (json.dumps(observation, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii")
+    observation_path = (policy.boundary / "repository-observation.json" if policy.fixture
+                        else Path("/opt/bipp-texlive/repository-observation.json"))
+    persisted_observation = read_regular(observation_path, 65536, policy)
+    need(persisted_observation == expected_observation, "persisted repository observation differs")
     return Evidence(packages, digest.hexdigest(), repository, sha(raw),
-                    selected_bytes, required_bytes, available_bytes)
+                    selected_bytes, required_bytes, available_bytes, sha(persisted_observation))
 
 @dataclass
 class Record:
@@ -954,6 +1015,7 @@ def verify(policy, evidence_dir):
         runtime_isolation()
     ev = evidence(clean_absolute(evidence_dir), policy)
     print("Installation transcript SHA-256: " + ev.log_digest, flush=True)
+    print("Verified host repository observation SHA-256: " + ev.repository_observation_sha256, flush=True)
     pending = set()
     first = scan(policy, pending=pending)
     structure(policy, ev, first, pending)

@@ -19,11 +19,11 @@ IMAGE = HERE.parent
 REPO = IMAGE.parents[2]
 ORIGINAL_BASELINE = "c4fffb6ecb5909152f3dd33d9bbbe259e122ddcf"
 P = "openshell/codex/image/"
-HELPER_SHA = "a5774b409c2b8b3a0b840e0da90d9577544162ceb310b69c2b633a6db2f53afb"
-OBSERVER_SHA = "413272a4d031fe69486e7260aa33642b812f7a69e41d5747e88c9336dd5422b1"
-GUARD_SHA = "011ae63f1d7982f68223d6393c558ad08bd27adef621f90df23c551328029b84"
+HELPER_SHA = "194f286f5bb838079752a4d4e00c74d4693e209cdf9fbff29dece9e307e15571"
+OBSERVER_SHA = "61c70d118e69e7ff7a5f706f0f75bad5646bdf1335b7d66d699f5226b069c609"
+GUARD_SHA = "564a843a3b8db6ef27cec0d9d796a9b0732e9b4b3639767ea031f8b47bf18f40"
 FONT_SHA = "2128b62cd54e83b86226b228b1d5ec9af595cd232551ead9ab6ecf14008fa48d"
-VERIFIER_SHA = "6715825a80b5b0cd736e23a2800b8def504a721b0140109833de91397239b694"
+VERIFIER_SHA = "7180283405cc0fd59a3ac1f518d3952b75ff443509371c459102fdba510cdd1d"
 BASE_IMAGE = "ghcr.io/nvidia/openshell-community/sandboxes/base@sha256:aeef1c63f00e2913ea002ccb3aaf925f338b5c5d70e63576f0d95c16a138044e"
 BASE_ID = "sha256:65fa5d3d598a07d385ddbea41bf593be15af306337b76255b40705287cebcbbf"
 ROLLBACK = "sha256:291ee1f6c2ad40ad4088f83e7c9bdac1c51c4039dd01457ceceee1f379ca9aff"
@@ -163,7 +163,33 @@ def clean_head():
     git("merge-base","--is-ancestor",ORIGINAL_BASELINE,head)
     return head
 
-def export_context(head,context):
+def frozen_source(source_dir, name, pin):
+    """Read a bounded, exact immutable external input without following symlinks."""
+    need(v.FROZEN.get("installer-source/"+name)==pin,"unrecognized frozen installer input")
+    need(source_dir.is_absolute() and ".." not in source_dir.parts,
+         "absolute canonical installer source directory required")
+    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC
+    fd=os.open("/",flags)
+    try:
+        for part in source_dir.parts[1:]:
+            child=os.open(part,flags,dir_fd=fd)
+            os.close(fd); fd=child
+            st=os.fstat(fd)
+            need(st.st_uid in (0,os.getuid()) and not st.st_mode & 0o022,
+                 "untrusted installer source directory")
+        with os.fdopen(os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC,dir_fd=fd),"rb") as f:
+            st=os.fstat(f.fileno())
+            need(stat.S_ISREG(st.st_mode) and st.st_uid==os.getuid() and
+                 st.st_nlink==1 and not st.st_mode & 0o7022,
+                 "untrusted installer source file")
+            limit=33554432 if name=="install-tl-unx.tar.gz" else 65536
+            data=f.read(limit+1)
+            need(len(data)<=limit and sha(data)==pin,"frozen installer source digest mismatch")
+            return data
+    finally:
+        os.close(fd)
+
+def export_context(head,context,source_dir):
     context.mkdir(mode=0o700)
     def export(path,dest,pin=None,unchanged=False):
         data=blob(head,P+path)
@@ -180,7 +206,13 @@ def export_context(head,context):
     need(set(records)==set(v.CONTROLS) and records["verify-texlive-installation.py"]==VERIFIER_SHA and
          records["install-texlive.sh"]==v.BOOTSTRAP_SHA,"unexpected controlled manifest")
     for name,pin in records.items():
-        export(name,context/"controlled"/name,pin,True)
+        if name in v.FROZEN:
+            need(pin==v.FROZEN[name],"unexpected frozen installer pin")
+            dest=context/"controlled"/name
+            dest.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+            dest.write_bytes(frozen_source(source_dir,Path(name).name,pin))
+        else:
+            export(name,context/"controlled"/name,pin,name not in ("install-texlive.sh","verify-texlive-installation.py", "patches/texlive-enforce-repository-policy.patch", *v.POLICY_INPUTS))
     export("production/qualified/observe-texlive-RI-I07d.py",context/"observe-texlive-RI-I07d.py",OBSERVER_SHA)
     export("production/qualified/runtime-execution-policy.py",context/"runtime-execution-policy.py",GUARD_SHA)
     export("production/verify-production-image.py",context/"verify-production-image.py")
@@ -193,8 +225,36 @@ def export_context(head,context):
         export("fonts/eb-garamond/"+name,context/"fonts"/name,unchanged=True)
     return fonts
 
+def provision_observation(run, context, checkpoint_dir, checkpoint=None):
+    # The observation transaction must complete before any Docker operation.
+    # The evidence directory is on the trusted host, not under /tmp.
+    if checkpoint is None:
+        checkpoint = load_module("repository_checkpoint", HERE/"repository-checkpoint.py")
+    destination = context/"controlled/repository-observation.json"
+    need(not os.path.lexists(destination), "repository observation already provisioned")
+    need("repository-observation.json" not in v.manifest(context/"CONTROLLED.sha256"),
+         "repository observation already in control manifest")
+    with tempfile.TemporaryDirectory(prefix="observation.", dir=run) as tmp:
+        capture = Path(tmp)
+        capture.chmod(0o700)
+        try:
+            approved = checkpoint.observe(checkpoint_dir,capture,v.REPOSITORY)
+            raw = (capture/"repository-observation.json").read_bytes()
+            need(raw == checkpoint.p.canonical(approved),"unexpected host observation bytes")
+            with destination.open("xb") as f:
+                f.write(raw)
+            with (context/"CONTROLLED.sha256").open("ab") as f:
+                f.write((sha(raw)+"  repository-observation.json\n").encode("ascii"))
+        finally:
+            # Seal exact retained metadata even if authentication or advancement fails.
+            for path in sorted(capture.iterdir()):
+                need(path.is_file() and not path.is_symlink(), "invalid observation evidence entry")
+                with path.open("rb") as src, (run/("repository-"+path.name)).open("xb") as dst:
+                    shutil.copyfileobj(src,dst)
+    return approved
+
 class Build(v.Run):
-    def __init__(self,run,work,head,codex,rust):
+    def __init__(self,run,work,head,codex,rust,source_dir,checkpoint_dir):
         # v.Run establishes private Docker configuration, absolute local socket
         # invocation and records; no historical orchestration methods are used.
         super().__init__(run,work,HERE,REPO)
@@ -206,6 +266,8 @@ class Build(v.Run):
                    "snapshot":"openshell/bipp-codex-snapshot:"+self.suffix,
                    "candidate":"openshell/bipp-codex-candidate:"+self.suffix}
         self.head=head
+        self.source_dir=source_dir
+        self.checkpoint_dir=checkpoint_dir
         self.codex=version(codex)
         self.rust=version(rust)
         self.save_ids()
@@ -299,7 +361,9 @@ class Build(v.Run):
         (self.run/"baseline.txt").write_bytes(git("log","-1","--format=fuller"))
         v.json_file(self.run/"selected-versions.json",{"codex":self.codex,"rust":self.rust})
         context=self.work/"context"
-        fonts=export_context(self.head,context)
+        fonts=export_context(self.head,context,self.source_dir)
+        approved = provision_observation(self.run, context, self.checkpoint_dir)
+        self.log("PASS: authenticated repository observation and durable host checkpoint advancement")
         v.json_file(self.run/"context-identities.json",
                     {p.relative_to(context).as_posix():v.sha_file(p) for p in sorted(context.rglob("*")) if p.is_file()})
         shutil.copyfile(context/"CONTROLLED.sha256",self.run/"CONTROLLED.sha256")
@@ -330,6 +394,7 @@ class Build(v.Run):
         observer=self.execute("installation",iid,v.INSTALL_TIMEOUT)
         original=self.copy_evidence("installation","")
         result=v.validate_installation(original["installation.log"],v.load_json(original["installation-status.json"]))
+        need(result["repository_observation"]==approved,"runtime repository observation differs from host checkpoint transaction")
         v.validate_observer(observer,result,v.sha_file(context/"CONTROLLED.sha256"),OBSERVER_SHA)
         v.json_file(self.run/"installation-observations.json",result)
         self.log("PASS: authenticated production installation and reconciled original evidence")
@@ -357,6 +422,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument("--codex-version",required=True)
     parser.add_argument("--rust-version",required=True)
+    parser.add_argument("--installer-source-dir",required=True,type=Path)
+    parser.add_argument("--repository-checkpoint-dir",required=True,type=Path)
     args=parser.parse_args()
     version(args.codex_version); version(args.rust_version)
     need(os.getuid()!=0,"run from ordinary Denali host account")
@@ -365,6 +432,7 @@ def main():
     root=REPO.parents[1]/"Qualification/TeX-Live/2026/RI-I08"
     root.mkdir(parents=True,exist_ok=True)
     run=Path(tempfile.mkdtemp(prefix="run.",dir=root))
+    run.chmod(0o700)
     print("Production evidence: "+str(run),flush=True)
     code=1
     with tempfile.TemporaryDirectory(prefix="bipp-ri-i08.") as tmp:
@@ -373,7 +441,7 @@ def main():
             sys.stdout=v.Tee(oldout,log)
             build=None
             try:
-                build=Build(run,Path(tmp),head,args.codex_version,args.rust_version)
+                build=Build(run,Path(tmp),head,args.codex_version,args.rust_version,args.installer_source_dir,args.repository_checkpoint_dir)
                 build.main()
                 code=0
             except (Exception,KeyboardInterrupt) as exc:

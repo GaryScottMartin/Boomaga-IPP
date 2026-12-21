@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RI-I07b: signed HTTPS regression of the six-patch bootstrap.
+"""RI-I07b: signed HTTPS regression of the seven-patch bootstrap.
 The historical BS-Q03 through BS-Q08 cases are adapted for the expanded
 source baseline. Only the fixture keyring pin is substituted in the script.
 BI-Q02 through BI-Q07 add independent patch, source and invocation checks.
@@ -33,6 +33,7 @@ PATCHES = (
     ('texlive-enforce-package-preflight.patch', '975d102b2f9978ac794d643701768de589c326db9ae81a2274f67f5c467431ec'),
     ('texlive-enforce-installation-gate.patch', '7185d77716e28e0e67059003918703552884099f1d15afc5bece0eb0a230c8fd'),
     ('texlive-enforce-installation-completion.patch', 'a2f318c82b6d2868e6c5f84339e73b4b088ecc7a76fffd54c723777c4095dcc7'),
+    ('texlive-enforce-repository-policy.patch', 'e0a0a984dc796aa38459553bdc592394456a3c1187f92310904db4a843dbd32d'),
 )
 PRISTINE = {
     'install-tl': 'ef45eadc5938c17c9eb22793a10019fe5c9f83d02e7bdd41eaf1a41b4b1509f0',
@@ -74,7 +75,7 @@ FULL_PRISTINE = {
     'tlpkg/gpg/trustdb.gpg': ('0186d216b46647ee77b8c835d9cfcf9489662f98b5ee5e51ddf521c866ee8748', 0),
     'tlpkg/installer/COPYING.MinGW-runtime.txt': ('e4c894a028db28c6ccfde8216d63344e97a5276d85233131f828d1595e04df37', 0),
     'tlpkg/installer/config.guess': ('ac18bbd7dc3769e1646af49ebba331a391829f4a73579b735dc8d439bd1c7f07', 1),
-    'tlpkg/installer/ctan-mirrors.pl': ('c9dabd9c6f50344581d6befb35ac01d91d8663853e8c47d5ec485568c7119df4', 0),
+    'tlpkg/installer/ctan-mirrors.pl': ('36bfb36a6c4ae416d7fa236398699edce9949b9076a51eec885f8124eec0d54a', 0),
     'tlpkg/installer/curl/curl-ca-bundle.crt': ('e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12', 0),
     'tlpkg/installer/curl/curl.exe': ('a88e83c3544557bf4b5e520f0e52e7a87a735b90fd849964b90a0e3cc66a357c', 1),
     'tlpkg/installer/install-menu-extl.pl': ('726b7dfe60f9943fabd3258305392378eb5d0876b02b2010a40b4ffabdb67d26', 0),
@@ -128,11 +129,11 @@ FULL_PRISTINE = {
     'tlpkg/translations/zh_TW.po': ('3c74b1e007110b834dc81d6cfb5576db2ca6cbb5bcf11056203c797e32c08a25', 0),
 }
 FINAL = {
-    'install-tl': 'f04cf1b4f123a0f78791291bbc9a46be10cd62e186728088e6662a49aafdcc74',
+    'install-tl': '691f0da78aa93430b09028795378ad7210ec51156916de0473aa8437fb151587',
     'tlpkg/TeXLive/TLCrypto.pm': '0f11ad67ab7423c25931442d3651da1a4066f91f28b66c91cc44c7b12aea64cd',
     'tlpkg/TeXLive/TLConfig.pm': 'ed8c8dca0f3fa4d37e27955b93010caf3cc6ac05c60aeb989549be268484663e',
-    'tlpkg/TeXLive/TLPDB.pm': '076a8999aa83f8ed0a04205951e5ec8474d9af6bef82ed3681fc01f4f3d415b0',
-    'tlpkg/TeXLive/TLUtils.pm': '24a694d9b4256b2fdb7fa86e0d7134b9088325ce1708f4dfbdf68610a4cc019a',
+    'tlpkg/TeXLive/TLPDB.pm': 'b100232483c2954271b5cd7c93a3a36d11427c020e69f9e358a74d94e798a8d2',
+    'tlpkg/TeXLive/TLUtils.pm': '524d3e8ab1080ef120d9715c5fa7bbdeaf6f86122d9176246a8e64f7d682b422',
     'tlpkg/TeXLive/TLPOBJ.pm': FULL_PRISTINE['tlpkg/TeXLive/TLPOBJ.pm'][0],
     'tlpkg/TeXLive/TLDownload.pm': FULL_PRISTINE['tlpkg/TeXLive/TLDownload.pm'][0],
 }
@@ -404,7 +405,7 @@ def main():
                 return stream.getvalue()
             dependency = 'tlpkg/TeXLive/TLPOBJ.pm'
             patchcases = [
-                ('qualified six-patch positive control', files, patchbytes, True, r'PASS: authenticated installer'),
+                ('qualified seven-patch positive control', files, patchbytes, True, r'PASS: authenticated installer'),
                 ('missing pristine module', {n:v for n,v in files.items() if n!=crypto}, patchbytes, False, r'TLCrypto\.pm: FAILED open or read'),
                 ('modified pristine module', {**files, crypto:files[crypto]+b'\n'}, patchbytes, False, r'TLCrypto\.pm: FAILED'),
                 ('inapplicable replacement patch refused by pin', files, patchbytes.replace(b'a/tlpkg/', b'a/nonexistent/').replace(b'b/tlpkg/', b'b/nonexistent/'), False, r'controlled patch.*SHA-256 mismatch'),
@@ -765,11 +766,11 @@ if fault=='final-adjacent' and args[3]=='tlpkg/TeXLive/TLDownload.pm':
             def positive(p,out,gits,perls):
                 return (p.returncode==0 and finished(out) and observed_cleanup()
                         and git_pattern(gits)==expected_gits and perls==expected_perls
-                        and milestones(out)==['pristine','patch-1','patch-2','patch-3','patch-4','patch-5','patch-6','final']
+                        and milestones(out)==['pristine','patch-1','patch-2','patch-3','patch-4','patch-5','patch-6','patch-7','final']
                         and no_install_requests()
                         and 'repository year not yet verified; no normal installation invocation' in out)
             p,out,gits,perls=integrate(payload)
-            integration_report('BI-Q02.01: exact six-patch order, final digests, syntax-only calls and bootstrap-only HTTPS requests',
+            integration_report('BI-Q02.01: exact seven-patch order, final digests, syntax-only calls and bootstrap-only HTTPS requests',
                                positive(p,out,gits,perls),out)
             for stage,(name,_) in enumerate(PATCHES,1):
                 for offset,kind in enumerate(('missing','modified'),1):
@@ -778,7 +779,7 @@ if fault=='final-adjacent' and args[3]=='tlpkg/TeXLive/TLDownload.pm':
                                        p.returncode!=0 and 'ERROR: controlled patch '+name in out
                                        and not server.requests and not gits and not perls
                                        and observed_cleanup() and not finished(out),out)
-            for index,kind in enumerate(('symlink','fifo','directory'),13):
+            for index,kind in enumerate(('symlink','fifo','directory'),15):
                 p,out,gits,perls=integrate(payload,mutation=(PATCHES[0][0],kind))
                 integration_report(f'BI-Q03.{index:02d}: reject {kind} controlled patch',
                                    p.returncode!=0 and 'ERROR: controlled patch ' in out
@@ -798,7 +799,7 @@ if fault=='final-adjacent' and args[3]=='tlpkg/TeXLive/TLDownload.pm':
                                        and 'Authorized signer:' in out and no_install_requests()
                                        and not gits and not perls and observed_cleanup() and not finished(out),out)
 
-            for stage in range(1,7):
+            for stage in range(1,8):
                 for offset,mode in enumerate(('check','apply','mutate'),1):
                     p,out,gits,perls=integrate(payload,f'{mode}:{stage}')
                     expected_count = 2*stage-1 if mode=='check' else 2*stage
@@ -867,7 +868,7 @@ if fault=='final-adjacent' and args[3]=='tlpkg/TeXLive/TLDownload.pm':
             p,out,gits,perls=integrate(module_archive(files, rootname='install-tl-different-date'))
             integration_report('UB-Q03: same content rewrapped under a different dated root',
                                positive(p,out,gits,perls),out)
-            for stage in range(1,7):
+            for stage in range(1,8):
                 p,out,gits,perls=integrate(payload,'adjacent:'+str(stage))
                 integration_report(f'UB-Q04: unpatched source mutation after patch {stage}',
                                    p.returncode!=0 and 'TLPOBJ.pm: FAILED' in out
@@ -886,7 +887,7 @@ if fault=='final-adjacent' and args[3]=='tlpkg/TeXLive/TLDownload.pm':
                                and git_pattern(gits)==expected_gits and perls==expected_perls
                                and 'Source integrity checkpoint: final' in out
                                and observed_cleanup() and not finished(out),out)
-            if number != 153:
+            if number != 159:
                 raise RuntimeError(f'Unexpected RI-I07b assertion count: {number}')
             print(f'1..{number}')
             print(f'# {number-failures}/{number} passed; no normal installer invocation; private workspaces only')
