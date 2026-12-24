@@ -14,7 +14,7 @@ ROOT = Path("/usr/local/texlive/2026")
 BIN = ROOT / "bin/x86_64-linux"
 FONT_ROOT = Path("/usr/local/share/fonts/e")
 MANIFEST_SHA = "2128b62cd54e83b86226b228b1d5ec9af595cd232551ead9ab6ecf14008fa48d"
-GUARD_SHA = "564a843a3b8db6ef27cec0d9d796a9b0732e9b4b3639767ea031f8b47bf18f40"
+GUARD_SHA = "63bd4af13cf56f05a6c326285173ae0ad2bf84382e8b0e75d224c807bfb12688"
 SEPARATOR = "=== Production toolchain and font verification ==="
 PASS = "PASS: production toolchain and all ten specification font identities verified"
 FONT_DIRS = {

@@ -5,6 +5,8 @@ import importlib.util
 import os
 from pathlib import Path
 import tempfile
+import stat
+import types
 
 HERE = Path(__file__).resolve().parent
 IMAGE = HERE.parent
@@ -14,16 +16,25 @@ INITIAL_MANIFEST_SHA = "4a4fd00b794cda6032559d8babd0bb1f711f7766f00772dcedd833e4
 FILES = ("texlive.tlpdb.sha512", "texlive.tlpdb.sha512.asc", "texlive.tlpdb.xz")
 KEY = IMAGE / "keys/texlive.gpg"
 SIGNERS = IMAGE / "keys/texlive-authorized-signers.conf"
+def pinned(path, digest):
+    with os.fdopen(os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC|os.O_NONBLOCK),"rb") as stream:
+        before=os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or before.st_nlink!=1 or not 0<before.st_size<=64*1024**2:
+            raise ValueError("untrusted source: "+str(path))
+        raw=stream.read(before.st_size+1)
+        after=os.fstat(stream.fileno())
+        if not (os.path.samestat(before,after) and os.path.samestat(after,path.lstat())
+                and (before.st_size,before.st_mtime_ns,before.st_ctime_ns)==(after.st_size,after.st_mtime_ns,after.st_ctime_ns)
+                and hashlib.sha256(raw).hexdigest()==digest):
+            raise ValueError("source pin mismatch: "+str(path))
+        return raw
+
 def load_policy():
-    inspector = IMAGE / "inspect-repository-metadata.py"
-    if hashlib.sha256(inspector.read_bytes()).hexdigest() != "9bb93625c7ff610143d8120ee83b8b6002900069ee2c9c48c842c619ed92a393":
-        raise ValueError("repository metadata inspector pin mismatch")
-    path = IMAGE / "repository-policy.py"
-    if hashlib.sha256(path.read_bytes()).hexdigest() != POLICY_SHA:
-        raise ValueError("repository policy pin mismatch")
-    spec = importlib.util.spec_from_file_location("host_repository_policy", path)
-    policy = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(policy)
+    pinned(IMAGE/"inspect-repository-metadata.py","9bb93625c7ff610143d8120ee83b8b6002900069ee2c9c48c842c619ed92a393")
+    path=IMAGE/"repository-policy.py"
+    policy=types.ModuleType("host_repository_policy")
+    policy.__file__=str(path)
+    exec(compile(pinned(path,POLICY_SHA),str(path),"exec"),policy.__dict__)
     return policy
 p = load_policy()
 
@@ -48,17 +59,35 @@ def initialize(directory, evidence):
     return observation["identity"]
 
 def observe(directory, capture, repository):
-    p.need(os.getuid() == os.geteuid() != 0, "ordinary host user required")
-    auth = p.authorization(p.read_trusted(IMAGE / "repository-authorization.json", p.MAX_SMALL, AUTH_SHA))
-    return p.observe_and_advance(p.CheckpointStore(directory), auth, repository, capture, KEY, SIGNERS)
+    raise ValueError("production observation requires explicit reviewed checkpoint identity and guarded lease")
+
+def identity_policy():
+    path=HERE/"checkpoint-identity-policy.py"
+    raw=pinned(path,"61a60e6aacb5a996ed1107c26995c5a0c6c558ab38290cd8d314c69258b2ca27")
+    spec=importlib.util.spec_from_file_location("production_checkpoint_identity",path)
+    module=importlib.util.module_from_spec(spec)
+    exec(compile(raw,str(path),"exec"),module.__dict__)
+    return module
+
+def describe(directory):
+    # This is a proposal for review, not authority for observation or writes.
+    with identity_policy().Lease(p,directory) as lease:
+        return p.canonical(lease.check())
 
 if __name__ == "__main__":
     import argparse
     import json
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("operation", choices=["initialize-accepted-floor"])
+    parser.add_argument("operation", choices=["initialize-accepted-floor", "describe-existing-floor"])
     parser.add_argument("--checkpoint-dir", required=True, type=Path)
-    parser.add_argument("--initial-evidence-dir", required=True, type=Path)
+    parser.add_argument("--initial-evidence-dir", type=Path)
     args = parser.parse_args()
     os.umask(0o077)
-    print(json.dumps(initialize(args.checkpoint_dir, args.initial_evidence_dir), sort_keys=True))
+    p.need(os.getuid()==os.geteuid()!=0,"ordinary host user required")
+    if args.operation=="describe-existing-floor":
+        p.need(args.initial_evidence_dir is None,"unexpected initial evidence")
+        import sys
+        sys.stdout.buffer.write(describe(args.checkpoint_dir))
+    else:
+        p.need(args.initial_evidence_dir is not None,"initial evidence required")
+        print(json.dumps(initialize(args.checkpoint_dir, args.initial_evidence_dir), sort_keys=True))

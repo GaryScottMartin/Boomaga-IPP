@@ -152,7 +152,12 @@ COPY --chown=0:0 controlled/ /opt/bipp-texlive/
 COPY --chown=0:0 CONTROLLED.sha256 observe-texlive-RI-I07d.py runtime-execution-policy.py verify-production-image.py spec-fonts.sha256 /opt/bipp-qualification/
 COPY --chown=0:0 fonts/ /usr/local/share/fonts/e/
 
-RUN find /opt/bipp-texlive /opt/bipp-qualification /usr/local/share/fonts/e -type d -exec chmod 0755 {} + \
+RUN test -d /usr/local/share/fonts && test ! -L /usr/local/share/fonts \
+    && test -d /usr/local/share/fonts/e && test ! -L /usr/local/share/fonts/e \
+    && chmod 00755 -- /usr/local/share/fonts /usr/local/share/fonts/e \
+    && test "$(stat -c '%u:%g:%a' /usr/local/share/fonts)" = 0:0:755 \
+    && test "$(stat -c '%u:%g:%a' /usr/local/share/fonts/e)" = 0:0:755 \
+    && find /opt/bipp-texlive /opt/bipp-qualification /usr/local/share/fonts/e -type d -exec chmod 0755 {} + \
     && find /opt/bipp-texlive /opt/bipp-qualification /usr/local/share/fonts/e -type f -exec chmod 0644 {} + \
     && chmod 0755 /opt/bipp-texlive/install-texlive.sh \
     && cd /opt/bipp-texlive \
@@ -161,7 +166,10 @@ RUN find /opt/bipp-texlive /opt/bipp-qualification /usr/local/share/fonts/e -typ
     && cmp verify-texlive-installation.py /opt/bipp-qualification/verify-texlive-installation.py \
     && cd /usr/local/share/fonts/e \
     && awk '$2 ~ /^EBGaramond.*VariableFont_wght[.]ttf$/ { print }' /opt/bipp-qualification/spec-fonts.sha256 | sha256sum --check --strict \
-    && fc-cache -f /usr/local/share/fonts/e
+    && fc-cache -f /usr/local/share/fonts/e \
+    && test ! -L /usr/local/share/fonts && test ! -L /usr/local/share/fonts/e \
+    && test "$(stat -c '%u:%g:%a' /usr/local/share/fonts)" = 0:0:755 \
+    && test "$(stat -c '%u:%g:%a' /usr/local/share/fonts/e)" = 0:0:755
 
 # Explicit wrappers are needed because OpenShell may set its own PATH.
 # Create them before installation; their targets are verified after installation.

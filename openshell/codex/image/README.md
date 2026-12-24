@@ -2,7 +2,8 @@
 
 This directory defines the custom image and OpenShell policy for the
 persistent Boomaga-IPP Codex sandbox. RI-I08a introduces a controlled
-production-candidate construction path. Acceptance of the source does not
+production-candidate construction path. RI-DD-67b consolidates the independently
+qualified corrections and fresh-build controls. Acceptance of the source does not
 activate a new image.
 
 ## Requirements
@@ -21,18 +22,39 @@ installs explicitly selected Codex and Rust versions and native development
 libraries, and provisions the unchanged qualified TeX Live installation
 controls. No TeX Live installation takes place in a Dockerfile RUN.
 
-The full-build entry point below is for a **future explicitly authorized**
-production construction; it must not be run during RI-I08b source qualification
-or as a substitute for the separately reviewed retained-foundation continuation:
+The existing checkpoint must first be inspected with the read-only identity
+proposal command (not initialization):
+```bash
+/usr/bin/python3 -I -B openshell/codex/image/production/repository-checkpoint.py \
+    describe-existing-floor --checkpoint-dir /absolute/path/to/private/checkpoint > reviewed-identity.json
+sha256sum reviewed-identity.json
+```
+Review and explicitly accept the exact canonical proposal and digest before
+using it. The descriptor-bound lease binds checkpoint bytes, ownership,
+modes, inodes, device, current Btrfs filesystem/subvolume and boot/mount
+identity. Unreviewed drift, including a reboot, fails closed; regenerate and
+review a new proposal, never edit a sealed historical record or reset the floor.
+
+The future **separately authorized** read-only preflight entry point is:
 
 ```bash
 ./openshell/codex/image/build-image.sh --codex-version VERSION --rust-version VERSION \
     --installer-source-dir /absolute/path/to/qualified/capture \
-    --repository-checkpoint-dir /absolute/path/to/private/checkpoint
+    --repository-checkpoint-dir /absolute/path/to/private/checkpoint \
+    --expected-source-commit APPROVED_COMMIT \
+    --checkpoint-identity-file /absolute/path/to/reviewed-identity.json \
+    --checkpoint-identity-sha256 APPROVED_SHA256 --preflight-only
 ```
 
-Replace both VERSION values with explicitly approved numeric releases.
-There is no default version, tag or build-on-launch behavior.
+For an explicitly authorized fresh production build use the same inputs
+with `--execute-authorized-production-build` **instead of** `--preflight-only`.
+The modes are mutually exclusive and mandatory. Replace both VERSION values
+with approved numeric releases; the commit must be clean main and origin/main,
+and the checkpoint proposal must still match under a shared lease. No default
+version, tag, reconciliation, build-on-launch, retry or activation exists.
+Neither mode is to be executed as part of source qualification. The retained,
+independently verified RI-DD-66c candidate remains separate from this fresh-build
+path; no fresh installation is needed merely to preserve its qualification.
 
 RI-DD-53–55: the three authenticated installer-source files are preserved
 outside Git. The production control manifest identifies their exact SHA-256
@@ -57,7 +79,11 @@ explicitly initialized from sealed accepted historical evidence with
 `production/repository-checkpoint.py initialize-accepted-floor`. Initialization
 must be separately authorized; it never replaces an existing state.
 
-The controller durably advances the checkpoint before publishing a per-run
+The controller performs a read-only preflight before any live observation.
+It transitions from the reviewed shared lease to an exact exclusive lease,
+uses the unchanged authenticated repository policy, and reacquires the
+shared lease using the exact resulting floor. An intervening change is rejected.
+It durably advances (or retains an authenticated identical floor) before publishing a per-run
 observation. The exact canonical observation is hashed into the **runtime**
 control manifest, not the static Git manifest. The bootstrap privately snapshots
 the authorization and observation; the policy helper rechecks freshness,
@@ -71,17 +97,25 @@ a fresh controlled observation, never fallback or state rollback.
 
 The production controller exports committed source bytes into a private
 context, checks the exact base and rollback identities, builds a uniquely
-named foundation, runs the authenticated unattended installer in a dedicated
-restricted container, and validates the original installation evidence.
-A stopped-container snapshot is normalized by metadata only; a distinct
-candidate tag is produced, with exactly the snapshot's filesystem layers.
+named foundation with the corrected font modes and verifier pin chain. A
+separate independent offline pre-install probe must pass before the dedicated
+installation network/container can be created. The authenticated installer
+then runs once and the original installation evidence is validated. A
+stopped-container snapshot is normalized by metadata only; a distinct
+candidate tag is produced. An exact layer sequence or that exact sequence
+plus a single independently audited 1024-zero-byte empty tar layer is allowed.
+Every ordered reference and content-addressed blob is independently checked in
+a preserved image-save archive before final verification; no inspect-only
+layer exception is accepted.
 
 An isolated ordinary-user container verifies the installed tree offline using
 the accepted RI-I07c verifier and RI-DD-44–45 execution guard. The additional
 production verifier checks all ten specification font identities, resolved
 font paths, public TeX commands and the development toolchain. Its writable
-workspace is private temporary storage; no persistent filesystem changes are
-accepted.
+workspace is private temporary storage. A verified empty diff or only the
+exact three Docker init mount artifacts is admitted after the successful
+independent report, matching isolated lifecycle and repeated diff readback.
+The installation diff policy is unchanged. Probe and final evidence are separate.
 
 The controller records sealed evidence under
 `Qualification/TeX-Live/2026/RI-I08/run.*`, outside Git. On either success or
@@ -91,6 +125,31 @@ the existing qualified tag, `latest`, host installation and normal sandbox
 are not changed. The pinned base and TeX controls are exact; APT repository
 content, signed live TeX package inventory and external build inputs remain
 time-dependent. Actual build and runtime evidence are required.
+
+## Permanent consolidation traceability
+
+| Accepted inventory | Production implementation |
+|---|---|
+| P01 | Dockerfile: exact font permissions and cache checks |
+| P02 | Exact corrected guard and production verifier; controller and runtime pins |
+| P03 | Exact verification-diff-policy.py; independent probe/final report binding |
+| P04 | preflight-policy.py and pre-install-probe.py; two read-only observations |
+| P05 | checkpoint-identity-policy.py and repository-checkpoint.py; explicit lease |
+| P06 | Run-specific tags, names, ownership, protected reference mapping, no cleanup |
+| P07 | empty-normalization-policy.py; ordered archive and exact empty-layer audit |
+| P08 | Seven ordered gates, source/observation/install/readback handoff and postconditions |
+| P09 | Existing regression replays and tests/test-production-consolidation.py |
+| P10 | This procedure; accepted supplementary evidence remains outside Git |
+
+Source qualification proves the proposed code and offline controls, not a new
+actual build, live repository authentication, OpenShell acceptance, or activation.
+The separately accepted retained-candidate actual evidence is RI-DD-66c
+(EVIDENCE.sha256: `d33dee1f378ed1e61fd3bce1813c8cf2235724bc3381aad7c99168585459ae77`;
+verified candidate: `sha256:df6783845b45dcc92cf16eef0697258121245de07fcd5db34b20a700d63cccee`).
+These are provenance references, not runtime defaults or permission to substitute
+the image into the approved lock. The supplementary RI-DD-61–63 document and the
+candidate README use the numbers 61 and 62 differently; the combined RI-DD-61–62
+designation here preserves traceability without renumbering the historical records.
 
 ## Sandbox creation and reuse
 
