@@ -120,6 +120,138 @@ def audit_save(path, record, iid, tag, run, parent):
     need(archive_identity(path)==before,"archive changed after audit")
     return {**report,"archive_identity":before}
 
+# RI-DD-70: narrowly admit the observed Docker legacy compatibility graph.
+# The filesystem layer and OCI/config checks above remain mandatory.
+_LEGACY_HEX=re.compile(r"[0-9a-f]{64}")
+_LEGACY_BOOL={"AttachStderr","AttachStdin","AttachStdout","OpenStdin","StdinOnce","Tty",
+              "ArgsEscaped","NetworkDisabled"}
+_LEGACY_STRING={"Hostname","Domainname","Image","User","WorkingDir","MacAddress","StopSignal"}
+_LEGACY_LIST={"Cmd","Entrypoint","Env","OnBuild","Shell"}
+_LEGACY_MAP={"Volumes","ExposedPorts","Labels"}
+_LEGACY_EXTRA={"AttachStderr","AttachStdin","AttachStdout","Cmd","Domainname","Entrypoint",
+               "Hostname","Image","OpenStdin","StdinOnce","Tty","Volumes"}
+
+def _json_equal(a,b):
+    return json.dumps(a,sort_keys=True,separators=(",",":"),allow_nan=False)==json.dumps(b,sort_keys=True,separators=(",",":"),allow_nan=False)
+
+def _legacy_default(key,value):
+    if key in _LEGACY_BOOL:return value is False
+    if key in _LEGACY_STRING:return type(value) is str and value==""
+    if key in _LEGACY_LIST:return value is None or type(value) is list and not value
+    if key in _LEGACY_MAP:return value is None or type(value) is dict and not value
+    if key in {"Healthcheck","StopTimeout"}:return value is None
+    return False
+
+def _legacy_time(value):
+    # Compare the instant, retaining all nanosecond digits. The observed
+    # root timestamp is Unix epoch rendered with the local -08:00 offset.
+    from datetime import datetime
+    need(type(value) is str,"invalid legacy timestamp")
+    m=re.fullmatch(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)",value)
+    need(m is not None,"invalid legacy timestamp")
+    dt=datetime.fromisoformat(m[1]+("+00:00" if m[3]=="Z" else m[3]))
+    need(dt.tzinfo is not None,"missing legacy timezone")
+    return int(dt.timestamp()),int((m[2] or "").ljust(9,"0"))
+
+def _legacy_raw_fields(raw):
+    # Go's legacy ID hashes a sorted top-level map of raw JSON values.
+    # Preserve the original raw nested encodings and reject duplicate
+    # JSON members, including nested members, before using any values.
+    value=strict_json(raw)
+    need(type(value) is dict,"invalid legacy metadata object")
+    text=raw.decode("utf-8");decoder=json.JSONDecoder()
+    need(text.startswith("{") and text.endswith("}"),"noncompact legacy metadata")
+    fields={};pos=1
+    while text[pos]!="}":
+        key,pos=decoder.raw_decode(text,pos)
+        need(type(key) is str and key not in fields and text[pos]==":","invalid legacy metadata field")
+        start=pos+1
+        _,pos=decoder.raw_decode(text,start)
+        fields[key]=text[start:pos].encode("utf-8")
+        if text[pos]=="}":break
+        need(text[pos]==",","invalid legacy metadata separator")
+        pos+=1
+    need(pos==len(text)-1 and set(fields)==set(value),"legacy metadata framing differs")
+    return value,fields
+
+def _legacy_encoded(value):
+    return json.dumps(value,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
+
+def _legacy_metadata(extras,small,row,oci,repos,obj,child,verified,tag):
+    need(set(row)=={"Config","Layers","RepoTags","LayerSources"} and
+         type(oci) is dict and type(repos) is dict,
+         "legacy metadata requires bound Docker/OCI/repository records")
+    need(len(extras)==len(child) and len(child)>0,"legacy metadata count differs")
+    sources=row["LayerSources"]
+    need(type(sources) is dict and set(sources)==set(child),"legacy LayerSources inventory differs")
+    by_blob={item["archive_reference"]:item for item in verified}
+    for diff,name,desc in zip(child,row["Layers"],oci["layers"],strict=True):
+        need(type(desc) is dict and set(desc)=={"digest","mediaType","size"} and
+             _json_equal(sources[diff],desc),"legacy LayerSources descriptor differs")
+        info=by_blob[name]
+        media={"application/vnd.oci.image.layer.v1.tar","application/vnd.docker.image.rootfs.diff.tar"} if info["encoding"]=="raw" else {"application/vnd.oci.image.layer.v1.tar+gzip","application/vnd.docker.image.rootfs.diff.tar.gzip"}
+        need(desc["mediaType"] in media and desc["digest"]=="sha256:"+info["stored_sha256"]
+             and type(desc["size"]) is int and desc["size"]==info["stored_bytes"],
+             "legacy layer descriptor encoding or content differs")
+    repository,version=tag.rsplit(":",1)
+    need(repos=={repository:{version:row["Layers"][-1].rsplit("/",1)[1]}},"legacy repository terminal layer differs")
+    records={}
+    for name in sorted(extras):
+        need(BLOB.fullmatch(name) is not None,"unexpected non-blob compatibility member")
+        raw=small(name)
+        need(sha(raw)==BLOB.fullmatch(name)[1],"legacy metadata content address differs")
+        value,fields=_legacy_raw_fields(raw)
+        identifier=value.get("id")
+        need(type(identifier) is str and _LEGACY_HEX.fullmatch(identifier) is not None and identifier not in records,
+             "invalid or duplicate legacy image ID")
+        records[identifier]=(name,value,fields)
+    previous=None;chain=None;visited=set();proof=[];root_defaults=None;defaults=[]
+    for position,diff in enumerate(child,1):
+        successors=[identifier for identifier,(_,value,_) in records.items() if value.get("parent")==previous]
+        need(len(successors)==1,"legacy parent chain not unique and complete")
+        identifier=successors[0]
+        need(identifier not in visited,"cyclic legacy parent chain")
+        visited.add(identifier)
+        name,value,fields=records[identifier]
+        terminal=position==len(child)
+        keys={"container_config","created","id","os"}
+        if previous is not None:keys.add("parent")
+        if terminal:keys.update(("architecture","config"))
+        need(set(value)==keys and value["os"]==obj["os"] and
+             (previous is None or value["parent"]==previous),"unexpected legacy metadata shape or platform")
+        cc=value["container_config"]
+        need(type(cc) is dict and all(_legacy_default(k,v) for k,v in cc.items()),
+             "nondefault legacy container configuration")
+        if root_defaults is None:root_defaults=cc
+        else:need(_json_equal(cc,root_defaults),"legacy container configuration shape differs")
+        if terminal:
+            need(value["architecture"]==obj["architecture"] and
+                 _legacy_time(value["created"])==_legacy_time(obj.get("created")),
+                 "legacy terminal platform or creation time differs")
+            top=value["config"];main=obj["config"]
+            need(type(top) is dict and type(main) is dict and set(main)<=set(top) and
+                 all(_json_equal(top[k],main[k]) for k in main),
+                 "legacy terminal candidate configuration differs")
+            defaults=sorted(set(top)-set(main))
+            need(set(defaults)<=_LEGACY_EXTRA and all(_legacy_default(k,top[k]) for k in defaults),
+                 "unexpected legacy terminal configuration default")
+        else:
+            need(_legacy_time(value["created"])==(0,0),"legacy intermediate creation time differs")
+        chain=diff if chain is None else "sha256:"+sha((chain+" "+diff).encode("ascii"))
+        fields=dict(fields);del fields["id"]
+        if not terminal:del fields["os"]
+        fields["layer_id"]=_legacy_encoded(chain)
+        if previous is not None:fields["parent"]=_legacy_encoded("sha256:"+previous)
+        material=b"{"+b",".join(_legacy_encoded(k)+b":"+fields[k] for k in sorted(fields))+b"}"
+        need(sha(material)==identifier,"legacy ID does not bind ordered filesystem chain")
+        proof.append({"position":position,"archive_reference":name,"legacy_id":identifier,
+                      "parent_legacy_id":previous,"diff_id":diff,"chain_id":chain})
+        previous=identifier
+    need(visited==set(records),"unaccounted legacy metadata record")
+    return {"metadata_count":len(proof),"layer_sources_verified":True,
+            "unique_layer_sources":len(sources),"repository_terminal_layer_verified":True,
+            "terminal_config_defaults":defaults,"ordered_legacy_mapping":proof}
+
 def _audit(stream, record, iid, tag, run, parent):
     mode=inspect_candidate(record,iid,tag,run,parent)
     child=record["RootFS"]["Layers"]
@@ -214,6 +346,7 @@ def _audit(stream, record, iid, tag, run, parent):
         # A modern Docker save can include one OCI index/manifest alongside
         # the Docker manifest; accept only its bound graph, not arbitrary blobs.
         expected={"manifest.json",row["Config"],*groups}
+        repos=None;oci=None;legacy=None
         if "repositories" in members:
             repos=strict_json(small("repositories"))
             repository,version=tag.rsplit(":",1)
@@ -251,13 +384,19 @@ def _audit(stream, record, iid, tag, run, parent):
             expected.update(("index.json","oci-layout",mn))
         files={name for name,item in members.items() if not item.isdir()}
         directories={name for name,item in members.items() if item.isdir()}
-        need(files==expected and directories <= {"blobs","blobs/sha256"},
+        need(expected<=files and directories <= {"blobs","blobs/sha256"},
              "unexpected archive member inventory")
+        extras=files-expected
+        if extras:
+            legacy=_legacy_metadata(extras,small,row,oci,repos,obj,child,verified,tag)
+            expected.update(extras)
+        need(files==expected,"unexpected archive member inventory")
     return {"candidate":iid,"tag":tag,"installed_layers":parent,"candidate_layers":child,
             "qualification":"exact" if not extra else "exact-prefix-and-audited-empty-layer",
             "extra_layer":EMPTY_DIFF if extra else None,"empty_layer_verified":empty_verified,
             "empty_layer_bytes":1024 if extra else None,"empty_layer_members":0 if extra else None,
             "manifest_sha256":sha(manifest),"configuration_sha256":sha(config),
             "ordered_layer_mapping":mapping,"verified_blobs":verified,
+            "legacy_compatibility_metadata":legacy,
             "physical_members_unique":True,"layer_references":len(mapping),
             "unique_layer_references":len(verified)}
